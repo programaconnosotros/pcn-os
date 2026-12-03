@@ -2263,9 +2263,10 @@
 
 /* Wrapped (src/components/wrapped): each screen is remounted when it comes in and plays 1100 ms.
    The content fades in and rises 22px during the first 40% (440 ms, cubic ease-out); the big
-   number counts during the first 60% (660 ms, .count-up above); the charts are revealed by a
-   sweep from 10% to 95% (110 ms of delay, 935 ms of duration): bottom to top for the bars that
-   stand up, left to right for the rest. */
+   number counts during the first 60% (660 ms, in JavaScript: WrappedCount); the charts are
+   revealed by a sweep from 10% to 95% (110 ms of delay, 935 ms of duration): bottom to top for
+   the bars that stand up, left to right for the rest. With reduced motion the fade, the rise and
+   the sweeps are off; the count still runs. */
 .wrapped-enter {
   animation: wrapped-enter 440ms cubic-bezier(0.33, 1, 0.68, 1) both;
 }
@@ -2274,9 +2275,6 @@
     opacity: 0;
     transform: translateY(22px);
   }
-}
-.wrapped-screen .count-up {
-  animation-duration: 660ms;
 }
 .wrapped-sweep-x {
   animation: wrapped-sweep-x 935ms linear 110ms both;

@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { CountUp } from '@/components/home/count-up';
 import { cn } from '@/lib/utils';
 import type { Fortune } from '@/lib/wrapped/consejos';
 import type {
@@ -9,6 +8,7 @@ import type {
   StanceColor,
   Stat,
 } from '@/lib/wrapped/screens';
+import { WrappedCount } from './wrapped-count';
 
 // The pieces the twelve screens of the wrapped are made of. They hold no state and take strings
 // and numbers already worded by src/lib/wrapped/screens.ts.
@@ -59,10 +59,8 @@ export const BigStat = ({
         largeLabel ? 'gap-2' : isHero ? 'gap-1.5 lg:gap-2' : 'gap-1.5',
       )}
     >
-      <div
-        className={cn(SIZES[size], 'leading-none font-bold [&_.tracking-tight]:tracking-normal')}
-      >
-        {count && typeof stat.value === 'number' ? <CountUp value={stat.value} /> : stat.value}
+      <div className={cn(SIZES[size], 'leading-none font-bold')}>
+        {count && typeof stat.value === 'number' ? <WrappedCount value={stat.value} /> : stat.value}
       </div>
       <div
         className={cn(
@@ -409,12 +407,12 @@ export const FortuneCard = ({ fortune }: { fortune: Fortune }) => (
       <span className="text-[#0a8f73]">$ fortune --consejos</span>
       <span className="text-[rgba(4,244,190,0.7)]">#{fortune.hash}</span>
     </div>
-    <div className="line-clamp-5 text-[12px] leading-[1.4] text-[#e5e5e5] lg:line-clamp-4 lg:text-[13px]">
+    <div className="line-clamp-5 text-[12px] leading-[1.4] text-[#e5e5e5] lg:line-clamp-4 lg:text-[13px] lg:max-[1199px]:line-clamp-5">
       &ldquo;{fortune.content}&rdquo;
     </div>
     <div className="text-[11px] text-[#8a8a8a]">
       — <span className="text-pcnGreen">@{fortune.author}</span>
-      {fortune.auto && <span className="ml-1.5 text-[#0a8f73]">[auto]</span>}
+      {fortune.auto && <span className="ml-3 text-[#0a8f73]">[auto]</span>}
     </div>
   </div>
 );
