@@ -1,0 +1,430 @@
+import type { CSSProperties, ReactNode } from 'react';
+import { CountUp } from '@/components/home/count-up';
+import { cn } from '@/lib/utils';
+import type { Fortune } from '@/lib/wrapped/consejos';
+import type {
+  MonthBar,
+  OpinionCardData,
+  RankedBar,
+  StanceColor,
+  Stat,
+} from '@/lib/wrapped/screens';
+
+// The pieces the twelve screens of the wrapped are made of. They hold no state and take strings
+// and numbers already worded by src/lib/wrapped/screens.ts.
+
+const GREEN = '#04f4be';
+const GREEN_SOFT = 'rgba(4, 244, 190, 0.4)';
+
+/** Screen heading: `// eventos`. */
+export const ScreenTitle = ({ children }: { children: ReactNode }) => (
+  <div className="text-[14px] text-pcnGreen">{children}</div>
+);
+
+const HERO_SIZES = {
+  64: 'text-[64px] lg:text-[168px]',
+  72: 'text-[72px] lg:text-[168px]',
+  80: 'text-[80px] lg:text-[168px]',
+} as const;
+
+const SIZES = {
+  ...HERO_SIZES,
+  48: 'text-[48px]',
+  32: 'text-[32px]',
+} as const;
+
+export type BigStatSize = keyof typeof SIZES;
+
+/**
+ * A big figure with its label under it. `count` makes it count up from zero when the screen
+ * comes in; a text value (the topic of the year) is shown as it is.
+ */
+export const BigStat = ({
+  stat,
+  size,
+  count = false,
+  largeLabel = false,
+}: {
+  stat: { value: number | string; label: string };
+  size: BigStatSize;
+  count?: boolean;
+  /** The label stays at 16px in mobile too (the Eventos headline). */
+  largeLabel?: boolean;
+}) => {
+  const isHero = size in HERO_SIZES;
+  return (
+    <div
+      className={cn(
+        'flex flex-col',
+        largeLabel ? 'gap-2' : isHero ? 'gap-1.5 lg:gap-2' : 'gap-1.5',
+      )}
+    >
+      <div
+        className={cn(SIZES[size], 'leading-none font-bold [&_.tracking-tight]:tracking-normal')}
+      >
+        {count && typeof stat.value === 'number' ? <CountUp value={stat.value} /> : stat.value}
+      </div>
+      <div
+        className={cn(
+          'text-[#b5b5b5]',
+          largeLabel ? 'text-[16px]' : isHero ? 'text-[12px] lg:text-[16px]' : 'text-[12px]',
+        )}
+      >
+        {stat.label}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * The headline figure and the smaller ones next to it. In mobile they share a row, bottoms
+ * aligned; from `lg` the headline is on top and the rest below it.
+ */
+export const StatGroup = ({
+  hero,
+  heroSize,
+  others,
+  countHero = true,
+}: {
+  hero: { value: number | string; label: string };
+  heroSize: 64 | 72 | 80;
+  others: Stat[];
+  countHero?: boolean;
+}) => (
+  <div className="flex items-end gap-7 lg:flex-col lg:items-start lg:gap-4">
+    <BigStat stat={hero} size={heroSize} count={countHero} />
+    {others.length > 0 && (
+      <div className="contents lg:flex lg:items-end lg:gap-8">
+        {others.map((stat) => (
+          <BigStat key={stat.label} stat={stat} size={32} />
+        ))}
+      </div>
+    )}
+  </div>
+);
+
+/** One horizontal row of a list: text on the left, a secondary figure on the right. */
+export const ListRow = ({
+  children,
+  trailing,
+  className,
+}: {
+  children: ReactNode;
+  trailing: ReactNode;
+  className?: string;
+}) => (
+  <div
+    className={cn(
+      'flex justify-between gap-4 border-b border-[#262626] text-[12px] leading-[1.35]',
+      className,
+    )}
+  >
+    {children}
+    <div className="whitespace-nowrap text-[#8a8a8a]">{trailing}</div>
+  </div>
+);
+
+const barWidth = (value: number, max: number) => (max > 0 ? `${(value / max) * 100}%` : '0%');
+
+/**
+ * Horizontal ranking bars: the first one in solid green, the rest softer, each as long as its
+ * share of the first. `variant` picks the proportions of the topics chart or the sites chart.
+ */
+export const RankBars = ({
+  ariaLabel,
+  bars,
+  variant,
+}: {
+  ariaLabel: string;
+  bars: RankedBar[];
+  variant: 'topics' | 'sites';
+}) => {
+  const max = Math.max(1, ...bars.map(({ value }) => value));
+  const topics = variant === 'topics';
+  return (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className={cn(
+        'wrapped-sweep-x flex flex-col',
+        topics ? 'gap-[9px] lg:gap-4' : 'gap-[18px] lg:gap-4',
+      )}
+    >
+      {bars.map(({ label, value }, index) => (
+        <div
+          key={label}
+          className={cn(
+            'flex items-center gap-3',
+            topics ? 'text-[13px]' : 'text-[12px] lg:text-[13px]',
+          )}
+        >
+          <div
+            className={cn(
+              'shrink-0 overflow-hidden text-ellipsis whitespace-nowrap',
+              topics ? 'w-[104px] lg:w-[130px]' : 'w-[172px] lg:w-[200px]',
+              index === 0 ? 'text-[#e5e5e5]' : 'text-[#b5b5b5]',
+            )}
+          >
+            {label}
+          </div>
+          <div className="h-3.5 min-w-0 flex-1">
+            <div
+              className="h-full"
+              style={{
+                width: barWidth(value, max),
+                background: index === 0 ? GREEN : GREEN_SOFT,
+              }}
+            />
+          </div>
+          <div
+            className={cn(
+              'shrink-0 text-right',
+              topics ? 'w-8' : 'w-7',
+              index === 0 ? 'font-bold text-[#e5e5e5]' : 'text-[#8a8a8a]',
+            )}
+          >
+            {value}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/**
+ * One column per month with its figure on top and its initials below; the peak in solid green
+ * with a bold figure. A month without data draws no bar and no figure.
+ */
+export const MonthBars = ({ ariaLabel, bars }: { ariaLabel: string; bars: MonthBar[] }) => {
+  const max = Math.max(1, ...bars.map(({ value }) => value));
+  return (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className="wrapped-sweep-y flex min-h-[160px] items-end gap-1.5 text-[11px] lg:min-h-[230px]"
+    >
+      {bars.map(({ label, value, peak }) => (
+        <div key={label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+          {value > 0 && (
+            <>
+              <div className={peak ? 'font-bold text-[#e5e5e5]' : 'text-[#8a8a8a]'}>{value}</div>
+              <div
+                className="h-[calc(var(--ratio)*110px)] w-full lg:h-[calc(var(--ratio)*180px)]"
+                style={
+                  {
+                    '--ratio': value / max,
+                    background: peak ? GREEN : GREEN_SOFT,
+                  } as CSSProperties
+                }
+              />
+            </>
+          )}
+          <div className="text-[#8a8a8a]">{label}</div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+/** One thin bar per week; a week without commits is a dark hairline. */
+export const WeekBars = ({ ariaLabel, values }: { ariaLabel: string; values: number[] }) => {
+  const max = Math.max(1, ...values);
+  return (
+    <div
+      role="img"
+      aria-label={ariaLabel}
+      className="wrapped-sweep-y flex h-[110px] items-end gap-0.5 lg:h-40 lg:gap-[3px]"
+    >
+      {values.map((value, week) => (
+        <div
+          key={week}
+          className="min-h-px flex-1"
+          style={{ height: barWidth(value, max), background: value > 0 ? GREEN : '#262626' }}
+        />
+      ))}
+    </div>
+  );
+};
+
+const LINE_SIZES = [
+  { width: 330, height: 140, className: 'lg:hidden' },
+  { width: 540, height: 120, className: 'hidden lg:block' },
+] as const;
+
+/** The line of figures by month (one point each), the peak marked with its figure. */
+export const MonthLine = ({
+  ariaLabel,
+  values,
+  labels,
+  peakIndex,
+}: {
+  ariaLabel: string;
+  values: number[];
+  labels: string[];
+  peakIndex: number;
+}) => {
+  const max = Math.max(1, ...values);
+  const step = values.length - 1;
+  return (
+    <div role="img" aria-label={ariaLabel} className="wrapped-sweep-x px-1.5">
+      {LINE_SIZES.map(({ width, height, className }) => {
+        const points = values.map((value, index) => ({
+          x: (index * width) / step,
+          y: height - (value / max) * (height - 12),
+          value,
+        }));
+        const line = points.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+        const peak = points[peakIndex];
+        return (
+          <svg
+            key={width}
+            aria-hidden
+            viewBox={`0 -18 ${width} ${height + 18}`}
+            className={cn('block w-full overflow-visible', className)}
+          >
+            <polygon
+              points={`0,${height} ${line} ${width},${height}`}
+              fill="rgba(4, 244, 190, 0.12)"
+            />
+            <polyline points={line} fill="none" stroke={GREEN} strokeWidth={2} />
+            {points.map(({ x, y }, index) =>
+              index === peakIndex ? null : (
+                <circle key={index} cx={x} cy={y} r={3} fill="#0a8f73" />
+              ),
+            )}
+            <circle cx={peak.x} cy={peak.y} r={5} fill={GREEN} />
+            <text x={peak.x} y={0} textAnchor="middle" fill={GREEN} fontSize={12} fontWeight={700}>
+              {peak.value}
+            </text>
+          </svg>
+        );
+      })}
+      <div className="flex justify-between pt-2" aria-hidden>
+        {labels.map((label, index) => (
+          <div
+            key={index}
+            className={cn(
+              'flex w-0 justify-center text-[11px]',
+              index === peakIndex ? 'text-[#e5e5e5]' : 'text-[#8a8a8a]',
+            )}
+          >
+            {label}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/** A row of squares, one per color. */
+export const Squares = ({
+  colors,
+  ariaLabel,
+  squareClassName,
+  className,
+  sweep = true,
+}: {
+  colors: string[];
+  ariaLabel: string;
+  squareClassName: string;
+  className?: string;
+  sweep?: boolean;
+}) => (
+  <div
+    role="img"
+    aria-label={ariaLabel}
+    className={cn('flex', sweep && 'wrapped-sweep-x', className)}
+  >
+    {colors.map((color, index) => (
+      <div key={index} className={squareClassName} style={{ background: color }} />
+    ))}
+  </div>
+);
+
+/** The legend of the stances: a square and its name. */
+export const StanceLegend = ({ items }: { items: StanceColor[] }) => (
+  <div className="flex gap-4 text-[11px] text-[#b5b5b5]">
+    {items.map(({ label, color }) => (
+      <div key={label} className="flex items-center gap-1.5">
+        <div className="size-2.5" style={{ background: color }} />
+        {label}
+      </div>
+    ))}
+  </div>
+);
+
+/** The stacked bar of stances, each part as wide as its count, with the counts under it. */
+export const StanceBar = ({
+  ariaLabel,
+  parts,
+}: {
+  ariaLabel: string;
+  parts: { value: number; color: string; label: string }[];
+}) => (
+  <div className="flex flex-col gap-2">
+    <div role="img" aria-label={ariaLabel} className="wrapped-sweep-x flex h-3 gap-0.5">
+      {parts.map(({ value, color, label }) => (
+        <div key={label} style={{ flex: `${value} 1 0`, background: color }} />
+      ))}
+    </div>
+    <div className="flex gap-5 text-[12px] text-[#b5b5b5]">
+      {parts.map(({ value, label }) => (
+        <div key={label}>
+          <span className="font-bold text-[#e5e5e5]">{value}</span> {label}
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/** A technology (or two) with what the group thought, as a strip of squares per technology. */
+export const OpinionCard = ({ card }: { card: OpinionCardData }) => (
+  <div className="flex flex-col gap-2 border border-[#262626] p-3.5 lg:p-[18px]">
+    <div className="text-[12px] text-pcnGreen">{card.heading}</div>
+    <div className="text-[22px] leading-[1.1] font-bold lg:text-[26px]">{card.name}</div>
+    <div className="text-[12px] text-[#8a8a8a]">{card.detail}</div>
+    <div className="flex flex-col gap-1.5">
+      {card.rows.map(({ name, ariaLabel, colors }) => (
+        <div
+          key={name}
+          className="flex items-center justify-between gap-3 text-[12px] text-[#b5b5b5]"
+        >
+          <div>{name}</div>
+          <Squares
+            colors={colors}
+            ariaLabel={ariaLabel}
+            squareClassName="size-3"
+            className="gap-[3px]"
+          />
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
+/** A consejo of the day, drawn like the fortune of /consejos (without the link). */
+export const FortuneCard = ({ fortune }: { fortune: Fortune }) => (
+  <div className="flex flex-col gap-2 border border-[rgba(4,244,190,0.35)] bg-[rgba(4,244,190,0.04)] px-3 py-2.5">
+    <div className="flex justify-between text-[11px]">
+      <span className="text-[#0a8f73]">$ fortune --consejos</span>
+      <span className="text-[rgba(4,244,190,0.7)]">#{fortune.hash}</span>
+    </div>
+    <div className="line-clamp-5 text-[12px] leading-[1.4] text-[#e5e5e5] lg:line-clamp-4 lg:text-[13px]">
+      &ldquo;{fortune.content}&rdquo;
+    </div>
+    <div className="text-[11px] text-[#8a8a8a]">
+      — <span className="text-pcnGreen">@{fortune.author}</span>
+      {fortune.auto && <span className="ml-1.5 text-[#0a8f73]">[auto]</span>}
+    </div>
+  </div>
+);
+
+/** A figure with a green bar on its left and a green label: `1094  // commits`. */
+export const RepoRow = ({ stat }: { stat: Stat }) => (
+  <div className="flex items-baseline gap-3.5 border-l-2 border-pcnGreen py-1 pl-3.5 lg:gap-4 lg:pl-4">
+    <div className="min-w-[86px] text-[30px] leading-none font-bold lg:min-w-[110px] lg:text-[36px]">
+      {stat.value}
+    </div>
+    <div className="text-[13px] text-pcnGreen lg:text-[14px]">{stat.label}</div>
+  </div>
+);

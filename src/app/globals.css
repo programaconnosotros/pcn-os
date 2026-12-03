@@ -2261,6 +2261,53 @@
   }
 }
 
+/* Wrapped (src/components/wrapped): each screen is remounted when it comes in and plays 1100 ms.
+   The content fades in and rises 22px during the first 40% (440 ms, cubic ease-out); the big
+   number counts during the first 60% (660 ms, .count-up above); the charts are revealed by a
+   sweep from 10% to 95% (110 ms of delay, 935 ms of duration): bottom to top for the bars that
+   stand up, left to right for the rest. */
+.wrapped-enter {
+  animation: wrapped-enter 440ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+@keyframes wrapped-enter {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+}
+.wrapped-screen .count-up {
+  animation-duration: 660ms;
+}
+.wrapped-sweep-x {
+  animation: wrapped-sweep-x 935ms linear 110ms both;
+}
+@keyframes wrapped-sweep-x {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.wrapped-sweep-y {
+  animation: wrapped-sweep-y 935ms linear 110ms both;
+}
+@keyframes wrapped-sweep-y {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wrapped-enter,
+  .wrapped-sweep-x,
+  .wrapped-sweep-y {
+    animation: none;
+  }
+}
+
 /* PCN OS liviano (src/components/os/os-display-mode.ts): no backdrop blur on the desktop or in
    its windows. It is recomputed whenever anything moves underneath, the costliest effect for a
    weak GPU; the translucent fills underneath stay, so surfaces still read as layered. */
