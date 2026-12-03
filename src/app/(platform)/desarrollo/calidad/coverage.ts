@@ -22,7 +22,7 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
       lines: 94.9,
       statements: 93.5,
       functions: 91.7,
-      branches: 89,
+      branches: 89.1,
     },
     {
       folder: 'src/actions',
@@ -54,7 +54,7 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
     {
       folder: 'src/components',
       detail: 'componentes',
-      files: 387,
+      files: 388,
       lines: 97.1,
       statements: 96.4,
       functions: 95.1,
