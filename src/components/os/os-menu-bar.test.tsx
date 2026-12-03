@@ -196,8 +196,8 @@ describe('OsMusicControl', () => {
     await userEvent.click(trigger);
     const menu = screen.getByRole('menu');
     expect(within(menu).getByRole('menuitem', { name: `> ${radios[0].title}` })).toBeVisible();
-    await userEvent.click(within(menu).getByRole('menuitem', { name: radios[2].title }));
-    expect(player.play).toHaveBeenCalledWith(radios[2]);
+    await userEvent.click(within(menu).getByRole('menuitem', { name: radios[1].title }));
+    expect(player.play).toHaveBeenCalledWith(radios[1]);
 
     await userEvent.click(trigger);
     await userEvent.click(screen.getByRole('menuitem', { name: 'Mostrar reproductor' }));
