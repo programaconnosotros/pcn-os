@@ -10,6 +10,7 @@ import {
   pluralWord,
   roundPercent,
   shortDate,
+  titleSize,
 } from './format';
 
 describe('plural and pluralWord', () => {
@@ -64,5 +65,23 @@ describe('numbers and lists', () => {
     expect(roundPercent(139, 260)).toBe(53);
     expect(roundPercent(31, 125)).toBe(25);
     expect(roundPercent(3, 0)).toBe(0);
+  });
+});
+
+describe('titleSize', () => {
+  it('keeps a short title at the largest step', () => {
+    expect(titleSize('Hackatón PCN')).toBe('xl');
+    expect(titleSize('NextGen Software 2026')).toBe('xl');
+  });
+
+  it('steps down when the title is long', () => {
+    expect(titleSize('Café virtual: system design para entrevistas')).toBe('lg');
+    expect(titleSize('a '.repeat(31).trim())).toBe('md');
+  });
+
+  it('steps down when one word would not fit a line, however short the title', () => {
+    expect(titleSize('Meetup arquitectura')).toBe('lg');
+    expect(titleSize('programaConNosotros')).toBe('md');
+    expect(titleSize('Superteamargentinahackathon')).toBe('sm');
   });
 });

@@ -15,6 +15,7 @@ import type {
   TemasScreen,
   WrappedScreen,
 } from '@/lib/wrapped/screens';
+import type { TitleSize } from '@/lib/wrapped/format';
 import {
   BigStat,
   FortuneCard,
@@ -171,14 +172,27 @@ export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
   />
 );
 
+// The name of the event by steps (see titleSize): each fits its longest word in the column.
+const NAME_SIZES: Record<TitleSize, string> = {
+  xl: 'text-[34px] lg:text-[56px]',
+  lg: 'text-[28px] lg:text-[46px]',
+  md: 'text-[24px] lg:text-[34px]',
+  // Past this step there is nothing smaller to go to: only here a word may break.
+  sm: 'text-[20px] lg:text-[26px] break-words',
+};
+
 export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
   <Layout
     gap="gap-[22px]"
+    // Without a photo or a flyer the text is alone: centered, not next to an empty half.
+    leftClassName={
+      screen.photoUrl || screen.flyerUrl ? undefined : 'lg:w-full lg:max-w-[640px] lg:mx-auto'
+    }
     left={
       <Header>
         <ScreenTitle>{screen.title}</ScreenTitle>
         <div className="text-[16px] text-[#b5b5b5]">{screen.subtitle}</div>
-        <h2 className="text-[34px] leading-[1.1] font-bold break-words lg:text-[56px]">
+        <h2 className={cn(NAME_SIZES[screen.nameSize], 'leading-[1.1] font-bold')}>
           {screen.name}
         </h2>
         <div className="text-[13px] text-[#8a8a8a]">{screen.meta}</div>
@@ -190,9 +204,19 @@ export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
       </Header>
     }
     right={
-      screen.photoUrl && (
+      screen.photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={screen.photoUrl} alt="" className="h-[300px] w-full object-cover lg:h-[440px]" />
+      ) : (
+        screen.flyerUrl && (
+          // The flyer whole, whatever its shape.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={screen.flyerUrl}
+            alt=""
+            className="h-[300px] w-full object-contain lg:h-[440px]"
+          />
+        )
       )
     }
   />
@@ -452,7 +476,8 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
       gap="gap-4"
       headerGap={-1}
       dense
-      rightClassName="lg:gap-[18px]"
+      // Between 1024 and 1200 the column is narrower and the fortunes take more lines: tighter.
+      rightClassName="lg:gap-[18px] lg:max-[1199px]:gap-3"
       left={
         <Header>
           <ScreenTitle>{screen.title}</ScreenTitle>
@@ -466,7 +491,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
             {ofTen && (
               <>
                 <div className="flex flex-col gap-2">
-                  <div className="text-[40px] leading-[1.05] font-bold lg:text-[64px]">
+                  <div className="text-[40px] leading-[1.05] font-bold lg:text-[64px] lg:max-[1199px]:text-[48px]">
                     <span className="text-pcnGreen">{ofTen.value}</span> de cada{' '}
                     <span className="text-pcnGreen">10</span>
                   </div>
@@ -479,18 +504,20 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                     index < ofTen.value ? GREEN : OFF,
                   )}
                   ariaLabel={`${ofTen.value} de cada 10`}
-                  squareClassName="size-7 lg:size-11"
+                  squareClassName="size-7 lg:size-11 lg:max-[1199px]:size-9"
                   className="gap-[5px] lg:gap-2"
                 />
-                <div className="flex items-stretch gap-1.5 lg:items-center lg:gap-3">
+                <div className="flex items-stretch gap-1.5 min-[1200px]:items-center min-[1200px]:gap-3">
                   {ofTen.boxes.map((box, index) => (
                     <div key={box.label} className="contents">
                       {index > 0 && (
-                        <div className="hidden text-[20px] text-[#8a8a8a] lg:block">&rarr;</div>
+                        <div className="hidden text-[20px] text-[#8a8a8a] min-[1200px]:block">
+                          &rarr;
+                        </div>
                       )}
                       <div
                         className={cn(
-                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 lg:p-3.5',
+                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 lg:p-3.5 lg:max-[1199px]:p-2.5',
                           index === ofTen.boxes.length - 1
                             ? 'border-[rgba(4,244,190,0.4)]'
                             : 'border-[#262626]',
@@ -504,7 +531,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                         >
                           {box.value}
                         </div>
-                        <div className="text-[11px] leading-[1.35] text-[#b5b5b5] lg:text-[13px]">
+                        <div className="text-[11px] leading-[1.35] text-[#b5b5b5] lg:text-[13px] lg:max-[1199px]:text-[11px]">
                           {box.label}
                         </div>
                       </div>

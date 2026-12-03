@@ -12,6 +12,7 @@ export type WrappedEventInput = {
   placeName: string | null;
   city: string | null;
   coverPhotoId: string | null;
+  flyerImages: string[];
   _count: { registrations: number; galleryItems: number };
 };
 
@@ -85,6 +86,8 @@ export const eventStats = (allEvents: WrappedEventInput[], year: number): EventS
 export type MostAttended = {
   id: string;
   coverPhotoId: string | null;
+  /** Its flyer, shown when the event has no cover photo. */
+  flyerUrl: string | null;
   name: string;
   date: string;
   place: string | null;
@@ -105,6 +108,7 @@ export const mostAttended = (allEvents: WrappedEventInput[], year: number): Most
   return {
     id: winner.id,
     coverPhotoId: winner.coverPhotoId,
+    flyerUrl: winner.flyerImages[0] ?? null,
     name: winner.name,
     date: shortDate(winner.date),
     place: eventPlace(winner),

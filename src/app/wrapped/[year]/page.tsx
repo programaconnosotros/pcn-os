@@ -87,6 +87,7 @@ export default async function WrappedPage({ params }: Props) {
     placeName: event.placeName,
     city: event.city,
     coverPhotoId: event.coverPhotoId,
+    flyerImages: event.flyerImages,
     _count: {
       registrations: event._count.registrations,
       galleryItems: event._count.galleryItems,

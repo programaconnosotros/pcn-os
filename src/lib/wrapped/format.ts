@@ -58,6 +58,22 @@ export const formatLines = (count: number) => linesFormat.format(count);
 /** `98,5`: a percentage with one decimal. */
 export const formatPercent1 = (percent: number) => percentFormat.format(percent);
 
+export type TitleSize = 'xl' | 'lg' | 'md' | 'sm';
+
+/**
+ * How big a title that has to fit a narrow column is set, by steps on its length like the title
+ * of the Open Graph card (src/lib/og/terminal-card.tsx): a long title, or one with a long word,
+ * gets a smaller letter so no word has to be cut. The thresholds are what fits a line of the
+ * "más convocante" column at each size in a monospaced face.
+ */
+export const titleSize = (title: string): TitleSize => {
+  const longestWord = Math.max(0, ...title.split(/\s+/).map((word) => word.length));
+  if (longestWord <= 11 && title.length <= 32) return 'xl';
+  if (longestWord <= 14 && title.length <= 60) return 'lg';
+  if (longestWord <= 19) return 'md';
+  return 'sm';
+};
+
 /** `part` as a whole percentage of `total`; 0 when there is no total. */
 export const roundPercent = (part: number, total: number) =>
   total > 0 ? Math.round((part / total) * 100) : 0;
