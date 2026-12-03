@@ -113,6 +113,57 @@ for (const { author, weeks } of activity ?? []) {
   });
 }
 
+// Per calendar year (UTC): commits, merged PRs, people who committed and the weekly commits.
+// Each week belongs to the year in which it starts, as GitHub dates it.
+const computeYearly = () => {
+  const humanLogins = new Set(humans.map((contributor) => contributor.login));
+  const commitsByWeek = new Map();
+  const loginsByYear = new Map();
+  for (const { author, weeks } of activity) {
+    for (const { w, c } of weeks) {
+      commitsByWeek.set(w, (commitsByWeek.get(w) ?? 0) + c);
+      if (c > 0 && author?.login && humanLogins.has(author.login)) {
+        const year = new Date(w * 1000).getUTCFullYear();
+        const logins = loginsByYear.get(year) ?? new Set();
+        logins.add(author.login);
+        loginsByYear.set(year, logins);
+      }
+    }
+  }
+
+  const weeksByYear = new Map();
+  for (const w of [...commitsByWeek.keys()].sort((a, b) => a - b)) {
+    const year = new Date(w * 1000).getUTCFullYear();
+    const list = weeksByYear.get(year) ?? [];
+    list.push(commitsByWeek.get(w));
+    weeksByYear.set(year, list);
+  }
+
+  const mergedByYear = new Map();
+  for (const pull of merged) {
+    const year = new Date(pull.merged_at).getUTCFullYear();
+    mergedByYear.set(year, (mergedByYear.get(year) ?? 0) + 1);
+  }
+
+  const years = new Set(mergedByYear.keys());
+  for (const [year, weekly] of weeksByYear) {
+    if (weekly.some((commits) => commits > 0)) years.add(year);
+  }
+
+  return [...years]
+    .sort((a, b) => a - b)
+    .map((year) => {
+      const weeklyCommits = weeksByYear.get(year) ?? [];
+      return {
+        year,
+        commits: weeklyCommits.reduce((sum, commits) => sum + commits, 0),
+        mergedPrs: mergedByYear.get(year) ?? 0,
+        contributors: loginsByYear.get(year)?.size ?? 0,
+        weeklyCommits,
+      };
+    });
+};
+
 const languageBytes = Object.values(languages).reduce((sum, bytes) => sum + bytes, 0);
 const languageShares = Object.entries(languages)
   .map(([name, bytes]) => ({ name, percent: (bytes / languageBytes) * 100 }))
@@ -165,6 +216,7 @@ const snapshot = {
   languages: languageBytes > 0 ? languageShares : (previous?.languages ?? []),
   linesOfCode,
   topContributors,
+  yearly: activity ? computeYearly() : previous?.yearly,
 };
 
 writeFileSync(OUT, `${JSON.stringify(snapshot, null, 2)}\n`);
