@@ -39,6 +39,7 @@ const event = (overrides: Record<string, unknown> = {}) => ({
   placeName: 'UTN-FRT',
   city: 'Tucumán',
   coverPhotoId: 'photo-1',
+  flyerImages: ['/flyer.webp'],
   address: 'Calle secreta 123',
   discountCode: 'DESCUENTO-SECRETO',
   _count: { registrations: 12, galleryItems: 3, talks: 1 },

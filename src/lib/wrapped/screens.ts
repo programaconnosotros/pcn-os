@@ -4,7 +4,16 @@ import type { AccountStats } from './community';
 import type { ConsejoStats, Fortune, TopicStats } from './consejos';
 import type { ConversationStats } from './conversations';
 import type { EventStats, MostAttended, TalkStats } from './events';
-import { dayMonth, joinNames, monthLong, monthShort, plural, pluralWord } from './format';
+import {
+  dayMonth,
+  joinNames,
+  monthLong,
+  monthShort,
+  plural,
+  pluralWord,
+  titleSize,
+  type TitleSize,
+} from './format';
 import type { LinkStats } from './links';
 import type { OpinionRow, OpinionStats } from './opinions';
 import type { RepoStats } from './repo';
@@ -52,9 +61,14 @@ export type ConvocanteScreen = Base & {
   kind: 'convocante';
   subtitle: string;
   name: string;
+  /** The step the name is set at: smaller the longer it is, so no word is cut. */
+  nameSize: TitleSize;
   meta: string;
   stats: Stat[];
+  /** The cover photo of the event. */
   photoUrl: string | null;
+  /** Its flyer, shown whole when there is no cover photo. */
+  flyerUrl: string | null;
 };
 export type CharlasScreen = Base & {
   kind: 'charlas';
@@ -249,12 +263,14 @@ export const buildWrappedScreens = (input: WrappedInput): WrappedScreen[] => {
       note: null,
       subtitle: 'el más convocante',
       name: mostAttended.name,
+      nameSize: titleSize(mostAttended.name),
       meta: [mostAttended.date, mostAttended.place].filter(Boolean).join(' · '),
       stats: [
         stat(mostAttended.registrations, 'inscripto', 'inscriptos'),
         stat(mostAttended.photos, 'foto', 'fotos'),
       ],
       photoUrl: input.coverUrl,
+      flyerUrl: input.coverUrl ? null : mostAttended.flyerUrl,
     });
   }
 

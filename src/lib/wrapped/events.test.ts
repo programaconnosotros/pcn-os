@@ -21,6 +21,7 @@ const event = (
   placeName: 'Sede',
   city: 'Tucumán',
   coverPhotoId: null,
+  flyerImages: [],
   _count: { registrations, galleryItems },
   ...overrides,
 });
@@ -104,19 +105,30 @@ describe('eventStats', () => {
 describe('mostAttended', () => {
   it('is the event of the year with the most active registrations', () => {
     const all = [
-      event('a', '2026-06-05', { coverPhotoId: 'cover' }, 206, 14),
+      event(
+        'a',
+        '2026-06-05',
+        { coverPhotoId: 'cover', flyerImages: ['/f1.webp', '/f2.webp'] },
+        206,
+        14,
+      ),
       event('b', '2026-03-01', {}, 50),
       event('c', '2025-03-01', {}, 999),
     ];
     expect(mostAttended(all, 2026)).toEqual({
       id: 'a',
       coverPhotoId: 'cover',
+      flyerUrl: '/f1.webp',
       name: 'Evento a',
       date: '5 jun',
       place: 'Sede',
       registrations: 206,
       photos: 14,
     });
+  });
+
+  it('has no flyer when the event has none', () => {
+    expect(mostAttended([event('a', '2026-06-05', {}, 3)], 2026)?.flyerUrl).toBeNull();
   });
 
   it('takes the newest on a tie', () => {

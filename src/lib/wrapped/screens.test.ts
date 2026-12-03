@@ -15,6 +15,7 @@ const input = (overrides: Partial<WrappedInput> = {}): WrappedInput => ({
   mostAttended: {
     id: 'e1',
     coverPhotoId: null,
+    flyerUrl: '/flyer.webp',
     name: 'Gran evento',
     date: '5 jun',
     place: 'UTN-FRT',
@@ -219,6 +220,32 @@ describe('buildWrappedScreens', () => {
       expect(
         screen(buildWrappedScreens(input({ coverUrl: null })), 'convocante').photoUrl,
       ).toBeNull();
+    });
+
+    it('falls back to the flyer only when there is no cover photo', () => {
+      expect(screen(buildWrappedScreens(input()), 'convocante').flyerUrl).toBeNull();
+      expect(screen(buildWrappedScreens(input({ coverUrl: null })), 'convocante').flyerUrl).toBe(
+        '/flyer.webp',
+      );
+      const bare = input({
+        coverUrl: null,
+        mostAttended: { ...input().mostAttended!, flyerUrl: null },
+      });
+      expect(screen(buildWrappedScreens(bare), 'convocante')).toMatchObject({
+        photoUrl: null,
+        flyerUrl: null,
+      });
+    });
+
+    it('sets a long name smaller', () => {
+      expect(screen(buildWrappedScreens(input()), 'convocante').nameSize).toBe('xl');
+      const long = input({
+        mostAttended: {
+          ...input().mostAttended!,
+          name: 'Café virtual: system design para entrevistas',
+        },
+      });
+      expect(screen(buildWrappedScreens(long), 'convocante').nameSize).toBe('lg');
     });
   });
 
