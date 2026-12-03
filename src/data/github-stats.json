@@ -1,55 +1,55 @@
 {
-  "updatedAt": "2026-10-17T06:09:48.533Z",
-  "stars": 23,
+  "updatedAt": "2026-12-03T19:55:41.805Z",
+  "stars": 33,
   "forks": 10,
-  "commits": 2177,
+  "commits": 2202,
   "contributors": 18,
-  "mergedPrs": 110,
-  "openPrs": 2,
-  "medianHoursToMerge": 1.9290277777777778,
+  "mergedPrs": 113,
+  "openPrs": 3,
+  "medianHoursToMerge": 2.01,
   "createdAt": "2024-06-21T03:44:11Z",
-  "pushedAt": "2026-10-17T05:21:02Z",
+  "pushedAt": "2026-12-03T19:51:57Z",
   "weeklyCommits": [
-    0, 0, 0, 0, 0, 0, 0, 0, 6, 226, 197, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 47, 39, 13,
-    0, 12, 3, 0, 67, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 422, 346, 66
+    0, 6, 142, 281, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 47, 42, 3, 10, 0, 15, 0, 42, 25,
+    0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 171, 534, 78, 78, 0, 0, 0, 0, 2, 0
   ],
   "languages": [
     {
       "name": "TypeScript",
-      "percent": 98.52332158874195
+      "percent": 98.5264342650107
     },
     {
       "name": "JavaScript",
-      "percent": 0.6888959217887086
+      "percent": 0.7093244225293974
     },
     {
       "name": "CSS",
-      "percent": 0.6354015295601968
+      "percent": 0.6319108682353455
     },
     {
       "name": "Shell",
-      "percent": 0.11175130700119469
+      "percent": 0.09212780021632386
     },
     {
       "name": "Ruby",
-      "percent": 0.03518535846430188
+      "percent": 0.03481556792638536
     },
     {
       "name": "Dockerfile",
-      "percent": 0.003329813480053281
+      "percent": 0.003294817857678143
     },
     {
       "name": "Makefile",
-      "percent": 0.002114480963594665
+      "percent": 0.0020922582241635684
     }
   ],
-  "linesOfCode": 262594,
+  "linesOfCode": 266515,
   "topContributors": [
     {
       "login": "agustin-sanc",
       "avatarUrl": "https://avatars.githubusercontent.com/u/55034666?v=4",
       "htmlUrl": "https://github.com/agustin-sanc",
-      "commits": 2114,
+      "commits": 2138,
       "mergedPrs": 49,
       "pulls": [
         {
@@ -298,9 +298,76 @@
           "mergedAt": "2025-03-03T19:02:09Z"
         }
       ],
-      "linesAdded": 327906,
-      "linesDeleted": 119484,
+      "linesAdded": 479331,
+      "linesDeleted": 218496,
       "firstContributionWeek": "2024-06-16T00:00:00.000Z"
+    },
+    {
+      "login": "MatiasDG539",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/62714325?v=4",
+      "htmlUrl": "https://github.com/MatiasDG539",
+      "commits": 10,
+      "mergedPrs": 11,
+      "pulls": [
+        {
+          "number": 312,
+          "title": "chore(skills): install the eagerworks commit, create-pr and pr-review skills",
+          "mergedAt": "2026-10-17T12:15:43Z"
+        },
+        {
+          "number": 187,
+          "title": "[PCN - #177 & #178] - Fallos en la vista mobile",
+          "mergedAt": "2025-06-05T18:39:22Z"
+        },
+        {
+          "number": 185,
+          "title": "[PCN - #171] - Fijar encabezados en todas las paginas",
+          "mergedAt": "2025-06-05T03:24:04Z"
+        },
+        {
+          "number": 184,
+          "title": "[PCN - #129] - Inconsistencia en la alineación del botón del menú",
+          "mergedAt": "2025-06-01T17:19:29Z"
+        },
+        {
+          "number": 183,
+          "title": "[PCN - #103] - Corregir posición del titulo Galeria de fotos",
+          "mergedAt": "2025-06-01T17:15:28Z"
+        },
+        {
+          "number": 179,
+          "title": "PCN [#150] - Configuración de envío de mails con Nodemailer",
+          "mergedAt": "2025-05-30T22:33:22Z"
+        },
+        {
+          "number": 127,
+          "title": "[PCN #126] - Reparar vista mensaje de carga",
+          "mergedAt": "2025-05-21T22:51:12Z"
+        },
+        {
+          "number": 125,
+          "title": "[PCN-#81] - Reparar vista mobile del toggle button del sidebar.",
+          "mergedAt": "2025-05-21T22:50:28Z"
+        },
+        {
+          "number": 82,
+          "title": "[PCN - #80] - Agregar preview de botones \"Crear cuenta\" e \"Iniciar sesion\" en sidebar",
+          "mergedAt": "2025-05-08T22:39:32Z"
+        },
+        {
+          "number": 58,
+          "title": "Correccion de estilos de botones login en version mobile y desktop",
+          "mergedAt": "2025-04-12T21:30:44Z"
+        },
+        {
+          "number": 19,
+          "title": "[PCN - #15] - Recreate Sidebar",
+          "mergedAt": "2025-03-03T18:39:32Z"
+        }
+      ],
+      "linesAdded": 8949,
+      "linesDeleted": 2922,
+      "firstContributionWeek": "2025-03-02T00:00:00.000Z"
     },
     {
       "login": "FacuBzn",
@@ -363,68 +430,6 @@
       "linesAdded": 2974,
       "linesDeleted": 405,
       "firstContributionWeek": "2025-03-23T00:00:00.000Z"
-    },
-    {
-      "login": "MatiasDG539",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/62714325?v=4",
-      "htmlUrl": "https://github.com/MatiasDG539",
-      "commits": 9,
-      "mergedPrs": 10,
-      "pulls": [
-        {
-          "number": 187,
-          "title": "[PCN - #177 & #178] - Fallos en la vista mobile",
-          "mergedAt": "2025-06-05T18:39:22Z"
-        },
-        {
-          "number": 185,
-          "title": "[PCN - #171] - Fijar encabezados en todas las paginas",
-          "mergedAt": "2025-06-05T03:24:04Z"
-        },
-        {
-          "number": 184,
-          "title": "[PCN - #129] - Inconsistencia en la alineación del botón del menú",
-          "mergedAt": "2025-06-01T17:19:29Z"
-        },
-        {
-          "number": 183,
-          "title": "[PCN - #103] - Corregir posición del titulo Galeria de fotos",
-          "mergedAt": "2025-06-01T17:15:28Z"
-        },
-        {
-          "number": 179,
-          "title": "PCN [#150] - Configuración de envío de mails con Nodemailer",
-          "mergedAt": "2025-05-30T22:33:22Z"
-        },
-        {
-          "number": 127,
-          "title": "[PCN #126] - Reparar vista mensaje de carga",
-          "mergedAt": "2025-05-21T22:51:12Z"
-        },
-        {
-          "number": 125,
-          "title": "[PCN-#81] - Reparar vista mobile del toggle button del sidebar.",
-          "mergedAt": "2025-05-21T22:50:28Z"
-        },
-        {
-          "number": 82,
-          "title": "[PCN - #80] - Agregar preview de botones \"Crear cuenta\" e \"Iniciar sesion\" en sidebar",
-          "mergedAt": "2025-05-08T22:39:32Z"
-        },
-        {
-          "number": 58,
-          "title": "Correccion de estilos de botones login en version mobile y desktop",
-          "mergedAt": "2025-04-12T21:30:44Z"
-        },
-        {
-          "number": 19,
-          "title": "[PCN - #15] - Recreate Sidebar",
-          "mergedAt": "2025-03-03T18:39:32Z"
-        }
-      ],
-      "linesAdded": 3915,
-      "linesDeleted": 2835,
-      "firstContributionWeek": "2025-03-02T00:00:00.000Z"
     },
     {
       "login": "MauriJC",
@@ -558,6 +563,33 @@
       "firstContributionWeek": "2025-02-02T00:00:00.000Z"
     },
     {
+      "login": "MaxiR23",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/55162138?v=4",
+      "htmlUrl": "https://github.com/MaxiR23",
+      "commits": 1,
+      "mergedPrs": 3,
+      "pulls": [
+        {
+          "number": 348,
+          "title": "feat(conversaciones): add 104 summaries from the September–December 2026 chat export",
+          "mergedAt": "2026-12-03T19:51:57Z"
+        },
+        {
+          "number": 347,
+          "title": "fix(music): remove the unavailable chill synthwave radio",
+          "mergedAt": "2026-12-03T19:47:14Z"
+        },
+        {
+          "number": 308,
+          "title": "feat(sponsors): add sponsors page to Comunidad sidebar section",
+          "mergedAt": "2026-09-11T22:14:54Z"
+        }
+      ],
+      "linesAdded": 124,
+      "linesDeleted": 10,
+      "firstContributionWeek": "2026-09-06T00:00:00.000Z"
+    },
+    {
       "login": "SpagnoloCarlos",
       "avatarUrl": "https://avatars.githubusercontent.com/u/92957948?v=4",
       "htmlUrl": "https://github.com/SpagnoloCarlos",
@@ -602,105 +634,37 @@
       "firstContributionWeek": "2025-12-14T00:00:00.000Z"
     },
     {
-      "login": "Alejoboga20",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/60139228?v=4",
-      "htmlUrl": "https://github.com/Alejoboga20",
+      "login": "emilianogsh",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/180881096?v=4",
+      "htmlUrl": "https://github.com/emilianogsh",
       "commits": 1,
       "mergedPrs": 1,
       "pulls": [
         {
-          "number": 4,
-          "title": "[PCN-5] Setup Prisma",
-          "mergedAt": "2024-08-16T19:32:38Z"
+          "number": 160,
+          "title": "Setup Playwright",
+          "mergedAt": "2025-05-24T23:38:36Z"
         }
       ],
-      "linesAdded": 2429,
-      "linesDeleted": 1799,
-      "firstContributionWeek": "2024-08-11T00:00:00.000Z"
+      "linesAdded": 586,
+      "linesDeleted": 6,
+      "firstContributionWeek": "2025-05-18T00:00:00.000Z"
     },
     {
-      "login": "cortesjpb",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/48661799?v=4",
-      "htmlUrl": "https://github.com/cortesjpb",
+      "login": "shadownrx",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/101913799?v=4",
+      "htmlUrl": "https://github.com/shadownrx",
       "commits": 1,
       "mergedPrs": 1,
       "pulls": [
         {
-          "number": 6,
-          "title": "[PCN-24] Adding new migration commands",
-          "mergedAt": "2024-08-30T15:48:14Z"
+          "number": 307,
+          "title": "feat: instalar PCN como app (PWA) con pantalla offline",
+          "mergedAt": "2026-10-02T17:29:03Z"
         }
       ],
-      "linesAdded": 5,
-      "linesDeleted": 11,
-      "firstContributionWeek": "2024-08-25T00:00:00.000Z"
-    },
-    {
-      "login": "facmartoni",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/43690718?v=4",
-      "htmlUrl": "https://github.com/facmartoni",
-      "commits": 1,
-      "mergedPrs": 1,
-      "pulls": [
-        {
-          "number": 313,
-          "title": "feat(eventos): abrir borrador en Google Calendar",
-          "mergedAt": "2026-09-29T17:14:05Z"
-        }
-      ],
-      "linesAdded": 109,
-      "linesDeleted": 1,
-      "firstContributionWeek": "2026-09-27T00:00:00.000Z"
-    },
-    {
-      "login": "FedericoV21",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/138173670?v=4",
-      "htmlUrl": "https://github.com/FedericoV21",
-      "commits": 1,
-      "mergedPrs": 1,
-      "pulls": [
-        {
-          "number": 256,
-          "title": "feat(eventos): lista de espera con promoción automática",
-          "mergedAt": "2026-10-02T19:03:38Z"
-        }
-      ],
-      "linesAdded": 1541,
-      "linesDeleted": 299,
-      "firstContributionWeek": "2026-09-27T00:00:00.000Z"
-    },
-    {
-      "login": "Ismaeldevs",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/32105395?v=4",
-      "htmlUrl": "https://github.com/Ismaeldevs",
-      "commits": 1,
-      "mergedPrs": 1,
-      "pulls": [
-        {
-          "number": 335,
-          "title": "docs(security): add a security policy for reporting vulnerabilities",
-          "mergedAt": "2026-10-12T21:33:11Z"
-        }
-      ],
-      "linesAdded": null,
-      "linesDeleted": null,
-      "firstContributionWeek": null
-    },
-    {
-      "login": "luki1qq",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/74109221?v=4",
-      "htmlUrl": "https://github.com/luki1qq",
-      "commits": 1,
-      "mergedPrs": 1,
-      "pulls": [
-        {
-          "number": 315,
-          "title": "fix(os): la barra del escritorio sigue mostrando 'Iniciar sesión' tras loguearse en una ventana",
-          "mergedAt": "2026-10-04T02:15:07Z"
-        }
-      ],
-      "linesAdded": 15,
-      "linesDeleted": 1,
+      "linesAdded": 701,
+      "linesDeleted": 10,
       "firstContributionWeek": "2026-09-27T00:00:00.000Z"
     },
     {
@@ -721,55 +685,138 @@
       "firstContributionWeek": "2025-07-13T00:00:00.000Z"
     },
     {
-      "login": "MaxiR23",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/55162138?v=4",
-      "htmlUrl": "https://github.com/MaxiR23",
+      "login": "luki1qq",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/74109221?v=4",
+      "htmlUrl": "https://github.com/luki1qq",
       "commits": 1,
       "mergedPrs": 1,
       "pulls": [
         {
-          "number": 308,
-          "title": "feat(sponsors): add sponsors page to Comunidad sidebar section",
-          "mergedAt": "2026-09-11T22:14:54Z"
+          "number": 315,
+          "title": "fix(os): la barra del escritorio sigue mostrando 'Iniciar sesión' tras loguearse en una ventana",
+          "mergedAt": "2026-10-04T02:15:07Z"
         }
       ],
-      "linesAdded": 124,
-      "linesDeleted": 10,
-      "firstContributionWeek": "2026-09-06T00:00:00.000Z"
-    },
-    {
-      "login": "shadownrx",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/101913799?v=4",
-      "htmlUrl": "https://github.com/shadownrx",
-      "commits": 1,
-      "mergedPrs": 1,
-      "pulls": [
-        {
-          "number": 307,
-          "title": "feat: instalar PCN como app (PWA) con pantalla offline",
-          "mergedAt": "2026-10-02T17:29:03Z"
-        }
-      ],
-      "linesAdded": 701,
-      "linesDeleted": 10,
+      "linesAdded": 15,
+      "linesDeleted": 1,
       "firstContributionWeek": "2026-09-27T00:00:00.000Z"
     },
     {
-      "login": "emilianogsh",
-      "avatarUrl": "https://avatars.githubusercontent.com/u/180881096?v=4",
-      "htmlUrl": "https://github.com/emilianogsh",
+      "login": "Ismaeldevs",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/32105395?v=4",
+      "htmlUrl": "https://github.com/Ismaeldevs",
       "commits": 1,
       "mergedPrs": 1,
       "pulls": [
         {
-          "number": 160,
-          "title": "Setup Playwright",
-          "mergedAt": "2025-05-24T23:38:36Z"
+          "number": 335,
+          "title": "docs(security): add a security policy for reporting vulnerabilities",
+          "mergedAt": "2026-10-12T21:33:11Z"
         }
       ],
-      "linesAdded": 586,
-      "linesDeleted": 6,
-      "firstContributionWeek": "2025-05-18T00:00:00.000Z"
+      "linesAdded": 114,
+      "linesDeleted": 0,
+      "firstContributionWeek": "2026-10-11T00:00:00.000Z"
+    },
+    {
+      "login": "FedericoV21",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/138173670?v=4",
+      "htmlUrl": "https://github.com/FedericoV21",
+      "commits": 1,
+      "mergedPrs": 1,
+      "pulls": [
+        {
+          "number": 256,
+          "title": "feat(eventos): lista de espera con promoción automática",
+          "mergedAt": "2026-10-02T19:03:38Z"
+        }
+      ],
+      "linesAdded": 1541,
+      "linesDeleted": 299,
+      "firstContributionWeek": "2026-09-27T00:00:00.000Z"
+    },
+    {
+      "login": "facmartoni",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/43690718?v=4",
+      "htmlUrl": "https://github.com/facmartoni",
+      "commits": 1,
+      "mergedPrs": 1,
+      "pulls": [
+        {
+          "number": 313,
+          "title": "feat(eventos): abrir borrador en Google Calendar",
+          "mergedAt": "2026-09-29T17:14:05Z"
+        }
+      ],
+      "linesAdded": 109,
+      "linesDeleted": 1,
+      "firstContributionWeek": "2026-09-27T00:00:00.000Z"
+    },
+    {
+      "login": "cortesjpb",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/48661799?v=4",
+      "htmlUrl": "https://github.com/cortesjpb",
+      "commits": 1,
+      "mergedPrs": 1,
+      "pulls": [
+        {
+          "number": 6,
+          "title": "[PCN-24] Adding new migration commands",
+          "mergedAt": "2024-08-30T15:48:14Z"
+        }
+      ],
+      "linesAdded": 5,
+      "linesDeleted": 11,
+      "firstContributionWeek": "2024-08-25T00:00:00.000Z"
+    },
+    {
+      "login": "Alejoboga20",
+      "avatarUrl": "https://avatars.githubusercontent.com/u/60139228?v=4",
+      "htmlUrl": "https://github.com/Alejoboga20",
+      "commits": 1,
+      "mergedPrs": 1,
+      "pulls": [
+        {
+          "number": 4,
+          "title": "[PCN-5] Setup Prisma",
+          "mergedAt": "2024-08-16T19:32:38Z"
+        }
+      ],
+      "linesAdded": 2429,
+      "linesDeleted": 1799,
+      "firstContributionWeek": "2024-08-11T00:00:00.000Z"
+    }
+  ],
+  "yearly": [
+    {
+      "year": 2024,
+      "commits": 404,
+      "mergedPrs": 2,
+      "contributors": 3,
+      "weeklyCommits": [
+        30, 1, 3, 0, 13, 0, 0, 0, 25, 55, 117, 47, 92, 16, 2, 1, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        0
+      ]
+    },
+    {
+      "year": 2025,
+      "commits": 705,
+      "mergedPrs": 47,
+      "contributors": 10,
+      "weeklyCommits": [
+        0, 0, 0, 0, 8, 0, 6, 2, 33, 1, 0, 5, 0, 21, 12, 1, 0, 44, 0, 8, 22, 109, 0, 0, 1, 7, 0, 2,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 268, 149
+      ]
+    },
+    {
+      "year": 2026,
+      "commits": 1094,
+      "mergedPrs": 64,
+      "contributors": 9,
+      "weeklyCommits": [
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 53, 42, 39, 13, 0, 10, 3, 0, 64, 0, 0, 1, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 1, 0, 0, 514, 263, 87, 2, 0, 0, 0, 1, 1, 0
+      ]
     }
   ]
 }
