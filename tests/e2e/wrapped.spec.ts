@@ -26,9 +26,21 @@ const fits = (page: Page) =>
     const root = document.querySelector('[class*="select-none"]') as HTMLElement;
     return [...root.querySelectorAll<HTMLElement>('*')].every((element) => {
       const box = element.getBoundingClientRect();
+      // Un consejo que no entra entero queda fuera de su contenedor, que lo recorta: no se ve.
+      const fortunes = element.closest('[data-wrapped-fortunes]');
+      if (fortunes && element !== fortunes) {
+        if (box.left >= fortunes.getBoundingClientRect().right) return true;
+      }
       return box.width === 0 || (box.bottom <= innerHeight + 1 && box.right <= innerWidth + 1);
     });
   });
+
+/** Va a la pantalla que tiene `heading`. */
+const goTo = async (page: Page, heading: string) => {
+  await page.goto('/wrapped/2026');
+  while (!(await page.getByText(heading).count())) await page.keyboard.press('ArrowRight');
+  await pause(page);
+};
 
 test('/wrapped goes to the wrapped of the year', async ({ page }) => {
   await page.goto('/wrapped');
@@ -44,6 +56,10 @@ test('a year without wrapped is a 404', async ({ page }) => {
 });
 
 for (const viewport of [
+  // Celulares de poco alto: las pantallas que no entran pasan a su versión compacta.
+  { width: 360, height: 620 },
+  { width: 390, height: 660 },
+  { width: 414, height: 720 },
   { width: 390, height: 844 },
   { width: 1200, height: 760 },
 ]) {
@@ -91,6 +107,62 @@ test('the last screen starts over and cd ~ goes home', async ({ page }) => {
 
   await page.getByRole('link', { name: 'cd ~' }).click();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('on a short phone a screen tightens up, and on a tall one it stays as it is', async ({
+  page,
+}) => {
+  const heroSize = () =>
+    page
+      .locator('[data-wrapped-body]')
+      .getByText(/^\d+$/)
+      .first()
+      .evaluate((node) => getComputedStyle(node).fontSize);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await goTo(page, '// opiniones');
+  expect(await heroSize()).toBe('72px');
+
+  await page.setViewportSize({ width: 360, height: 620 });
+  await expect.poll(heroSize).toBe('44px');
+  expect(await fits(page)).toBe(true);
+
+  // De `lg` para arriba el alto no cambia nada.
+  await page.setViewportSize({ width: 1200, height: 620 });
+  await expect.poll(heroSize).toBe('168px');
+});
+
+test('on a short phone Consejos never shows half a consejo', async ({ page }) => {
+  /** Cuántos consejos se ven, y si alguno asoma a medias por el borde de su contenedor. */
+  const fortunes = () =>
+    page.locator('[data-wrapped-fortunes]').evaluate((list) => {
+      const frame = list.getBoundingClientRect();
+      const cards = [...list.children].map((card) => card.getBoundingClientRect());
+      const shown = cards.filter((card) => card.left < frame.right);
+      return {
+        total: cards.length,
+        shown: shown.length,
+        whole: shown.every((card) => card.bottom <= Math.min(frame.bottom, innerHeight) + 1),
+      };
+    });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await goTo(page, '// consejos');
+  const tall = await fortunes();
+  test.skip(tall.total === 0, 'no hay consejos del día para mostrar');
+  expect(tall).toEqual({ total: tall.total, shown: tall.total, whole: true });
+
+  for (const viewport of [
+    { width: 414, height: 720 },
+    { width: 390, height: 660 },
+    { width: 360, height: 620 },
+  ]) {
+    await page.setViewportSize(viewport);
+    const short = await fortunes();
+    expect(short.whole, `${viewport.width}x${viewport.height}`).toBe(true);
+    expect(short.shown, `${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(1);
+    expect(await fits(page), `${viewport.width}x${viewport.height}`).toBe(true);
+  }
 });
 
 const body = (page: Page) => page.locator('[data-wrapped-body]');

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { titleSize } from '@/lib/wrapped/format';
-import type { ConvocanteScreen } from '@/lib/wrapped/screens';
-import { ConvocanteBody } from './wrapped-screens';
+import type { ConvocanteScreen, EventosScreen } from '@/lib/wrapped/screens';
+import { compactBelow, ConvocanteBody } from './wrapped-screens';
 
 const convocante = (overrides: Partial<ConvocanteScreen> = {}): ConvocanteScreen => {
   const name = overrides.name ?? 'NextGen Software 2031';
@@ -69,5 +69,37 @@ describe('ConvocanteBody', () => {
   it('keeps the text in its column next to a picture', () => {
     render(<ConvocanteBody screen={convocante()} />);
     expect(heading().closest('.lg\\:mx-auto')).toBeNull();
+  });
+});
+
+describe('compactBelow', () => {
+  const eventos = (rows: number, more: string | null = null): EventosScreen => ({
+    kind: 'eventos',
+    command: 'eventos',
+    title: '// eventos',
+    note: null,
+    hero: { value: rows, label: 'eventos organizados' },
+    photos: { value: 0, label: 'fotos' },
+    rows: Array.from({ length: rows }, (_, index) => ({
+      title: `Evento ${index}`,
+      place: 'UTN-FRT',
+      date: '5 jun',
+      photos: null,
+    })),
+    more,
+  });
+
+  it('gives each screen the height under which it stops fitting', () => {
+    expect(compactBelow(convocante())).toBe(710);
+    expect(compactBelow({ ...convocante(), kind: 'repo' } as never)).toBeUndefined();
+  });
+
+  it('asks for more height for Eventos the longer its list is', () => {
+    expect(compactBelow(eventos(0))).toBe(690);
+    expect(compactBelow(eventos(9))).toBe(690);
+    expect(compactBelow(eventos(10))).toBe(780);
+    expect(compactBelow(eventos(11))).toBe(780);
+    expect(compactBelow(eventos(12))).toBe(840);
+    expect(compactBelow(eventos(12, '+ 3 eventos más'))).toBe(840);
   });
 });

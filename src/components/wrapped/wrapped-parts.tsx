@@ -21,15 +21,15 @@ export const ScreenTitle = ({ children }: { children: ReactNode }) => (
 );
 
 const HERO_SIZES = {
-  64: 'text-[64px] lg:text-[168px]',
-  72: 'text-[72px] lg:text-[168px]',
-  80: 'text-[80px] lg:text-[168px]',
+  64: 'text-[64px] compact:text-[44px] lg:text-[168px]',
+  72: 'text-[72px] compact:text-[44px] lg:text-[168px]',
+  80: 'text-[80px] compact:text-[44px] lg:text-[168px]',
 } as const;
 
 const SIZES = {
   ...HERO_SIZES,
-  48: 'text-[48px]',
-  32: 'text-[32px]',
+  48: 'text-[48px] compact:text-[36px]',
+  32: 'text-[32px] compact:text-[24px]',
 } as const;
 
 export type BigStatSize = keyof typeof SIZES;
@@ -53,7 +53,11 @@ export const BigStat = ({
     <div
       className={cn(
         'flex flex-col',
-        largeLabel ? 'gap-2' : isHero ? 'gap-1.5 lg:gap-2' : 'gap-1.5',
+        largeLabel
+          ? 'gap-2 compact:gap-1'
+          : isHero
+            ? 'gap-1.5 lg:gap-2 compact:gap-1'
+            : 'gap-1.5 compact:gap-1',
       )}
     >
       <div className={cn(SIZES[size], 'leading-none font-bold')}>{stat.value}</div>
@@ -82,7 +86,7 @@ export const StatGroup = ({
   heroSize: 64 | 72 | 80;
   others: Stat[];
 }) => (
-  <div className="flex items-end gap-7 lg:flex-col lg:items-start lg:gap-4">
+  <div className="flex items-end gap-7 lg:flex-col lg:items-start lg:gap-4 compact:gap-5">
     <BigStat stat={hero} size={heroSize} />
     {others.length > 0 && (
       <div className="contents lg:flex lg:items-end lg:gap-8">
@@ -136,7 +140,10 @@ export const RankBars = ({
     <div
       role="img"
       aria-label={ariaLabel}
-      className={cn('flex flex-col', topics ? 'gap-[9px] lg:gap-4' : 'gap-[18px] lg:gap-4')}
+      className={cn(
+        'flex flex-col',
+        topics ? 'gap-[9px] lg:gap-4 compact:gap-1.5' : 'gap-[18px] lg:gap-4 compact:gap-2',
+      )}
     >
       {bars.map(({ label, value }, index) => (
         <div
@@ -189,7 +196,7 @@ export const MonthBars = ({ ariaLabel, bars }: { ariaLabel: string; bars: MonthB
     <div
       role="img"
       aria-label={ariaLabel}
-      className="flex min-h-[160px] items-end gap-1.5 text-[11px] lg:min-h-[230px]"
+      className="flex min-h-[160px] items-end gap-1.5 text-[11px] lg:min-h-[230px] compact:min-h-[112px]"
     >
       {bars.map(({ label, value, peak }) => (
         <div key={label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
@@ -197,7 +204,7 @@ export const MonthBars = ({ ariaLabel, bars }: { ariaLabel: string; bars: MonthB
             <>
               <div className={peak ? 'font-bold text-[#e5e5e5]' : 'text-[#8a8a8a]'}>{value}</div>
               <div
-                className="h-[calc(var(--ratio)*110px)] w-full lg:h-[calc(var(--ratio)*180px)]"
+                className="h-[calc(var(--ratio)*110px)] w-full lg:h-[calc(var(--ratio)*180px)] compact:h-[calc(var(--ratio)*64px)]"
                 style={
                   {
                     '--ratio': value / max,
@@ -343,7 +350,7 @@ export const StanceBar = ({
   ariaLabel: string;
   parts: { value: number; color: string; label: string }[];
 }) => (
-  <div className="flex flex-col gap-2">
+  <div className="flex flex-col gap-2 compact:gap-1.5">
     <div role="img" aria-label={ariaLabel} className="flex h-3 gap-0.5">
       {parts.map(({ value, color, label }) => (
         <div key={label} style={{ flex: `${value} 1 0`, background: color }} />
@@ -361,11 +368,13 @@ export const StanceBar = ({
 
 /** A technology (or two) with what the group thought, as a strip of squares per technology. */
 export const OpinionCard = ({ card }: { card: OpinionCardData }) => (
-  <div className="flex flex-col gap-2 border border-[#262626] p-3.5 lg:p-[18px]">
+  <div className="flex flex-col gap-2 border border-[#262626] p-3.5 lg:p-[18px] compact:gap-1 compact:p-2">
     <div className="text-[12px] text-pcnGreen">{card.heading}</div>
-    <div className="text-[22px] leading-[1.1] font-bold lg:text-[26px]">{card.name}</div>
+    <div className="text-[22px] leading-[1.1] font-bold lg:text-[26px] compact:text-[18px]">
+      {card.name}
+    </div>
     <div className="text-[12px] text-[#8a8a8a]">{card.detail}</div>
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 compact:gap-1">
       {card.rows.map(({ name, ariaLabel, colors }) => (
         <div
           key={name}
@@ -386,7 +395,7 @@ export const OpinionCard = ({ card }: { card: OpinionCardData }) => (
 
 /** A consejo of the day, drawn like the fortune of /consejos (without the link). */
 export const FortuneCard = ({ fortune }: { fortune: Fortune }) => (
-  <div className="flex flex-col gap-2 border border-[rgba(4,244,190,0.35)] bg-[rgba(4,244,190,0.04)] px-3 py-2.5">
+  <div className="flex w-full flex-col gap-2 border border-[rgba(4,244,190,0.35)] bg-[rgba(4,244,190,0.04)] px-3 py-2.5 compact:gap-1.5 compact:px-2 compact:py-2">
     <div className="flex justify-between text-[11px]">
       <span className="text-[#0a8f73]">$ fortune --consejos</span>
       <span className="text-[rgba(4,244,190,0.7)]">#{fortune.hash}</span>
