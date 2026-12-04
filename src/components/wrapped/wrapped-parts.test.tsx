@@ -14,8 +14,8 @@ import {
 const widthOf = (element: Element) => (element as HTMLElement).style.width;
 
 describe('BigStat', () => {
-  it('keeps the final figure in the page when it counts up', () => {
-    render(<BigStat stat={{ value: 415, label: 'conversaciones' }} size={72} count />);
+  it('writes the figure and its label', () => {
+    render(<BigStat stat={{ value: 415, label: 'conversaciones' }} size={72} />);
     expect(screen.getByText('415')).toBeInTheDocument();
     expect(screen.getByText('conversaciones')).toBeInTheDocument();
   });

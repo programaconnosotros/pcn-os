@@ -2261,48 +2261,17 @@
   }
 }
 
-/* Wrapped (src/components/wrapped): each screen is remounted when it comes in and plays 1100 ms.
-   The content fades in and rises 22px during the first 40% (440 ms, cubic ease-out); the big
-   number counts during the first 60% (660 ms, in JavaScript: WrappedCount); the charts are
-   revealed by a sweep from 10% to 95% (110 ms of delay, 935 ms of duration): bottom to top for
-   the bars that stand up, left to right for the rest. With reduced motion the fade, the rise and
-   the sweeps are off; the count still runs. */
-.wrapped-enter {
-  animation: wrapped-enter 440ms cubic-bezier(0.33, 1, 0.68, 1) both;
+/* Wrapped (src/components/wrapped): each screen comes in like the output of a terminal, run in
+   JavaScript by the frame (terminal-entrance.ts), which hides the pieces and brings them in one
+   by one. Until it has taken over (data-entering) the screen is not shown, so the server HTML
+   doesn't flash whole before the entrance. Without scripting, or with reduced motion (where
+   everything is there from the start), it is shown as it is. */
+.wrapped-stage:not([data-entering]) {
+  visibility: hidden;
 }
-@keyframes wrapped-enter {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-}
-.wrapped-sweep-x {
-  animation: wrapped-sweep-x 935ms linear 110ms both;
-}
-@keyframes wrapped-sweep-x {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-.wrapped-sweep-y {
-  animation: wrapped-sweep-y 935ms linear 110ms both;
-}
-@keyframes wrapped-sweep-y {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .wrapped-enter,
-  .wrapped-sweep-x,
-  .wrapped-sweep-y {
-    animation: none;
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .wrapped-stage:not([data-entering]) {
+    visibility: visible;
   }
 }
 

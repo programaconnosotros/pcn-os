@@ -8,7 +8,6 @@ import type {
   StanceColor,
   Stat,
 } from '@/lib/wrapped/screens';
-import { WrappedCount } from './wrapped-count';
 
 // The pieces the twelve screens of the wrapped are made of. They hold no state and take strings
 // and numbers already worded by src/lib/wrapped/screens.ts.
@@ -36,18 +35,16 @@ const SIZES = {
 export type BigStatSize = keyof typeof SIZES;
 
 /**
- * A big figure with its label under it. `count` makes it count up from zero when the screen
- * comes in; a text value (the topic of the year) is shown as it is.
+ * A big figure with its label under it. A number counts up from zero when the screen comes in
+ * (the entrance of the frame does it, see terminal-entrance.ts).
  */
 export const BigStat = ({
   stat,
   size,
-  count = false,
   largeLabel = false,
 }: {
   stat: { value: number | string; label: string };
   size: BigStatSize;
-  count?: boolean;
   /** The label stays at 16px in mobile too (the Eventos headline). */
   largeLabel?: boolean;
 }) => {
@@ -59,9 +56,7 @@ export const BigStat = ({
         largeLabel ? 'gap-2' : isHero ? 'gap-1.5 lg:gap-2' : 'gap-1.5',
       )}
     >
-      <div className={cn(SIZES[size], 'leading-none font-bold')}>
-        {count && typeof stat.value === 'number' ? <WrappedCount value={stat.value} /> : stat.value}
-      </div>
+      <div className={cn(SIZES[size], 'leading-none font-bold')}>{stat.value}</div>
       <div
         className={cn(
           'text-[#b5b5b5]',
@@ -82,15 +77,13 @@ export const StatGroup = ({
   hero,
   heroSize,
   others,
-  countHero = true,
 }: {
   hero: { value: number | string; label: string };
   heroSize: 64 | 72 | 80;
   others: Stat[];
-  countHero?: boolean;
 }) => (
   <div className="flex items-end gap-7 lg:flex-col lg:items-start lg:gap-4">
-    <BigStat stat={hero} size={heroSize} count={countHero} />
+    <BigStat stat={hero} size={heroSize} />
     {others.length > 0 && (
       <div className="contents lg:flex lg:items-end lg:gap-8">
         {others.map((stat) => (
@@ -143,10 +136,7 @@ export const RankBars = ({
     <div
       role="img"
       aria-label={ariaLabel}
-      className={cn(
-        'wrapped-sweep-x flex flex-col',
-        topics ? 'gap-[9px] lg:gap-4' : 'gap-[18px] lg:gap-4',
-      )}
+      className={cn('flex flex-col', topics ? 'gap-[9px] lg:gap-4' : 'gap-[18px] lg:gap-4')}
     >
       {bars.map(({ label, value }, index) => (
         <div
@@ -199,7 +189,7 @@ export const MonthBars = ({ ariaLabel, bars }: { ariaLabel: string; bars: MonthB
     <div
       role="img"
       aria-label={ariaLabel}
-      className="wrapped-sweep-y flex min-h-[160px] items-end gap-1.5 text-[11px] lg:min-h-[230px]"
+      className="flex min-h-[160px] items-end gap-1.5 text-[11px] lg:min-h-[230px]"
     >
       {bars.map(({ label, value, peak }) => (
         <div key={label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
@@ -231,7 +221,7 @@ export const WeekBars = ({ ariaLabel, values }: { ariaLabel: string; values: num
     <div
       role="img"
       aria-label={ariaLabel}
-      className="wrapped-sweep-y flex h-[110px] items-end gap-0.5 lg:h-40 lg:gap-[3px]"
+      className="flex h-[110px] items-end gap-0.5 lg:h-40 lg:gap-[3px]"
     >
       {values.map((value, week) => (
         <div
@@ -264,7 +254,7 @@ export const MonthLine = ({
   const max = Math.max(1, ...values);
   const step = values.length - 1;
   return (
-    <div role="img" aria-label={ariaLabel} className="wrapped-sweep-x px-1.5">
+    <div role="img" aria-label={ariaLabel} className="px-1.5">
       {LINE_SIZES.map(({ width, height, className }) => {
         const points = values.map((value, index) => ({
           x: (index * width) / step,
@@ -320,19 +310,13 @@ export const Squares = ({
   ariaLabel,
   squareClassName,
   className,
-  sweep = true,
 }: {
   colors: string[];
   ariaLabel: string;
   squareClassName: string;
   className?: string;
-  sweep?: boolean;
 }) => (
-  <div
-    role="img"
-    aria-label={ariaLabel}
-    className={cn('flex', sweep && 'wrapped-sweep-x', className)}
-  >
+  <div role="img" aria-label={ariaLabel} className={cn('flex', className)}>
     {colors.map((color, index) => (
       <div key={index} className={squareClassName} style={{ background: color }} />
     ))}
@@ -360,7 +344,7 @@ export const StanceBar = ({
   parts: { value: number; color: string; label: string }[];
 }) => (
   <div className="flex flex-col gap-2">
-    <div role="img" aria-label={ariaLabel} className="wrapped-sweep-x flex h-3 gap-0.5">
+    <div role="img" aria-label={ariaLabel} className="flex h-3 gap-0.5">
       {parts.map(({ value, color, label }) => (
         <div key={label} style={{ flex: `${value} 1 0`, background: color }} />
       ))}
