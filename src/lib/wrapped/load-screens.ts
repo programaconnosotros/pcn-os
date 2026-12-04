@@ -10,6 +10,7 @@ import { getEventCover } from '@/lib/gallery';
 import { getCollaborationStats } from '@/lib/github-stats';
 import { visibleExtractedConsejos } from '@/lib/hidden-consejos';
 import { getIdentityMap } from '@/lib/identity-links';
+import { displayName } from '@/lib/people-names';
 import { accountStats } from '@/lib/wrapped/community';
 import {
   consejoCutoff,
@@ -89,7 +90,11 @@ export async function loadWrappedScreens(year: number) {
         manualEventTitle: talk.manualEventTitle,
         manualEventDate: talk.manualEventDate,
         manualEventLocation: talk.manualEventLocation,
-        speakers: talk.speakers.map(({ speakerName }) => ({ speakerName })),
+        // A speaker with an account goes by the name of the account, as the site shows it; the
+        // count of distinct speakers and the images are worked out from this same name.
+        speakers: talk.speakers.map(({ speakerName, user }) => ({
+          speakerName: user ? displayName(user.name) : speakerName,
+        })),
       })),
       year,
     ),

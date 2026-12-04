@@ -180,6 +180,7 @@ export function WrappedStory({
       >
         <div
           role="progressbar"
+          aria-label="Progreso del resumen anual"
           aria-valuemin={1}
           aria-valuemax={screens.length}
           aria-valuenow={index + 1}
