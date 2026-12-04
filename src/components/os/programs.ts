@@ -33,6 +33,7 @@ import {
   Music,
   Podcast,
   Quote,
+  Rewind,
   Rss,
   Rocket,
   ScrollText,
@@ -293,6 +294,14 @@ export const OS_PROGRAMS: OsProgram[] = [
     url: '/setups',
     icon: MonitorSmartphone,
     color: 'from-sky-300 to-indigo-600',
+    group: 'Comunidad',
+  },
+  {
+    id: 'wrapped',
+    name: 'Wrapped',
+    url: '/wrapped',
+    icon: Rewind,
+    color: 'from-emerald-300 to-cyan-700',
     group: 'Comunidad',
   },
   {
