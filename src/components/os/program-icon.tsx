@@ -1,3 +1,4 @@
+import { FeaturedShine } from '@/components/ui/featured-shine';
 import { cn } from '@/lib/utils';
 import type { OsProgram } from './programs';
 
@@ -10,7 +11,7 @@ export function ProgramIcon({
   running = false,
   className,
 }: {
-  program: Pick<OsProgram, 'icon'>;
+  program: Pick<OsProgram, 'icon' | 'featured'>;
   running?: boolean;
   className?: string;
 }) {
@@ -29,6 +30,8 @@ export function ProgramIcon({
         aria-hidden
         className="pointer-events-none absolute inset-0 rounded-[inherit] bg-[repeating-linear-gradient(0deg,transparent_0,transparent_2px,rgba(4,244,190,0.06)_2px,rgba(4,244,190,0.06)_3px)]"
       />
+      {/* Clipped on its own: the corner brackets below reach outside the tile. */}
+      {program.featured && <FeaturedShine className="rounded-[inherit]" />}
       {/* Corner brackets */}
       <span
         aria-hidden
@@ -40,7 +43,13 @@ export function ProgramIcon({
         <span className="absolute right-0 bottom-0 size-2 border-r border-b border-pcnGreen" />
       </span>
       <Icon
-        className="relative size-1/2 text-pcnGreen-800 drop-shadow-[0_0_4px_#04f4be] transition-colors group-hover:text-pcnGreen"
+        className={cn(
+          'relative size-1/2',
+          // `featured-glyph` brings its own glow, which pulses with the strokes.
+          program.featured
+            ? 'featured-glyph'
+            : 'text-pcnGreen-800 drop-shadow-[0_0_4px_#04f4be] transition-colors group-hover:text-pcnGreen',
+        )}
         strokeWidth={1.75}
       />
     </span>

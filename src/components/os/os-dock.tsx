@@ -263,7 +263,7 @@ function ActivityMeter({ running, focused }: { running: boolean; focused: boolea
 
 interface DockItemProps {
   id: string;
-  program: Pick<OsProgram, 'name' | 'icon'>;
+  program: Pick<OsProgram, 'name' | 'icon' | 'featured'>;
   running: boolean;
   focused: boolean;
   showLabel: boolean;
@@ -379,7 +379,11 @@ const DockItem = ({
         <span
           className={cn(
             'w-full truncate text-center font-mono text-[10px] leading-3 lowercase',
-            focused ? 'text-pcnGreen text-glow' : 'text-pcnGreen-600',
+            program.featured
+              ? 'featured-text'
+              : focused
+                ? 'text-pcnGreen text-glow'
+                : 'text-pcnGreen-600',
           )}
         >
           {program.name}
