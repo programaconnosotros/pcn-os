@@ -163,6 +163,36 @@ describe('/wrapped/[year]', () => {
     });
   });
 
+  it('names a speaker with an account as the site shows members, and counts by that name', async () => {
+    const member = { id: 'user-1', name: 'juan pérez', image: null };
+    jest.mocked(fetchPublicTalks).mockResolvedValue([
+      {
+        ...talk,
+        speakers: [
+          { speakerName: 'Juancito P.', user: member },
+          { speakerName: 'ana oradora', user: null },
+        ],
+      },
+      {
+        ...talk,
+        id: 'talk-2',
+        title: 'Otra charla',
+        order: 1,
+        speakers: [{ speakerName: 'J. Pérez', user: member }],
+      },
+    ] as never);
+    await renderPage();
+    const { screens } = jest.mocked(WrappedStory).mock.calls[0][0];
+    const charlas = screens.find((screen) => screen.kind === 'charlas')!;
+    expect(charlas.groups[0].talks).toEqual([
+      { title: 'Una charla', speakers: 'Juan Pérez, ana oradora' },
+      { title: 'Otra charla', speakers: 'Juan Pérez' },
+    ]);
+    // The same person under two typed names is one speaker; the one without account keeps theirs.
+    expect(charlas.stats[0]).toMatchObject({ value: 2 });
+    expect(JSON.stringify(screens)).not.toContain('Juancito');
+  });
+
   it('hands the frame only derived numbers and texts, never rows of the database', async () => {
     await renderPage();
     const { screens } = jest.mocked(WrappedStory).mock.calls[0][0];

@@ -96,7 +96,7 @@ describe('WrappedStory', () => {
 
   it('has one segment per screen and fills them up to the current one', () => {
     render(<WrappedStory screens={screens} />);
-    const bar = screen.getByRole('progressbar');
+    const bar = screen.getByRole('progressbar', { name: 'Progreso del resumen anual' });
     expect(bar.children).toHaveLength(3);
     expect(active()).toBe(1);
     expect(fills()).toEqual([0, 0, 0]);
