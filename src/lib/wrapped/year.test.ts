@@ -1,6 +1,7 @@
 import {
   defaultWrappedYear,
   FIRST_WRAPPED_YEAR,
+  isFirstWrappedDecember,
   monthIndexIn,
   parseWrappedYear,
   yearIn,
@@ -55,5 +56,23 @@ describe('defaultWrappedYear', () => {
 
   it('never goes below the first year', () => {
     expect(defaultWrappedYear(at('2025-03-01'))).toBe(FIRST_WRAPPED_YEAR);
+  });
+});
+
+describe('isFirstWrappedDecember', () => {
+  it.each([
+    ['2026-11-30', false],
+    ['2026-12-01', true],
+    ['2026-12-31', true],
+    ['2027-01-01', false],
+    ['2027-12-15', false],
+  ])('on %s it is %s', (day, expected) => {
+    expect(isFirstWrappedDecember(at(day))).toBe(expected);
+  });
+
+  it('ends at midnight in Argentina, not in UTC', () => {
+    // 01:30Z on 1 January is still 31 December at 22:30 in Argentina.
+    expect(isFirstWrappedDecember(new Date('2027-01-01T01:30:00Z'))).toBe(true);
+    expect(isFirstWrappedDecember(new Date('2027-01-01T03:00:00Z'))).toBe(false);
   });
 });
