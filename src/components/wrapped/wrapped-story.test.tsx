@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
+import { collectPieces, CURSOR } from './terminal-entrance';
 import { SCREEN_MS, WrappedStory } from './wrapped-story';
 
 const base = { note: null, title: null };
@@ -63,7 +64,36 @@ const wait = (ms: number) => {
     act(() => jest.advanceTimersByTime(Math.min(250, left)));
 };
 
+/** More than any of these screens takes to come in (command, note, pieces and the settle). */
+const ENTRANCE_MS = 2500;
+
+const commandText = () => document.querySelector('[data-wrapped-command]')?.textContent ?? null;
+const cursorText = () => document.querySelector('[data-wrapped-cursor]')?.textContent ?? null;
+
+/** The pieces of the screen, in document order, and whether each is in already. */
+const pieces = () =>
+  collectPieces(document.querySelector('[data-wrapped-body]')!).map(
+    (piece) => piece.style.opacity !== '0',
+  );
+
+const reduceMotion = (reduce: boolean) => {
+  window.matchMedia = jest.fn().mockImplementation((query: string) => ({
+    matches: reduce && query.includes('prefers-reduced-motion'),
+    media: query,
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+  })) as never;
+};
+
 describe('WrappedStory', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    reduceMotion(false);
+  });
+  afterEach(() => jest.useRealTimers());
+
   it('has one segment per screen and fills them up to the current one', () => {
     render(<WrappedStory screens={screens} />);
     const bar = screen.getByRole('progressbar');
@@ -99,7 +129,7 @@ describe('WrappedStory', () => {
   it('moves with the arrow keys', () => {
     render(<WrappedStory screens={screens} />);
     const right = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
-    window.dispatchEvent(right);
+    act(() => void window.dispatchEvent(right));
     expect(right.defaultPrevented).toBe(true);
     fireEvent.keyDown(window, { key: 'ArrowRight' });
     fireEvent.keyDown(window, { key: 'ArrowRight' });
@@ -121,23 +151,25 @@ describe('WrappedStory', () => {
   it('shows the command, the date note and a way home on every screen with a command', () => {
     render(<WrappedStory screens={screens} />);
     // The portada has no command, but has the way home like the rest.
-    expect(screen.queryByText('wrapped --repo', { exact: false })).not.toBeInTheDocument();
+    expect(commandText()).toBeNull();
     expect(screen.getByRole('link', { name: 'cd ~' })).toHaveAttribute('href', '/');
 
     clickAt(0.9);
-    expect(screen.getByText('wrapped --repo', { exact: false })).toBeInTheDocument();
+    wait(ENTRANCE_MS);
+    expect(commandText()).toBe('wrapped --repo');
     expect(screen.getByText('> datos hasta el 2 de octubre')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'cd ~' })).toHaveAttribute('href', '/');
 
     clickAt(0.9);
-    expect(screen.getByText('wrapped --resumen', { exact: false })).toBeInTheDocument();
+    wait(ENTRANCE_MS);
+    expect(commandText()).toBe('wrapped --resumen');
     expect(screen.queryByText('> datos hasta el 2 de octubre')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'cd ~' })).toHaveAttribute('href', '/');
   });
 
   it('does not turn the page when the link home is clicked', () => {
     render(<WrappedStory screens={screens} />);
-    const frame = screen.getByRole('progressbar').parentElement!.parentElement!;
+    const frame = frameOf();
     frame.getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
     fireEvent.click(screen.getByRole('link', { name: 'cd ~' }), { clientX: 900 });
     expect(active()).toBe(1);
@@ -153,16 +185,141 @@ describe('WrappedStory', () => {
     expect(screen.getByText('// wrapped 2031')).toBeInTheDocument();
   });
 
-  describe('by itself', () => {
-    beforeEach(() => jest.useFakeTimers());
-    afterEach(() => jest.useRealTimers());
+  describe('the entrance', () => {
+    it('types the command with a cursor, then shows the date note', () => {
+      render(<WrappedStory screens={screens} />);
+      clickAt(0.9);
+      const note = screen.getByText('> datos hasta el 2 de octubre');
+      expect(commandText()).toBe('');
+      expect(note.style.opacity).toBe('0');
 
+      const typed: string[] = [];
+      for (let elapsed = 0; elapsed < 300; elapsed += 50) {
+        wait(50);
+        typed.push(commandText()!);
+        expect(cursorText()).toBe(CURSOR);
+        expect(note.style.opacity).toBe('0');
+      }
+      // Letter by letter: each reading is the start of the command, and longer than the last.
+      for (const text of typed) expect('wrapped --repo'.startsWith(text)).toBe(true);
+      expect(new Set(typed).size).toBeGreaterThan(3);
+      expect(typed.at(-1)!.length).toBeLessThan('wrapped --repo'.length);
+
+      wait(ENTRANCE_MS);
+      expect(commandText()).toBe('wrapped --repo');
+      expect(cursorText()).toBe('');
+      expect(note.style.opacity).not.toBe('0');
+    });
+
+    it('starts the portada straight away: it has no command', () => {
+      render(<WrappedStory screens={screens} />);
+      expect(commandText()).toBeNull();
+      wait(50);
+      expect(pieces()[0]).toBe(true);
+    });
+
+    it('brings the pieces in one by one, in the order they are read', () => {
+      render(<WrappedStory screens={screens} />);
+      const seen: boolean[][] = [pieces()];
+      expect(seen[0].length).toBeGreaterThan(4);
+      // The portada has no command to type first: its first piece is in from the start.
+      expect(seen[0]).toEqual([true, ...seen[0].slice(1).map(() => false)]);
+      for (let elapsed = 0; elapsed < ENTRANCE_MS; elapsed += 50) {
+        wait(50);
+        seen.push(pieces());
+      }
+      for (const shown of seen) {
+        // Whatever is in is everything up to some point of the page, never a later piece first.
+        const firstHidden = shown.indexOf(false);
+        expect(firstHidden === -1 || shown.slice(firstHidden).every((piece) => !piece)).toBe(true);
+      }
+      const counts = seen.map((shown) => shown.filter(Boolean).length);
+      expect(new Set(counts).size).toBe(seen[0].length);
+      expect(seen.at(-1)!.every(Boolean)).toBe(true);
+    });
+
+    it('plays again when coming back to a screen', () => {
+      render(<WrappedStory screens={screens} />);
+      wait(ENTRANCE_MS);
+      expect(pieces().every(Boolean)).toBe(true);
+      clickAt(0.9);
+      clickAt(0.1);
+      expect(
+        pieces()
+          .slice(1)
+          .every((shown) => !shown),
+      ).toBe(true);
+      wait(ENTRANCE_MS);
+      expect(pieces().every(Boolean)).toBe(true);
+    });
+
+    it('holds the time of the screen until the entrance is over', () => {
+      render(<WrappedStory screens={screens} />);
+      clickAt(0.9);
+      wait(200);
+      expect(commandText()!.length).toBeLessThan('wrapped --repo'.length);
+      expect(fills()[1]).toBe(0);
+      wait(ENTRANCE_MS);
+      expect(fills()[1]).toBeGreaterThan(0);
+      expect(fills()[1]).toBeLessThan(ENTRANCE_MS / SCREEN_MS);
+    });
+
+    it('stops with the pause, the command half typed and the pieces as they were', () => {
+      render(<WrappedStory screens={screens} />);
+      clickAt(0.9);
+      wait(200);
+      const typed = commandText()!;
+      const shown = pieces();
+      expect(typed.length).toBeGreaterThan(0);
+      expect(typed.length).toBeLessThan('wrapped --repo'.length);
+
+      fireEvent.keyDown(window, { key: ' ' });
+      wait(SCREEN_MS);
+      expect(commandText()).toBe(typed);
+      expect(cursorText()).toBe(CURSOR);
+      expect(pieces()).toEqual(shown);
+      expect(fills()[1]).toBe(0);
+      expect(active()).toBe(2);
+
+      fireEvent.keyDown(window, { key: ' ' });
+      wait(ENTRANCE_MS);
+      expect(commandText()).toBe('wrapped --repo');
+      expect(pieces().every(Boolean)).toBe(true);
+    });
+
+    it('stops while the pointer is held down too', () => {
+      render(<WrappedStory screens={screens} />);
+      wait(150);
+      const shown = pieces();
+      expect(shown.some(Boolean)).toBe(true);
+      expect(shown.every(Boolean)).toBe(false);
+      fireEvent.pointerDown(frameOf());
+      wait(SCREEN_MS);
+      expect(pieces()).toEqual(shown);
+      fireEvent.pointerUp(frameOf());
+      wait(ENTRANCE_MS);
+      expect(pieces().every(Boolean)).toBe(true);
+    });
+
+    it('shows everything at once with reduced motion, without typing', () => {
+      reduceMotion(true);
+      render(<WrappedStory screens={screens} />);
+      expect(pieces().every(Boolean)).toBe(true);
+      clickAt(0.9);
+      expect(commandText()).toBe('wrapped --repo');
+      expect(cursorText()).toBe('');
+      expect(screen.getByText('> datos hasta el 2 de octubre').style.opacity).not.toBe('0');
+      expect(pieces().every(Boolean)).toBe(true);
+    });
+  });
+
+  describe('by itself', () => {
     it('fills the segment of the current screen and then moves on', () => {
       render(<WrappedStory screens={screens} />);
-      wait(SCREEN_MS / 2);
+      wait(ENTRANCE_MS + SCREEN_MS / 2);
       expect(active()).toBe(1);
       expect(fills()[0]).toBeGreaterThan(0.4);
-      expect(fills()[0]).toBeLessThan(0.6);
+      expect(fills()[0]).toBeLessThan(0.85);
       expect(fills().slice(1)).toEqual([0, 0]);
 
       wait(SCREEN_MS / 2 + 100);
@@ -175,7 +332,7 @@ describe('WrappedStory', () => {
 
     it('fills the last screen and stays there', () => {
       render(<WrappedStory screens={screens} />);
-      wait(SCREEN_MS * 3 + 1500);
+      wait((SCREEN_MS + ENTRANCE_MS) * 3);
       expect(active()).toBe(3);
       expect(fills()).toEqual([1, 1, 1]);
       wait(SCREEN_MS * 2);
@@ -186,25 +343,26 @@ describe('WrappedStory', () => {
 
     it('starts the time of the new screen from zero when navigating by hand', () => {
       render(<WrappedStory screens={screens} />);
-      wait(SCREEN_MS * 0.9);
+      wait(ENTRANCE_MS + SCREEN_MS * 0.6);
       clickAt(0.9);
       expect(active()).toBe(2);
       wait(SCREEN_MS * 0.5);
       expect(active()).toBe(2);
-      expect(fills()[1]).toBeLessThan(0.6);
+      expect(fills()[1]).toBeLessThan(0.5);
 
       fireEvent.keyDown(window, { key: 'ArrowLeft' });
       expect(active()).toBe(1);
       wait(SCREEN_MS * 0.5);
       expect(active()).toBe(1);
-      expect(fills()[0]).toBeLessThan(0.6);
+      expect(fills()[0]).toBeLessThan(0.5);
       expect(fills()[1]).toBe(0);
     });
 
     it('pauses while the pointer is held down and goes on when it is let go', () => {
       render(<WrappedStory screens={screens} />);
-      wait(SCREEN_MS / 4);
+      wait(ENTRANCE_MS + SCREEN_MS / 4);
       const before = fills()[0];
+      expect(before).toBeGreaterThan(0);
       fireEvent.pointerDown(frameOf());
       wait(SCREEN_MS * 2);
       expect(active()).toBe(1);
@@ -236,7 +394,7 @@ describe('WrappedStory', () => {
 
     it('pauses and resumes with the space bar', () => {
       render(<WrappedStory screens={screens} />);
-      wait(SCREEN_MS / 4);
+      wait(ENTRANCE_MS + SCREEN_MS / 4);
       const space = new KeyboardEvent('keydown', { key: ' ', cancelable: true });
       act(() => void window.dispatchEvent(space));
       expect(space.defaultPrevented).toBe(true);
@@ -263,19 +421,24 @@ describe('WrappedStory', () => {
       visibility.mockReturnValue('hidden');
       wait(SCREEN_MS * 2);
       expect(active()).toBe(1);
+      expect(
+        pieces()
+          .slice(1)
+          .every((shown) => !shown),
+      ).toBe(true);
       visibility.mockReturnValue('visible');
-      wait(SCREEN_MS + 100);
+      wait(ENTRANCE_MS + SCREEN_MS);
       expect(active()).toBe(2);
       visibility.mockRestore();
     });
 
     it('starts over, and by itself again, from the button of the last screen', () => {
       render(<WrappedStory screens={screens} />);
-      wait(SCREEN_MS * 3 + 1500);
+      wait((SCREEN_MS + ENTRANCE_MS) * 3);
       fireEvent.click(screen.getByRole('button', { name: 'verDeNuevo();' }), { clientX: 900 });
       expect(active()).toBe(1);
       expect(fills()).toEqual([0, 0, 0]);
-      wait(SCREEN_MS + 100);
+      wait(ENTRANCE_MS + SCREEN_MS);
       expect(active()).toBe(2);
     });
   });

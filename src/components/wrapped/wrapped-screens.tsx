@@ -142,7 +142,7 @@ export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
       <Header className="gap-4">
         <ScreenTitle>{screen.title}</ScreenTitle>
         <div className="flex flex-col gap-4">
-          <BigStat stat={screen.hero} size={64} count largeLabel />
+          <BigStat stat={screen.hero} size={64} largeLabel />
           <BigStat stat={screen.photos} size={32} />
         </div>
       </Header>
@@ -197,8 +197,8 @@ export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
         </h2>
         <div className="text-[13px] text-[#8a8a8a]">{screen.meta}</div>
         <div className="flex gap-8">
-          {screen.stats.map((stat, index) => (
-            <BigStat key={stat.label} stat={stat} size={48} count={index === 0} />
+          {screen.stats.map((stat) => (
+            <BigStat key={stat.label} stat={stat} size={48} />
           ))}
         </div>
       </Header>
@@ -317,7 +317,7 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
           <Header>
             <ScreenTitle>{screen.title}</ScreenTitle>
             {hero ? (
-              <StatGroup hero={hero} heroSize={80} others={stats} countHero={false} />
+              <StatGroup hero={hero} heroSize={80} others={stats} />
             ) : (
               <div className="flex items-end gap-7 lg:gap-8">
                 {stats.map((stat) => (

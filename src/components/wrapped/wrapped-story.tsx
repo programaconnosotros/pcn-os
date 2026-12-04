@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type MouseEvent,
@@ -11,9 +12,10 @@ import {
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
+import { prepareEntrance, SETTLE_MS } from './terminal-entrance';
 import { WrappedScreenBody } from './wrapped-screens';
 
-/** How long each screen stays before the story moves on by itself. */
+/** How long each screen stays, once it is in, before the story moves on by itself. */
 export const SCREEN_MS = 8000;
 
 /** Share of the width, from the left, where a tap goes back instead of forward. */
@@ -28,14 +30,20 @@ const MAX_FRAME_MS = 100;
 const isControl = (target: EventTarget | null) =>
   target instanceof Element && target.closest('a, button') !== null;
 
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 /**
  * The frame every screen of the wrapped shares: the progress bar, the command line with its
- * way home, the date note, and the navigation. The segment of the current screen fills during
- * SCREEN_MS and then the story moves on by itself; on the last screen it fills and stays. A tap
- * or click (right 70% forward, left 30% back) and the arrow keys navigate, and the new screen
- * starts its time from zero. Holding the pointer down pauses, the space bar pauses and resumes,
- * and a hidden tab pauses too. Each screen is drawn by WrappedScreenBody and remounted when it
- * comes in, so its entrance animation plays again.
+ * way home, the date note, the navigation and the entrance. Each screen comes in like the
+ * output of a terminal (terminal-entrance.ts); once it is in, the segment of the current screen
+ * fills during SCREEN_MS and then the story moves on by itself; on the last screen it fills and
+ * stays. A tap or click (right 70% forward, left 30% back) and the arrow keys navigate, and the
+ * new screen starts from zero. Holding the pointer down pauses, the space bar pauses and
+ * resumes, and a hidden tab pauses too: the entrance and the time of the screen alike, since
+ * both run on the same clock. Each screen is drawn by WrappedScreenBody and remounted when it
+ * comes in, so its entrance plays again.
  */
 export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
   const [index, setIndex] = useState(0);
@@ -47,6 +55,8 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
   const pressedAt = useRef(0);
   const wasHold = useRef(false);
   const fill = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
 
   const show = useCallback(
     (next: (_current: number) => number) => {
@@ -57,22 +67,32 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
   );
   const go = useCallback((step: 1 | -1) => show((current) => current + step), [show]);
 
-  // The clock of the current screen: it restarts whenever the screen changes.
-  useEffect(() => {
+  // The clock of the current screen: first its entrance, then its time. It restarts whenever
+  // the screen changes. In a layout effect, so the pieces are hidden before the first paint.
+  useLayoutEffect(() => {
+    if (!stage.current || !overlay.current) return;
+    const entrance = prepareEntrance(stage.current, overlay.current, prefersReducedMotion());
+    stage.current.setAttribute('data-entering', '');
+    const startsAt = entrance.total + SETTLE_MS;
     let elapsed = 0;
     let previous: number | null = null;
     let frame = 0;
+    entrance.seek(0);
     const tick = (now: number) => {
       const paused = held.current || stopped.current || document.visibilityState === 'hidden';
       if (previous !== null && !paused) elapsed += Math.min(now - previous, MAX_FRAME_MS);
       previous = now;
-      const ratio = Math.min(1, elapsed / SCREEN_MS);
+      entrance.seek(elapsed);
+      const ratio = Math.min(1, Math.max(0, elapsed - startsAt) / SCREEN_MS);
       if (fill.current) fill.current.style.transform = `scaleX(${ratio})`;
       if (ratio < 1) frame = requestAnimationFrame(tick);
       else if (index < last) setIndex(index + 1);
     };
     frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      entrance.finish();
+    };
   }, [index, last]);
 
   useEffect(() => {
@@ -152,26 +172,44 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
           ))}
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-4 text-[14px] text-[#8a8a8a]">
-            <div>
-              {screen.command && (
-                <>
-                  <span className="text-pcnGreen">~/pcn $</span> wrapped --{screen.command}
-                </>
-              )}
+        {/* Remounted with the screen: the entrance rewrites the text of these nodes itself. */}
+        <div
+          key={index}
+          ref={stage}
+          className="wrapped-stage flex min-h-0 grow flex-col gap-4 lg:gap-5"
+        >
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-4 text-[14px] text-[#8a8a8a]">
+              <div>
+                {screen.command && (
+                  <>
+                    <span className="text-pcnGreen">~/pcn $</span>{' '}
+                    <span data-wrapped-command>{`wrapped --${screen.command}`}</span>
+                    {/* No line height of its own: the glyph may come from another font, and the row must
+                        not grow while it is there. */}
+                    <span data-wrapped-cursor aria-hidden className="leading-[0] text-pcnGreen" />
+                  </>
+                )}
+              </div>
+              <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                cd ~
+              </Link>
             </div>
-            <Link href="/" className="text-[12px] hover:text-pcnGreen">
-              cd ~
-            </Link>
+            {screen.note && (
+              <div data-wrapped-note className="text-[12px] text-[#8a8a8a]">
+                {screen.note}
+              </div>
+            )}
           </div>
-          {screen.note && <div className="text-[12px] text-[#8a8a8a]">{screen.note}</div>}
-        </div>
 
-        <div key={index} className="wrapped-screen wrapped-enter flex min-h-0 grow flex-col">
-          <WrappedScreenBody screen={screen} onRestart={() => show(() => 0)} />
+          <div data-wrapped-body className="wrapped-screen flex min-h-0 grow flex-col">
+            <WrappedScreenBody screen={screen} onRestart={() => show(() => 0)} />
+          </div>
         </div>
       </div>
+
+      {/* Where the entrance draws the green line that unveils each chart. */}
+      <div ref={overlay} aria-hidden className="pointer-events-none absolute inset-0" />
 
       <ChevronLeft
         aria-hidden
