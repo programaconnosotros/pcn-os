@@ -1,4 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import type { Page } from '@playwright/test';
+import { storageStatePath } from './support/data';
 import { expect, test } from './support/fixtures';
 
 // El wrapped del año (/wrapped/[year]): una historia de pantallas que avanza sola y también se
@@ -384,4 +386,138 @@ test('the last screen fills up and stays: it neither starts over nor leaves', as
   await expect(activeSegments(page)).toHaveCount(total);
   await expect(page.getByRole('button', { name: 'verDeNuevo();' })).toBeVisible();
   await expect(page).toHaveURL(/\/wrapped\/2026$/);
+});
+
+// --- Las imágenes para redes: solo las ve y las baja un admin ---
+
+const exportIcon = (page: Page) => page.getByRole('button', { name: 'Descargar imagen' });
+const exportMenu = (page: Page) => page.getByRole('menu');
+
+/** El ancho y el alto de un PNG, leídos de su cabecera. */
+const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
+
+test.describe('as an admin', () => {
+  test.use({ storageState: storageStatePath('admin') });
+
+  test('the export menu opens next to cd ~ without moving the story, and pauses it', async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/wrapped/2026');
+    await page.keyboard.press('ArrowRight');
+    await expect(activeSegments(page)).toHaveCount(2);
+
+    // A la izquierda de cd ~, en la misma fila.
+    const icon = await exportIcon(page).boundingBox();
+    const home = await page.getByRole('link', { name: 'cd ~' }).boundingBox();
+    expect(icon!.x + icon!.width).toBeLessThanOrEqual(home!.x);
+    expect(Math.abs(icon!.y + icon!.height / 2 - (home!.y + home!.height / 2))).toBeLessThan(8);
+
+    await exportIcon(page).click();
+    await expect(exportMenu(page)).toBeVisible();
+    await expect(exportMenu(page).getByText('$ wrapped --export')).toBeVisible();
+    await expect(exportMenu(page).getByRole('menuitem')).toHaveText([
+      'post1080×1350',
+      'story1080×1920',
+    ]);
+    // Debajo del ícono y alineado a su derecha.
+    const menu = await exportMenu(page).boundingBox();
+    expect(menu!.y).toBeGreaterThanOrEqual(icon!.y + icon!.height);
+    expect(Math.abs(menu!.x + menu!.width - (icon!.x + icon!.width))).toBeLessThan(2);
+
+    // Abierto, la historia está en pausa: la barra no se mueve.
+    const before = await fills(page);
+    await page.waitForTimeout(1200);
+    expect(await fills(page)).toEqual(before);
+
+    // Tocar el menú no cambia de pantalla; Escape y tocar afuera lo cierran sin cambiarla.
+    await exportMenu(page).getByText('$ wrapped --export').click();
+    await expect(exportMenu(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(exportMenu(page)).toBeHidden();
+    await exportIcon(page).click();
+    await page.mouse.click(600, 500);
+    await expect(exportMenu(page)).toBeHidden();
+    await expect(activeSegments(page)).toHaveCount(2);
+
+    // Cerrado, la historia sigue.
+    await expect.poll(async () => (await fills(page))[1], { timeout: 8000 }).toBeGreaterThan(0);
+  });
+
+  for (const [format, height] of [
+    ['post', 1350],
+    ['story', 1920],
+  ] as const) {
+    test(`downloads the screen being shown as a ${format} of 1080×${height}`, async ({ page }) => {
+      await goTo(page, '// opiniones');
+      const position = await activeSegments(page).count();
+      await exportIcon(page).click();
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        exportMenu(page).getByRole('menuitem', { name: format }).click(),
+      ]);
+      const number = String(position).padStart(2, '0');
+      expect(download.suggestedFilename()).toBe(`wrapped-2026-${number}-opiniones-${format}.png`);
+      const png = await readFile(await download.path());
+      expect(pngSize(png)).toEqual({ width: 1080, height });
+      await expect(exportMenu(page)).toBeHidden();
+    });
+  }
+
+  test('every screen of the year comes out in both formats, and nothing else does', async ({
+    page,
+  }) => {
+    test.slow();
+    await page.goto('/wrapped/2026');
+    const screens = await progress(page).locator('> *').count();
+    for (let position = 1; position <= screens; position++) {
+      for (const [format, height] of [
+        ['post', 1350],
+        ['story', 1920],
+      ] as const) {
+        const response = await page.request.get(`/wrapped/2026/export/${position}/${format}`);
+        expect(response.status(), `${position} ${format}`).toBe(200);
+        expect(response.headers()['content-type']).toBe('image/png');
+        // Ninguna pantalla queda cortada en su imagen.
+        expect(response.headers()['x-wrapped-fit'], `${position} ${format}`).toMatch(/; whole$/);
+        expect(pngSize(await response.body())).toEqual({ width: 1080, height });
+      }
+    }
+    for (const path of [
+      `/wrapped/2026/export/${screens + 1}/post`,
+      '/wrapped/2026/export/0/post',
+      '/wrapped/2026/export/1/banner',
+      '/wrapped/2025/export/1/post',
+      '/wrapped/abc/export/1/post',
+    ]) {
+      expect((await page.request.get(path)).status(), path).toBe(404);
+    }
+  });
+});
+
+test.describe('as a member who is not an admin', () => {
+  test.use({ storageState: storageStatePath('member') });
+
+  test('there is no export icon and the images are a 404', async ({ page }) => {
+    await page.goto('/wrapped/2026');
+    await expect(page.getByRole('link', { name: 'cd ~' })).toBeVisible();
+    await expect(exportIcon(page)).toHaveCount(0);
+    await expect(page.locator('[data-wrapped-export]')).toHaveCount(0);
+    for (const format of ['post', 'story']) {
+      expect((await page.request.get(`/wrapped/2026/export/1/${format}`)).status()).toBe(404);
+    }
+  });
+});
+
+test.describe('without a session', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('there is no export icon and the images are a 404', async ({ page }) => {
+    await page.goto('/wrapped/2026');
+    await expect(page.getByRole('link', { name: 'cd ~' })).toBeVisible();
+    await expect(exportIcon(page)).toHaveCount(0);
+    for (const format of ['post', 'story']) {
+      expect((await page.request.get(`/wrapped/2026/export/1/${format}`)).status()).toBe(404);
+    }
+  });
 });

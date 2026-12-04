@@ -186,6 +186,72 @@ describe('WrappedStory', () => {
     expect(active()).toBe(1);
   });
 
+  describe('the export menu', () => {
+    const icon = () => screen.getByRole('button', { name: 'Descargar imagen' });
+    const menu = () => screen.queryByRole('menu');
+
+    it('is not there without a year to export: the row is the one of always', () => {
+      render(<WrappedStory screens={screens} />);
+      expect(screen.queryByRole('button', { name: 'Descargar imagen' })).not.toBeInTheDocument();
+      expect(document.querySelector('[data-wrapped-export]')).toBeNull();
+    });
+
+    it('sits to the left of the way home', () => {
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      const home = screen.getByRole('link', { name: 'cd ~' });
+      expect(icon().compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(icon().closest('[data-wrapped-export]')!.parentElement).toBe(home.parentElement);
+    });
+
+    it('opens and closes without turning the page', () => {
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      fireEvent.click(icon());
+      expect(menu()).toBeInTheDocument();
+      fireEvent.click(screen.getByText('$ wrapped --export'));
+      expect(menu()).toBeInTheDocument();
+      fireEvent.click(icon());
+      expect(menu()).not.toBeInTheDocument();
+      expect(active()).toBe(1);
+    });
+
+    it('closes with a tap outside, which does not turn the page, and with Escape', () => {
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      fireEvent.click(icon());
+      fireEvent.click(frameOf());
+      expect(menu()).not.toBeInTheDocument();
+      expect(active()).toBe(1);
+
+      fireEvent.click(icon());
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(menu()).not.toBeInTheDocument();
+      expect(active()).toBe(1);
+
+      // Closed, a tap turns the page again.
+      fireEvent.click(frameOf());
+      expect(active()).toBe(2);
+    });
+
+    it('pauses the story while it is open', () => {
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      fireEvent.click(icon());
+      wait(ENTRANCE_MS + SCREEN_MS * 2);
+      expect(active()).toBe(1);
+      fireEvent.click(icon());
+      wait(ENTRANCE_MS + SCREEN_MS + 500);
+      expect(active()).toBe(2);
+    });
+
+    it('downloads the screen being shown', () => {
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      fireEvent.click(icon());
+      expect(screen.getByRole('menuitem', { name: /story/ })).toHaveAttribute(
+        'href',
+        '/wrapped/2026/export/2/story',
+      );
+    });
+  });
+
   it('starts over from the button of the last screen', () => {
     render(<WrappedStory screens={screens} />);
     clickAt(0.9);
