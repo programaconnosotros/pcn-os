@@ -411,7 +411,9 @@ test.describe('as an admin', () => {
     const icon = await exportIcon(page).boundingBox();
     const home = await page.getByRole('link', { name: 'cd ~' }).boundingBox();
     expect(icon!.x + icon!.width).toBeLessThanOrEqual(home!.x);
-    expect(Math.abs(icon!.y + icon!.height / 2 - (home!.y + home!.height / 2))).toBeLessThan(8);
+    expect(Math.abs(icon!.y + icon!.height / 2 - (home!.y + home!.height / 2))).toBeLessThanOrEqual(
+      1,
+    );
 
     await exportIcon(page).click();
     await expect(exportMenu(page)).toBeVisible();

@@ -200,7 +200,10 @@ describe('WrappedStory', () => {
       render(<WrappedStory screens={screens} exportYear={2026} />);
       const home = screen.getByRole('link', { name: 'cd ~' });
       expect(icon().compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-      expect(icon().closest('[data-wrapped-export]')!.parentElement).toBe(home.parentElement);
+      // In the same row, inside the box that centres it on the link.
+      expect(icon().closest('[data-wrapped-export]')!.parentElement!.parentElement).toBe(
+        home.parentElement,
+      );
     });
 
     it('opens and closes without turning the page', () => {
