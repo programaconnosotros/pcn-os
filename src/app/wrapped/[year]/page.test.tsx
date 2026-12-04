@@ -4,6 +4,7 @@ import { trackPageVisit } from '@/actions/analytics/track-page-visit';
 import { fetchEvents } from '@/actions/events/fetch-events';
 import { fetchPublicTalks } from '@/actions/talks/fetch-public-talks';
 import { WrappedStory } from '@/components/wrapped/wrapped-story';
+import { getAdminUser } from '@/lib/admin';
 import { extractedConsejos } from '@/data/consejos-extraidos';
 import { getCommunityStats } from '@/lib/community-stats';
 import { listAdvice } from '@/lib/consejos-server';
@@ -22,6 +23,7 @@ jest.mock('@/lib/consejos-server', () => ({ listAdvice: jest.fn() }));
 jest.mock('@/lib/identity-links', () => ({ getIdentityMap: jest.fn() }));
 jest.mock('@/lib/hidden-consejos', () => ({ visibleExtractedConsejos: jest.fn() }));
 jest.mock('@/lib/gallery', () => ({ getEventCover: jest.fn() }));
+jest.mock('@/lib/admin', () => ({ getAdminUser: jest.fn() }));
 // The frame is the real one; this only lets the test read what the page hands to it.
 jest.mock('@/components/wrapped/wrapped-story', () => {
   const actual = jest.requireActual('@/components/wrapped/wrapped-story');
@@ -92,6 +94,7 @@ beforeEach(() => {
   jest.mocked(listAdvice).mockResolvedValue([]);
   jest.mocked(getIdentityMap).mockResolvedValue({});
   jest.mocked(visibleExtractedConsejos).mockResolvedValue(extractedConsejos);
+  jest.mocked(getAdminUser).mockResolvedValue(null);
   jest.mocked(getEventCover).mockResolvedValue({
     chosenId: 'photo-1',
     covers: [{ fullUrl: 'https://cdn.test/cover.webp' }],
@@ -198,6 +201,19 @@ describe('/wrapped/[year]', () => {
     expect(hidden.fortunes).toEqual([]);
     expect(hidden.hero).toEqual(all.hero);
     expect(hidden.stats).toEqual(all.stats);
+  });
+
+  it('has no way to download images for whoever is not an admin', async () => {
+    await renderPage();
+    expect(jest.mocked(WrappedStory).mock.calls[0][0].exportYear).toBeUndefined();
+    expect(screen.queryByRole('button', { name: 'Descargar imagen' })).not.toBeInTheDocument();
+  });
+
+  it('lets an admin download the screens of that year as images', async () => {
+    jest.mocked(getAdminUser).mockResolvedValue({ id: 'admin', role: 'ADMIN' } as never);
+    await renderPage();
+    expect(jest.mocked(WrappedStory).mock.calls[0][0].exportYear).toBe(2026);
+    expect(screen.getByRole('button', { name: 'Descargar imagen' })).toBeInTheDocument();
   });
 
   it('only reads: it counts no visit and writes nothing', async () => {

@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
 import { prepareEntrance, SETTLE_MS } from './terminal-entrance';
+import { WrappedExportMenu } from './wrapped-export-menu';
 import { compactBelow, WrappedScreenBody } from './wrapped-screens';
 
 /** How long each screen stays, once it is in, before the story moves on by itself. */
@@ -28,7 +29,7 @@ const HOLD_MS = 300;
 const MAX_FRAME_MS = 100;
 
 const isControl = (target: EventTarget | null) =>
-  target instanceof Element && target.closest('a, button') !== null;
+  target instanceof Element && target.closest('a, button, [data-wrapped-export]') !== null;
 
 const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' &&
@@ -44,14 +45,25 @@ const prefersReducedMotion = () =>
  * resumes, and a hidden tab pauses too: the entrance and the time of the screen alike, since
  * both run on the same clock. Each screen is drawn by WrappedScreenBody and remounted when it
  * comes in, so its entrance plays again.
+ *
+ * With `exportYear` (only an admin gets it) the command line also has the menu that downloads
+ * the screen as an image; while it is open the story is paused.
  */
-export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
+export function WrappedStory({
+  screens,
+  exportYear,
+}: {
+  screens: WrappedScreen[];
+  exportYear?: number;
+}) {
   const [index, setIndex] = useState(0);
+  const [exportOpen, setExportOpen] = useState(false);
   const last = screens.length - 1;
 
   // What pauses the clock. Refs, not state: the frame loop reads them and nothing re-renders.
   const held = useRef(false);
   const stopped = useRef(false);
+  const exporting = useRef(false);
   const pressedAt = useRef(0);
   const wasHold = useRef(false);
   const fill = useRef<HTMLDivElement>(null);
@@ -65,6 +77,10 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
     },
     [last],
   );
+  const openExport = useCallback((open: boolean) => {
+    exporting.current = open;
+    setExportOpen(open);
+  }, []);
   const go = useCallback((step: 1 | -1) => show((current) => current + step), [show]);
 
   // The clock of the current screen: first its entrance, then its time. It restarts whenever
@@ -79,7 +95,11 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
     let frame = 0;
     entrance.seek(0);
     const tick = (now: number) => {
-      const paused = held.current || stopped.current || document.visibilityState === 'hidden';
+      const paused =
+        held.current ||
+        stopped.current ||
+        exporting.current ||
+        document.visibilityState === 'hidden';
       if (previous !== null && !paused) elapsed += Math.min(now - previous, MAX_FRAME_MS);
       previous = now;
       entrance.seek(elapsed);
@@ -98,7 +118,8 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key === 'ArrowRight') go(1);
+      if (event.key === 'Escape' && exporting.current) openExport(false);
+      else if (event.key === 'ArrowRight') go(1);
       else if (event.key === 'ArrowLeft') go(-1);
       // On the link or the button the space bar keeps doing what it does there.
       else if (event.key === ' ' && !isControl(event.target)) stopped.current = !stopped.current;
@@ -108,7 +129,7 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [go]);
+  }, [go, openExport]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (isControl(event.target)) return;
@@ -125,6 +146,11 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     // The link home and the button of the last screen do their own thing.
     if (isControl(event.target)) return;
+    // With the export menu open, a tap outside it only closes it.
+    if (exportOpen) {
+      openExport(false);
+      return;
+    }
     // Letting go after a hold only resumes.
     if (wasHold.current) {
       wasHold.current = false;
@@ -195,9 +221,24 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
                   </>
                 )}
               </div>
-              <Link href="/" className="text-[12px] hover:text-pcnGreen">
-                cd ~
-              </Link>
+              {exportYear === undefined ? (
+                <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                  cd ~
+                </Link>
+              ) : (
+                <div className="flex items-baseline gap-3">
+                  <WrappedExportMenu
+                    year={exportYear}
+                    position={index + 1}
+                    kind={screen.kind}
+                    open={exportOpen}
+                    onOpenChange={openExport}
+                  />
+                  <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                    cd ~
+                  </Link>
+                </div>
+              )}
             </div>
             {screen.note && (
               <div data-wrapped-note className="text-[12px] text-[#8a8a8a]">

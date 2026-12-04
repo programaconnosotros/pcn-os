@@ -63,7 +63,8 @@ const truncate = (text: string, max: number) =>
 const collapseWhitespace = (text: string) => text.replace(/\s+/g, ' ').trim();
 
 let fontsPromise: Promise<{ regular: Buffer; bold: Buffer }> | null = null;
-const loadFonts = () =>
+/** Geist Mono, regular and bold: read once and shared by every generated image. */
+export const loadFonts = () =>
   (fontsPromise ??= Promise.all([
     readFile(join(FONT_DIR, 'GeistMono-Regular.ttf')),
     readFile(join(FONT_DIR, 'GeistMono-Bold.ttf')),
