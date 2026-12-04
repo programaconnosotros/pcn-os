@@ -31,6 +31,7 @@ import {
   MessageSquareHeart,
   MicVocal,
   Podcast,
+  Rewind,
   Rocket,
   Rss,
   ScrollText,
@@ -125,6 +126,7 @@ const comunidadItems: NavItem[] = [
   { title: 'Changelog', url: '/changelog', icon: History },
   { title: 'Métricas', url: '/metricas', icon: Activity },
   { title: 'Estadísticas', url: '/estadisticas', icon: ChartPie },
+  { title: 'Wrapped', url: '/wrapped', icon: Rewind },
   { title: 'Redes', icon: Share2, items: socialNetworks },
 ];
 
