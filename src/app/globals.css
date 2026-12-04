@@ -21,6 +21,45 @@
   }
 }
 @custom-variant embedded (html[data-embedded] &);
+
+/*
+  `compact:` is for the wrapped (src/components/wrapped): below `lg`, on a phone too short for a
+  screen to fit as it is, that screen tightens up (less air, smaller figures, same content). Each
+  screen says under which height it stops fitting with `data-compact`, so one that fits is left
+  alone. The heights are the ones measured in wrapped-screens.tsx.
+*/
+@custom-variant compact {
+  @media (width < 1024px) and (height < 650px) {
+    &:is([data-compact='650'], [data-compact='650'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 690px) {
+    &:is([data-compact='690'], [data-compact='690'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 710px) {
+    &:is([data-compact='710'], [data-compact='710'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 780px) {
+    &:is([data-compact='780'], [data-compact='780'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 820px) {
+    &:is([data-compact='820'], [data-compact='820'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 840px) {
+    &:is([data-compact='840'], [data-compact='840'] *) {
+      @slot;
+    }
+  }
+}
 @custom-variant lite (html[data-os-mode='lite'] &);
 
 /*
@@ -284,6 +323,43 @@
   }
 }
 
+@utility featured-shine {
+  /* Featured entries (the Wrapped in the sidebar, the phone menu and PCN OS): a faint band of light
+     crosses the entry now and then. It needs a clipping parent: see `FeaturedShine`. */
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 33%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(4, 244, 190, 0.36), transparent);
+  animation: cta-shine 6.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+@utility featured-text {
+  /* Featured entries: the label breathes between a dimmed and a full, slightly glowing green. */
+  --featured-text-pulse: featured-text 3s ease-in-out infinite;
+  color: #04f4be;
+  animation: var(--featured-text-pulse);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility featured-glyph {
+  /* Featured entries: the icon's strokes and their glow breathe in step with the label. The glow is
+     set here, not by a class on the icon, so the resting value and the animation share one owner;
+     without motion it stays at that resting value. */
+  color: #04f4be;
+  filter: drop-shadow(0 0 4px #04f4be);
+  animation: featured-glyph 3s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility nav-hack {
   /* Classic sidebar links (components/ui/nav-main.tsx): hovering one jacks into it. A scanlined
      panel with a lit left rail wipes in from the left, a light beam sweeps across once, the
@@ -338,6 +414,12 @@
   }
   &:not([data-active='true']):hover > span:first-of-type {
     animation: nav-glitch 0.36s steps(3, end);
+  }
+  /* A featured label keeps breathing under the glitch instead of trading one for the other. */
+  &:not([data-active='true']):hover > span.featured-text:first-of-type {
+    animation:
+      var(--featured-text-pulse),
+      nav-glitch 0.36s steps(3, end);
   }
   &:not([data-active='true']):hover > span:first-of-type::after {
     content: '_';
@@ -1375,6 +1457,28 @@
       transform: none;
     }
   }
+  @keyframes featured-text {
+    0%,
+    100% {
+      color: #04f4becc;
+      text-shadow: 0 0 9px rgba(4, 244, 190, 0);
+    }
+    50% {
+      color: #04f4be;
+      text-shadow: 0 0 9px rgba(4, 244, 190, 0.9);
+    }
+  }
+  @keyframes featured-glyph {
+    0%,
+    100% {
+      color: #04f4becc;
+      filter: drop-shadow(0 0 4px #04f4be);
+    }
+    50% {
+      color: #04f4be;
+      filter: drop-shadow(0 0 10px #04f4be);
+    }
+  }
   @keyframes nav-icon-jolt {
     0% {
       transform: translate(-2px, 1px) scale(1.15);
@@ -2258,6 +2362,20 @@
 @media (prefers-reduced-motion: reduce) {
   .count-up {
     animation: none;
+  }
+}
+
+/* Wrapped (src/components/wrapped): each screen comes in like the output of a terminal, run in
+   JavaScript by the frame (terminal-entrance.ts), which hides the pieces and brings them in one
+   by one. Until it has taken over (data-entering) the screen is not shown, so the server HTML
+   doesn't flash whole before the entrance. Without scripting, or with reduced motion (where
+   everything is there from the start), it is shown as it is. */
+.wrapped-stage:not([data-entering]) {
+  visibility: hidden;
+}
+@media (scripting: none), (prefers-reduced-motion: reduce) {
+  .wrapped-stage:not([data-entering]) {
+    visibility: visible;
   }
 }
 

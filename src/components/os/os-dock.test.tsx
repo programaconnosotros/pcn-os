@@ -117,6 +117,31 @@ describe('OsDock', () => {
     expect(within(screen.getByRole('button', { name: 'Programas' })).getByText('Programas'));
   });
 
+  it('features the wrapped once it runs, and leaves the other programs as they were', () => {
+    setNoHover(true);
+    const { container } = renderDock({ focusedProgramId: feed.id, lite: true });
+    expect(container.querySelector('.featured-shine, .featured-text, .featured-glyph')).toBeNull();
+
+    const wrapped = programs.find((program) => program.id === 'wrapped')!;
+    renderDock({
+      runningPrograms: [wrapped],
+      runningProgramIds: new Set([wrapped.id]),
+      focusedProgramId: wrapped.id,
+      lite: true,
+    });
+    const button = screen.getByRole('button', { name: wrapped.name });
+    expect(within(button).getByText(wrapped.name)).toHaveClass('featured-text');
+    expect(button.querySelector('svg')).toHaveClass('featured-glyph');
+    const shine = button.querySelector('.featured-shine')!;
+    expect(shine.parentElement).toHaveClass('overflow-hidden');
+    expect(shine.parentElement).toHaveAttribute('aria-hidden', 'true');
+
+    const other = screen.getAllByRole('button', { name: feed.name })[1];
+    expect(within(other).getByText(feed.name)).toHaveClass('text-pcnGreen-600');
+    expect(other.querySelector('svg')).toHaveClass('text-pcnGreen-800');
+    expect(other.querySelector('.featured-shine')).toBeNull();
+  });
+
   it('fits many open programs on a narrow screen', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 600 });
     const running = OS_PROGRAMS.filter((program) => !program.pinned);

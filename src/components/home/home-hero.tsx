@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { CountUp } from '@/components/home/count-up';
+import { WrappedRibbon } from '@/components/home/wrapped-ribbon';
 import { HeroInstallButton } from '@/components/ui/install-app-button';
 import { cn } from '@/lib/utils';
 import { GeistMono } from 'geist/font/mono';
@@ -165,6 +166,7 @@ export const HomeHero = ({ userName, title }: HomeHeroProps) => {
             style={delay(200)}
             className="duration-700 ease-out animate-in fade-in fill-mode-both slide-in-from-bottom-6 zoom-in-[0.98]"
           >
+            <WrappedRibbon className="mb-2" />
             <StatsPanel />
           </div>
         </div>
