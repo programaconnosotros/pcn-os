@@ -154,7 +154,7 @@ export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
           {screen.rows.map(({ title, place, date, photos }) => (
             <div
               key={title}
-              className="flex flex-col gap-0.5 border-b border-[#262626] py-1 lg:gap-[3px] lg:py-[5px] compact:gap-0 compact:py-0.5"
+              className="flex flex-col gap-0.5 border-b border-[#262626] py-1 lg:gap-[3px] lg:py-[5px] compact:gap-0 compact:py-px"
             >
               <div className="flex justify-between gap-3 text-[13px]">
                 <div className="min-w-0 truncate">{title}</div>
@@ -399,7 +399,7 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
 
 export const OpinionesBody = ({ screen }: { screen: OpinionesScreen }) => (
   <Layout
-    gap="gap-3 compact:gap-2"
+    gap="gap-3 compact:gap-1.5"
     headerGap={12}
     left={
       <Header>
