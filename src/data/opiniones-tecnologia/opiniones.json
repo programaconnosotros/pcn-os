@@ -63,6 +63,48 @@
         "title": "Loop engineering: cómo lograr que la IA desarrolle un backlog sin supervisión paso a paso",
         "stance": "positiva",
         "text": "La comunidad se entusiasmó con usarlo para loops que desarrollan un backlog solo, con skills y objetivos con autoverificación."
+      },
+      {
+        "date": "2026-10-05",
+        "title": "Cuánto rinden los planes de 20 dólares de Claude, Codex y Muse",
+        "stance": "positiva",
+        "text": "Varios coincidieron en que el plan de 20 dólares, que meses atrás no valía la pena, pasó a rendir muchísimo usando effort medium."
+      },
+      {
+        "date": "2026-10-07",
+        "title": "Revisar diffs en la era agéntica: ranking de herramientas y el debate por Linear",
+        "stance": "negativa",
+        "text": "Algunos se quejaron de lo pobre que es la app de escritorio para revisar un diff frente a la de Codex."
+      },
+      {
+        "date": "2026-10-12",
+        "title": "Cursor pierde terreno: planes que se agotan y Grok Bot como único motivo para quedarse",
+        "stance": "positiva",
+        "text": "Varios recomendaron sus planes a quienes se iban de Cursor, porque el de 100 dólares rara vez se agota y hasta el de 20 rinde más."
+      },
+      {
+        "date": "2026-10-28",
+        "title": "App de escritorio de Claude o CLI: cuestión de uso",
+        "stance": "mixta",
+        "text": "El grupo se repartió entre la CLI, preferida para puro código, y la app de escritorio, valorada para documentos, diseños y para leer la salida del modelo con menos carga cognitiva."
+      },
+      {
+        "date": "2026-11-11",
+        "title": "El costo de usar Fable 5.2 con subagentes y las opiniones divididas sobre Ultracode",
+        "stance": "mixta",
+        "text": "Las opiniones sobre Ultracode se dividieron: a algunos les pareció bastante malo y otros obtuvieron buenos resultados, aunque muy lentos y con mucho consumo de cuota."
+      },
+      {
+        "date": "2026-11-23",
+        "title": "El nuevo /ship de Claude Code: arreglar una PR desde los comentarios del reviewer",
+        "stance": "negativa",
+        "text": "El nuevo /ship se vio como un arma de doble filo para el trabajo en equipo y terminó desaconsejado porque consume créditos de uso aparte."
+      },
+      {
+        "date": "2026-12-03",
+        "title": "Cuánto rinde el plan de 100 USD de Claude y cuándo usar Opus 5.5 o Fable 5.2",
+        "stance": "mixta",
+        "text": "Se contó que el plan de 100 USD alcanza justo para la semana con esfuerzo medio, y que subir el esfuerzo o sumar Fable lo consume mucho más rápido."
       }
     ]
   },
@@ -136,6 +178,12 @@
         "title": "Rendimiento real de los planes altos de Cursor frente a Codex",
         "stance": "negativa",
         "text": "Varios notaron que los planes altos ya no rinden como antes y que Cursor dejó de ser más generoso que Codex."
+      },
+      {
+        "date": "2026-10-12",
+        "title": "Cursor pierde terreno: planes que se agotan y Grok Bot como único motivo para quedarse",
+        "stance": "negativa",
+        "text": "Varios contaron que los planes se agotan enseguida y rinden menos mes a mes, y que lo único que los retiene es Grok Bot; algunos se pasaron a Claude."
       }
     ]
   },
@@ -191,6 +239,30 @@
         "title": "De Codex a Cursor: primeras impresiones y funciones que se extrañan",
         "stance": "mixta",
         "text": "Algunos volvieron a Cursor y extrañaron funciones de Codex como el control de la computadora y la captura de contexto de aplicaciones."
+      },
+      {
+        "date": "2026-10-05",
+        "title": "Cuánto rinden los planes de 20 dólares de Claude, Codex y Muse",
+        "stance": "mixta",
+        "text": "Se destacó el salto de eficiencia con GPT 6.1 Sol, aunque a algunos el plan de 20 dólares no les llega a tres días."
+      },
+      {
+        "date": "2026-10-07",
+        "title": "Revisar diffs en la era agéntica: ranking de herramientas y el debate por Linear",
+        "stance": "positiva",
+        "text": "Su app quedó entre las mejores experiencias para revisar un diff, por encima de la de Claude."
+      },
+      {
+        "date": "2026-10-09",
+        "title": "Facundo García Martoni se pasa de Codex a Claude como herramienta diaria",
+        "stance": "mixta",
+        "text": "Se lo siguió viendo como la mejor opción de propósito general y con una app imbatible, aunque algunos cancelaron el plan para pasarse a Claude."
+      },
+      {
+        "date": "2026-11-16",
+        "title": "GPT 6.2 Astra y Sol: primeras impresiones y cómo elegir modelo en Codex",
+        "stance": "mixta",
+        "text": "Hubo quejas de que la cuota dura poco y se compartieron criterios para elegir modelo y esfuerzo según el tamaño de la tarea."
       }
     ]
   },
@@ -258,6 +330,66 @@
         "title": "Implementar frontend con IA: modelos, skills de diseño y validación con capturas",
         "stance": "positiva",
         "text": "Varios pusieron a Fable y a Opus 5 entre los mejores modelos para construir interfaces, siempre acompañados de skills de diseño."
+      },
+      {
+        "date": "2026-10-03",
+        "title": "Opus 5.5 editando videos completos a partir del material crudo",
+        "stance": "positiva",
+        "text": "El grupo se sorprendió con Opus 5.5 armando videos completos a partir del material crudo, con audio, cortes y respeto por el brandbook."
+      },
+      {
+        "date": "2026-10-09",
+        "title": "Facundo García Martoni se pasa de Codex a Claude como herramienta diaria",
+        "stance": "positiva",
+        "text": "Opus 5.5 convenció a algunos de cancelar otra suscripción para usarlo a diario, con la única desventaja de que a veces se niega a hacer una tarea."
+      },
+      {
+        "date": "2026-10-19",
+        "title": "Modelos chicos y baratos para agentes de atención al cliente",
+        "stance": "mixta",
+        "text": "Haiku quedó como un punto dulce bueno y barato para agentes de atención al cliente, con la advertencia de mirar su precio por contexto largo."
+      },
+      {
+        "date": "2026-10-28",
+        "title": "Repartir el trabajo entre Opus, Fable y niveles de effort para que rinda el plan",
+        "stance": "mixta",
+        "text": "Algunos dejaron Fable por caro y se quedaron con Opus 5.5, y se comentó que el effort medium alcanza para casi todo y hace rendir más el plan."
+      },
+      {
+        "date": "2026-11-09",
+        "title": "Llegada de Fable 5.2: primeras impresiones y su salto en diseño de interfaces",
+        "stance": "positiva",
+        "text": "Fable 5.2 fue recibido con asombro por su salto en diseño de interfaces, con resultados que según algunos ni parecen hechos con IA."
+      },
+      {
+        "date": "2026-11-11",
+        "title": "El costo de usar Fable 5.2 con subagentes y las opiniones divididas sobre Ultracode",
+        "stance": "negativa",
+        "text": "Varios advirtieron que Fable 5.2 agota la cuota en minutos cuando lanza subagentes que también son Fable, y prefirieron dejarlo como orquestador de modelos más chicos."
+      },
+      {
+        "date": "2026-11-11",
+        "title": "Dejar de revisar código y armar un sistema de delivery automatizado",
+        "stance": "positiva",
+        "text": "Algunos contaron que con Opus 5.5 y Fable 5.2 dejaron de revisar el código en la mayoría de los casos."
+      },
+      {
+        "date": "2026-11-27",
+        "title": "Recursos para mejorar el UX/UI de una app y \"des-vibecodear\" una interfaz",
+        "stance": "positiva",
+        "text": "Fable fue la respuesta repetida a quienes pedían recomendaciones para mejorar el UX/UI de sus sistemas."
+      },
+      {
+        "date": "2026-12-03",
+        "title": "Cuánto rinde el plan de 100 USD de Claude y cuándo usar Opus 5.5 o Fable 5.2",
+        "stance": "mixta",
+        "text": "El grupo se repartió los modelos: Opus 5.5 para el código y Fable 5.2 para diseño, interfaces y orquestación, con la salvedad de que Fable consume mucho."
+      },
+      {
+        "date": "2026-12-03",
+        "title": "Por qué no redactar con Claude un contrato en el que uno es el proveedor",
+        "stance": "negativa",
+        "text": "Se advirtió que al redactar contratos Claude tiende a ponerse del lado del consumidor y puede debilitar las cláusulas del proveedor sin que se note."
       }
     ]
   },
@@ -307,6 +439,36 @@
         "title": "Más confianza en GPT-5.6 Sol y agentes aislados por tenant guardados en la base de datos",
         "stance": "positiva",
         "text": "Algunos dijeron que con GPT-5.6 Sol dejaron de planificar tanto y empezaron a encadenar mejoras con muy buenos resultados."
+      },
+      {
+        "date": "2026-10-05",
+        "title": "Con qué modelo planificar y con cuál implementar cuando el usage es limitado",
+        "stance": "positiva",
+        "text": "Algunos lo eligieron para planificar, y GPT 6.1 Sol fue descripto como extremadamente económico."
+      },
+      {
+        "date": "2026-10-09",
+        "title": "Facundo García Martoni se pasa de Codex a Claude como herramienta diaria",
+        "stance": "mixta",
+        "text": "Se dijo que los modelos de OpenAI son brillantes resolviendo problemas pero explican y escriben mal, y que GPT 6.1 Sol había empezado a consumir mucho más usage."
+      },
+      {
+        "date": "2026-10-19",
+        "title": "Modelos chicos y baratos para agentes de atención al cliente",
+        "stance": "positiva",
+        "text": "GPT-5-mini y Luna fueron recomendados como modelos baratos y con buenos resultados para agentes de atención al cliente."
+      },
+      {
+        "date": "2026-11-15",
+        "title": "Qué modelo usar para generar y mejorar imágenes para una landing",
+        "stance": "positiva",
+        "text": "Hubo coincidencia en que GPT Images es lo mejor a nivel modelo para generar imágenes."
+      },
+      {
+        "date": "2026-11-16",
+        "title": "GPT 6.2 Astra y Sol: primeras impresiones y cómo elegir modelo en Codex",
+        "stance": "mixta",
+        "text": "GPT 6.2 llegó con críticas duras de entrada, pero quienes lo probaron lo notaron más rápido, más eficiente en tokens y más resolutivo."
       }
     ]
   },
@@ -356,6 +518,30 @@
         "title": "Implementar frontend con IA: modelos, skills de diseño y validación con capturas",
         "stance": "mixta",
         "text": "Algunos contaron que da buenos resultados en frontend pero tiende a romper código."
+      },
+      {
+        "date": "2026-10-06",
+        "title": "Gemini, de estar en la cima a correr de atrás",
+        "stance": "negativa",
+        "text": "El grupo se preguntó qué le pasó a Gemini, que quedó muy atrás para programar, aunque algunos creen que Google tiene ganada la carrera del uso general."
+      },
+      {
+        "date": "2026-10-19",
+        "title": "Modelos chicos y baratos para agentes de atención al cliente",
+        "stance": "positiva",
+        "text": "Flash Lite fue defendido como la mejor opción entre los modelos chicos y baratos para agentes de atención al cliente."
+      },
+      {
+        "date": "2026-11-16",
+        "title": "GPT 6.2 Astra y Sol: primeras impresiones y cómo elegir modelo en Codex",
+        "stance": "mixta",
+        "text": "Se comentó que su modo orquestador trabaja bien, pero más lento."
+      },
+      {
+        "date": "2026-12-03",
+        "title": "Cuánto rinde el plan de 100 USD de Claude y cuándo usar Opus 5.5 o Fable 5.2",
+        "stance": "mixta",
+        "text": "Se señaló que su plan de estudiantes rinde mucho por poco dinero, aunque Claude da más uso."
       }
     ]
   },
@@ -399,6 +585,24 @@
         "title": "Implementar frontend con IA: modelos, skills de diseño y validación con capturas",
         "stance": "positiva",
         "text": "Varios lo incluyeron entre sus mejores opciones para interfaces cuando se usa con skills."
+      },
+      {
+        "date": "2026-10-05",
+        "title": "Con qué modelo planificar y con cuál implementar cuando el usage es limitado",
+        "stance": "mixta",
+        "text": "Se lo eligió para implementar por su velocidad, con la salvedad de que no resuelve en un solo intento."
+      },
+      {
+        "date": "2026-10-12",
+        "title": "Cursor pierde terreno: planes que se agotan y Grok Bot como único motivo para quedarse",
+        "stance": "positiva",
+        "text": "Grok Bot, con un usage que parece infinito, quedó como el único motivo de varios para seguir en Cursor."
+      },
+      {
+        "date": "2026-11-03",
+        "title": "GrokBot, Hermes, Duet y Dots: agentes personales y qué es OpenCode Go",
+        "stance": "negativa",
+        "text": "Varios notaron a GrokBot con peores respuestas y con la cuota agotándose mucho más rápido, y se lo vio más útil para trabajo administrativo que para programar."
       }
     ]
   },
@@ -442,6 +646,12 @@
         "title": "Grok Bot: primeras impresiones, comparación con Hermes y manejo de credenciales",
         "stance": "mixta",
         "text": "Frente a Grok Bot, algunos siguieron prefiriendo Hermes porque da más control."
+      },
+      {
+        "date": "2026-11-03",
+        "title": "GrokBot, Hermes, Duet y Dots: agentes personales y qué es OpenCode Go",
+        "stance": "positiva",
+        "text": "Se lo eligió para tareas que deben correr sin supervisión y se valoró que sea open source, permita enchufarle cualquier modelo y funcione con una suscripción normal."
       }
     ]
   },
@@ -534,6 +744,30 @@
         "title": "Auditoría de costos de Vercel con un agente y debate sobre usar staging",
         "stance": "mixta",
         "text": "Algunos recomendaron auditar las cuentas después de descubrir que los deployments usaban máquinas más grandes de lo necesario."
+      },
+      {
+        "date": "2026-10-08",
+        "title": "Por qué el sitio de la comunidad corre en un EC2 y no en Vercel",
+        "stance": "mixta",
+        "text": "Se lo valoró por la performance y la velocidad de deploy, pero se lo descartó para un proyecto open source porque pagar 20 dólares por cada contribuidor es demasiado."
+      },
+      {
+        "date": "2026-10-22",
+        "title": "Servicios administrados o infraestructura propia, ahora que la IA maneja la complejidad",
+        "stance": "negativa",
+        "text": "Algunos empezaron a mover proyectos de Vercel a Cloudflare o a infraestructura propia, con el argumento de que hoy la complejidad la maneja la IA."
+      },
+      {
+        "date": "2026-10-26",
+        "title": "Dónde comprar dominios y dónde desplegar un sitio estático",
+        "stance": "positiva",
+        "text": "Siguió apareciendo entre las recomendaciones para desplegar una página estática comercial."
+      },
+      {
+        "date": "2026-11-24",
+        "title": "Evitar useEffect en React y cuándo conviene una PWA en lugar de React Native",
+        "stance": "negativa",
+        "text": "Ante una consulta por los costos de desplegar en Vercel, se mencionó Cloudflare Workers como alternativa más barata para el frontend."
       }
     ]
   },
@@ -694,6 +928,12 @@
         "title": "Cómo conseguir el primer trabajo como desarrollador junior hoy",
         "stance": "mixta",
         "text": "Se comentó que ya no se busca dominio de un lenguaje puntual, sino gente al día con el desarrollo con agentes."
+      },
+      {
+        "date": "2026-11-09",
+        "title": "Pydantic AI para agentes en Python y la migración de Discord de React Native a Rust",
+        "stance": "positiva",
+        "text": "Pydantic AI fue recomendada como una de las mejores librerías para desarrollar agentes con Python."
       }
     ]
   },
@@ -731,6 +971,12 @@
         "title": "Herramientas de diseño UX/UI e iteración de frontend con agentes",
         "stance": "mixta",
         "text": "Algunos coincidieron en que rinde bien con un buen prompt previo, pero no da el mismo control que Figma."
+      },
+      {
+        "date": "2026-10-15",
+        "title": "Design systems y skills para que la IA mantenga consistencia en el front",
+        "stance": "positiva",
+        "text": "Algunos lo usan para diseñar las pantallas y pasarle el export al agente, como forma de mantener la consistencia del front."
       }
     ]
   }
