@@ -478,13 +478,13 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
   const { ofTen, fortunes } = screen;
   return (
     <Layout
-      gap="gap-4 compact:gap-2.5"
+      gap="gap-4 compact:gap-2"
       headerGap={-1}
       dense
       // Between 1024 and 1200 the column is narrower and the fortunes take more lines: tighter.
       rightClassName="lg:gap-[18px] lg:max-[1199px]:gap-3"
       left={
-        <Header>
+        <Header className="compact:gap-1.5">
           <ScreenTitle>{screen.title}</ScreenTitle>
           <StatGroup hero={screen.hero} heroSize={72} others={screen.stats} />
           <div className="text-[12px] text-[#8a8a8a]">{screen.origin}</div>
@@ -509,7 +509,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                     index < ofTen.value ? GREEN : OFF,
                   )}
                   ariaLabel={`${ofTen.value} de cada 10`}
-                  squareClassName="size-7 compact:size-[18px] lg:size-11 lg:max-[1199px]:size-9"
+                  squareClassName="size-7 compact:size-3.5 lg:size-11 lg:max-[1199px]:size-9"
                   className="gap-[5px] lg:gap-2"
                 />
                 <div className="flex items-stretch gap-1.5 min-[1200px]:items-center min-[1200px]:gap-3">
@@ -522,7 +522,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                       )}
                       <div
                         className={cn(
-                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 lg:p-3.5 lg:max-[1199px]:p-2.5 compact:gap-1 compact:py-2',
+                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 lg:p-3.5 lg:max-[1199px]:p-2.5 compact:gap-1 compact:py-1.5',
                           index === ofTen.boxes.length - 1
                             ? 'border-[rgba(4,244,190,0.4)]'
                             : 'border-[#262626]',
