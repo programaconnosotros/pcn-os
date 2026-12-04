@@ -136,6 +136,49 @@ describe('MobileNav', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('features only the flagged destination, leaving its line, path and arrow alone', async () => {
+    render(
+      <SidebarProvider>
+        <MobileNav
+          sections={[
+            {
+              label: 'Comunidad',
+              items: [
+                { title: 'Logros', url: '/logros', icon: Home },
+                { title: 'Wrapped', url: '/wrapped', icon: Bell, featured: true },
+              ],
+            },
+          ]}
+          footerItems={footerItems}
+          user={null}
+        />
+      </SidebarProvider>,
+    );
+    await openMenu();
+    const dialog = screen.getByRole('dialog');
+
+    const wrapped = within(dialog).getByRole('link', { name: /Wrapped/ });
+    expect(
+      within(wrapped).getByText('Wrapped', { selector: '.sr-only' }).parentElement,
+    ).toHaveClass('featured-text');
+    expect(wrapped.querySelector('svg')).toHaveClass('text-pcnGreen');
+    const shine = wrapped.querySelector('.featured-shine')!;
+    expect(shine.parentElement).toHaveClass('overflow-hidden');
+    expect(shine.parentElement).toHaveAttribute('aria-hidden', 'true');
+    expect(within(wrapped).getByText('02')).toHaveClass('text-pcnGreen-400');
+    expect(within(wrapped).getByText('~/wrapped')).toHaveClass('text-foreground/30');
+    expect(wrapped.querySelector('svg:last-child')).toHaveClass('text-foreground/25');
+
+    expect(dialog.querySelectorAll('.featured-shine')).toHaveLength(1);
+    expect(dialog.querySelectorAll('.featured-text')).toHaveLength(1);
+    const logros = within(dialog).getByRole('link', { name: /Logros/ });
+    expect(logros.querySelector('svg')).toHaveClass('text-pcnGreen-600');
+    expect(within(logros).getByText('Logros', { selector: '.sr-only' }).parentElement).toHaveClass(
+      'max-w-[65%] shrink-0 truncate',
+      { exact: true },
+    );
+  });
+
   it('calls a visitor guest', async () => {
     renderNav();
     await openMenu();

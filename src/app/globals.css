@@ -323,6 +323,43 @@
   }
 }
 
+@utility featured-shine {
+  /* Featured entries (the Wrapped in the sidebar, the phone menu and PCN OS): a faint band of light
+     crosses the entry now and then. It needs a clipping parent: see `FeaturedShine`. */
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 33%;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(4, 244, 190, 0.36), transparent);
+  animation: cta-shine 6.5s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+@utility featured-text {
+  /* Featured entries: the label breathes between a dimmed and a full, slightly glowing green. */
+  --featured-text-pulse: featured-text 3s ease-in-out infinite;
+  color: #04f4be;
+  animation: var(--featured-text-pulse);
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility featured-glyph {
+  /* Featured entries: the icon's strokes and their glow breathe in step with the label. The glow is
+     set here, not by a class on the icon, so the resting value and the animation share one owner;
+     without motion it stays at that resting value. */
+  color: #04f4be;
+  filter: drop-shadow(0 0 4px #04f4be);
+  animation: featured-glyph 3s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility nav-hack {
   /* Classic sidebar links (components/ui/nav-main.tsx): hovering one jacks into it. A scanlined
      panel with a lit left rail wipes in from the left, a light beam sweeps across once, the
@@ -377,6 +414,12 @@
   }
   &:not([data-active='true']):hover > span:first-of-type {
     animation: nav-glitch 0.36s steps(3, end);
+  }
+  /* A featured label keeps breathing under the glitch instead of trading one for the other. */
+  &:not([data-active='true']):hover > span.featured-text:first-of-type {
+    animation:
+      var(--featured-text-pulse),
+      nav-glitch 0.36s steps(3, end);
   }
   &:not([data-active='true']):hover > span:first-of-type::after {
     content: '_';
@@ -1412,6 +1455,28 @@
     }
     100% {
       transform: none;
+    }
+  }
+  @keyframes featured-text {
+    0%,
+    100% {
+      color: #04f4becc;
+      text-shadow: 0 0 9px rgba(4, 244, 190, 0);
+    }
+    50% {
+      color: #04f4be;
+      text-shadow: 0 0 9px rgba(4, 244, 190, 0.9);
+    }
+  }
+  @keyframes featured-glyph {
+    0%,
+    100% {
+      color: #04f4becc;
+      filter: drop-shadow(0 0 4px #04f4be);
+    }
+    50% {
+      color: #04f4be;
+      filter: drop-shadow(0 0 10px #04f4be);
     }
   }
   @keyframes nav-icon-jolt {
