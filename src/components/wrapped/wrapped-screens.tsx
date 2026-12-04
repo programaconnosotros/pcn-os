@@ -45,10 +45,10 @@ const Logo = ({ className }: { className: string }) => (
 const HEADER_MARGIN: Record<number, string> = {
   [-1]: '[&>:first-child]:-mb-px lg:[&>:first-child]:mb-0',
   0: '',
-  8: '[&>:first-child]:mb-2 lg:[&>:first-child]:mb-0',
-  12: '[&>:first-child]:mb-3 lg:[&>:first-child]:mb-0',
-  14: '[&>:first-child]:mb-3.5 lg:[&>:first-child]:mb-0',
-  16: '[&>:first-child]:mb-4 lg:[&>:first-child]:mb-0',
+  8: '[&>:first-child]:mb-2 compact:[&>:first-child]:mb-0 lg:[&>:first-child]:mb-0',
+  12: '[&>:first-child]:mb-3 compact:[&>:first-child]:mb-0 lg:[&>:first-child]:mb-0',
+  14: '[&>:first-child]:mb-3.5 compact:[&>:first-child]:mb-0 lg:[&>:first-child]:mb-0',
+  16: '[&>:first-child]:mb-4 compact:[&>:first-child]:mb-1 lg:[&>:first-child]:mb-0',
 };
 
 /**
@@ -79,7 +79,7 @@ const Layout = ({
   <div
     className={cn(
       'flex min-h-0 grow flex-col lg:flex-row lg:items-center lg:gap-[72px] lg:pt-0',
-      dense ? 'pt-0' : 'pt-2',
+      dense ? 'pt-0' : 'pt-2 compact:pt-0',
       gap,
     )}
   >
@@ -102,7 +102,7 @@ const Layout = ({
 
 /** The headline group of a screen: its heading and the figures under it. */
 const Header = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn('flex flex-col gap-3.5 lg:gap-4', className)}>{children}</div>
+  <div className={cn('flex flex-col gap-3.5 lg:gap-4 compact:gap-2', className)}>{children}</div>
 );
 
 const Note = ({ children, className }: { children: ReactNode; className?: string }) => (
@@ -110,9 +110,9 @@ const Note = ({ children, className }: { children: ReactNode; className?: string
 );
 
 export const PortadaBody = ({ screen }: { screen: PortadaScreen }) => (
-  <div className="flex min-h-0 grow flex-col justify-center gap-8 lg:flex-row lg:items-center lg:gap-[88px]">
-    <div className="flex flex-col gap-4 lg:w-[480px] lg:shrink-0">
-      <Logo className="size-24 lg:size-[140px]" />
+  <div className="flex min-h-0 grow flex-col justify-center gap-8 lg:flex-row lg:items-center lg:gap-[88px] compact:gap-4">
+    <div className="flex flex-col gap-4 lg:w-[480px] lg:shrink-0 compact:gap-3">
+      <Logo className="size-24 lg:size-[140px] compact:size-14" />
       <ScreenTitle>{screen.title}</ScreenTitle>
       <h2 className="text-[36px] leading-[1.1] font-bold lg:text-[60px]">{screen.headline}</h2>
       <p className="text-[15px] leading-normal text-[#b5b5b5]">{screen.tagline}</p>
@@ -137,11 +137,12 @@ export const PortadaBody = ({ screen }: { screen: PortadaScreen }) => (
 
 export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
   <Layout
-    gap="gap-[22px]"
+    gap="gap-[22px] compact:gap-3"
     left={
-      <Header className="gap-4">
+      <Header className="gap-4 compact:gap-2">
         <ScreenTitle>{screen.title}</ScreenTitle>
-        <div className="flex flex-col gap-4">
+        {/* Compact: the photos next to the headline figure, not under it. */}
+        <div className="flex flex-col gap-4 lg:flex-col lg:items-stretch compact:flex-row compact:items-end compact:gap-7">
           <BigStat stat={screen.hero} size={64} largeLabel />
           <BigStat stat={screen.photos} size={32} />
         </div>
@@ -153,7 +154,7 @@ export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
           {screen.rows.map(({ title, place, date, photos }) => (
             <div
               key={title}
-              className="flex flex-col gap-0.5 border-b border-[#262626] py-1 lg:gap-[3px] lg:py-[5px]"
+              className="flex flex-col gap-0.5 border-b border-[#262626] py-1 lg:gap-[3px] lg:py-[5px] compact:gap-0 compact:py-0.5"
             >
               <div className="flex justify-between gap-3 text-[13px]">
                 <div className="min-w-0 truncate">{title}</div>
@@ -183,7 +184,7 @@ const NAME_SIZES: Record<TitleSize, string> = {
 
 export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
   <Layout
-    gap="gap-[22px]"
+    gap="gap-[22px] compact:gap-3"
     // Without a photo or a flyer the text is alone: centered, not next to an empty half.
     leftClassName={
       screen.photoUrl || screen.flyerUrl ? undefined : 'lg:w-full lg:max-w-[640px] lg:mx-auto'
@@ -206,7 +207,11 @@ export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
     right={
       screen.photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={screen.photoUrl} alt="" className="h-[300px] w-full object-cover lg:h-[440px]" />
+        <img
+          src={screen.photoUrl}
+          alt=""
+          className="h-[300px] w-full object-cover lg:h-[440px] compact:h-[220px]"
+        />
       ) : (
         screen.flyerUrl && (
           // The flyer whole, whatever its shape.
@@ -214,7 +219,7 @@ export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
           <img
             src={screen.flyerUrl}
             alt=""
-            className="h-[300px] w-full object-contain lg:h-[440px]"
+            className="h-[300px] w-full object-contain lg:h-[440px] compact:h-[220px]"
           />
         )
       )
@@ -262,7 +267,7 @@ export const CharlasBody = ({ screen }: { screen: CharlasScreen }) => (
 
 export const ConversacionesBody = ({ screen }: { screen: ConversacionesScreen }) => (
   <Layout
-    gap="gap-5"
+    gap="gap-5 compact:gap-2.5"
     headerGap={8}
     left={
       <Header>
@@ -275,7 +280,7 @@ export const ConversacionesBody = ({ screen }: { screen: ConversacionesScreen })
     right={
       <>
         {screen.chart && (
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 compact:gap-2">
             <MonthBars ariaLabel={screen.chart.ariaLabel} bars={screen.chart.bars} />
             {screen.peak && (
               <Note>
@@ -292,7 +297,7 @@ export const ConversacionesBody = ({ screen }: { screen: ConversacionesScreen })
             <Note>{screen.busiestHeading}</Note>
             <div className="flex flex-col">
               {screen.busiest.map(({ title, voices }, index) => (
-                <ListRow key={index} trailing={voices} className="py-[7px]">
+                <ListRow key={index} trailing={voices} className="py-[7px] compact:py-1">
                   <div className="line-clamp-2 min-w-0 lg:line-clamp-1">{title}</div>
                 </ListRow>
               ))}
@@ -308,7 +313,7 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
   const { hero, stats, chart, comparison, tops } = screen;
   return (
     <Layout
-      gap="gap-5"
+      gap="gap-5 compact:gap-2.5"
       headerGap={8}
       leftClassName="lg:gap-7"
       rightClassName="lg:gap-7"
@@ -327,20 +332,20 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
             )}
           </Header>
           {comparison && (
-            <div className="order-3 flex flex-col gap-2.5 lg:order-none">
+            <div className="order-3 flex flex-col gap-2.5 lg:order-none compact:gap-1.5">
               <div className="text-[13px] text-[#b5b5b5]">{comparison.heading}</div>
               <div className="flex items-end gap-4">
-                <div className="flex flex-col gap-1.5 text-[#8a8a8a]">
-                  <div className="text-[48px] leading-none font-bold lg:text-[64px]">
+                <div className="flex flex-col gap-1.5 text-[#8a8a8a] compact:gap-1">
+                  <div className="text-[48px] leading-none font-bold lg:text-[64px] compact:text-[32px]">
                     {comparison.from.value}
                   </div>
                   <div className="text-[12px]">{comparison.from.label}</div>
                 </div>
-                <div className="text-[24px] leading-[1.2] text-[#8a8a8a] lg:text-[32px]">
+                <div className="text-[24px] leading-[1.2] text-[#8a8a8a] lg:text-[32px] compact:text-[18px]">
                   &rarr;
                 </div>
-                <div className="flex flex-col gap-1.5">
-                  <div className="text-[48px] leading-none font-bold text-pcnGreen lg:text-[64px]">
+                <div className="flex flex-col gap-1.5 compact:gap-1">
+                  <div className="text-[48px] leading-none font-bold text-pcnGreen lg:text-[64px] compact:text-[32px]">
                     {comparison.to.value}
                   </div>
                   <div className="text-[12px] text-[#b5b5b5]">{comparison.to.label}</div>
@@ -368,7 +373,7 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
                         {top.rows.map(({ label, value }, index) => (
                           <div
                             key={label}
-                            className="flex justify-between gap-3 border-b border-[#262626] py-1.5 text-[13px]"
+                            className="flex justify-between gap-3 border-b border-[#262626] py-1.5 text-[13px] compact:py-1"
                           >
                             <div
                               className={
@@ -394,7 +399,7 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
 
 export const OpinionesBody = ({ screen }: { screen: OpinionesScreen }) => (
   <Layout
-    gap="gap-3"
+    gap="gap-3 compact:gap-2"
     headerGap={12}
     left={
       <Header>
@@ -426,7 +431,7 @@ export const OpinionesBody = ({ screen }: { screen: OpinionesScreen }) => (
 
 export const LinksBody = ({ screen }: { screen: LinksScreen }) => (
   <Layout
-    gap="gap-[34px]"
+    gap="gap-[34px] compact:gap-3"
     rightClassName="lg:gap-7"
     left={
       <Header>
@@ -446,7 +451,7 @@ export const LinksBody = ({ screen }: { screen: LinksScreen }) => (
           <RankBars ariaLabel={screen.sites.ariaLabel} bars={screen.sites.bars} variant="sites" />
         )}
         {screen.monthly && (
-          <div className="flex flex-col gap-3.5 border-t border-[#262626] pt-[18px]">
+          <div className="flex flex-col gap-3.5 border-t border-[#262626] pt-[18px] compact:gap-2 compact:pt-2.5">
             <div className="flex justify-between text-[12px] text-[#b5b5b5]">
               <div>links por mes</div>
               <div>
@@ -473,7 +478,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
   const { ofTen, fortunes } = screen;
   return (
     <Layout
-      gap="gap-4"
+      gap="gap-4 compact:gap-2.5"
       headerGap={-1}
       dense
       // Between 1024 and 1200 the column is narrower and the fortunes take more lines: tighter.
@@ -490,8 +495,8 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
           <>
             {ofTen && (
               <>
-                <div className="flex flex-col gap-2">
-                  <div className="text-[40px] leading-[1.05] font-bold lg:text-[64px] lg:max-[1199px]:text-[48px]">
+                <div className="flex flex-col gap-2 compact:gap-1">
+                  <div className="text-[40px] leading-[1.05] font-bold lg:text-[64px] lg:max-[1199px]:text-[48px] compact:text-[28px]">
                     <span className="text-pcnGreen">{ofTen.value}</span> de cada{' '}
                     <span className="text-pcnGreen">10</span>
                   </div>
@@ -504,7 +509,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                     index < ofTen.value ? GREEN : OFF,
                   )}
                   ariaLabel={`${ofTen.value} de cada 10`}
-                  squareClassName="size-7 lg:size-11 lg:max-[1199px]:size-9"
+                  squareClassName="size-7 compact:size-[18px] lg:size-11 lg:max-[1199px]:size-9"
                   className="gap-[5px] lg:gap-2"
                 />
                 <div className="flex items-stretch gap-1.5 min-[1200px]:items-center min-[1200px]:gap-3">
@@ -517,7 +522,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                       )}
                       <div
                         className={cn(
-                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 lg:p-3.5 lg:max-[1199px]:p-2.5',
+                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 lg:p-3.5 lg:max-[1199px]:p-2.5 compact:gap-1 compact:py-2',
                           index === ofTen.boxes.length - 1
                             ? 'border-[rgba(4,244,190,0.4)]'
                             : 'border-[#262626]',
@@ -525,7 +530,7 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                       >
                         <div
                           className={cn(
-                            'text-[26px] leading-none font-bold lg:text-[40px]',
+                            'text-[26px] leading-none font-bold lg:text-[40px] compact:text-[20px]',
                             index === ofTen.boxes.length - 1 ? 'text-pcnGreen' : 'text-[#e5e5e5]',
                           )}
                         >
@@ -541,7 +546,12 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
               </>
             )}
             {fortunes.length > 0 && (
-              <div className="flex flex-col gap-2.5">
+              // Compact: the consejos share what is left of the screen, and one that doesn't fit
+              // whole wraps to a second column, out of sight. Never half a consejo.
+              <div
+                data-wrapped-fortunes
+                className="flex flex-col gap-2.5 compact:min-h-0 compact:flex-1 compact:flex-wrap compact:content-start compact:gap-2 compact:overflow-hidden"
+              >
                 {fortunes.map((fortune) => (
                   <FortuneCard key={fortune.hash} fortune={fortune} />
                 ))}
@@ -562,7 +572,7 @@ const PEOPLE_NUMBER_SIZES = [
 
 export const ComunidadBody = ({ screen }: { screen: ComunidadScreen }) => (
   <Layout
-    gap="gap-3"
+    gap="gap-3 compact:gap-2"
     headerGap={16}
     rightClassName="lg:gap-3"
     left={
@@ -576,7 +586,10 @@ export const ComunidadBody = ({ screen }: { screen: ComunidadScreen }) => (
         <Note>{screen.heading}</Note>
         <div className="flex flex-col">
           {screen.blocks.map(({ value, label, featured }, index) => (
-            <div key={label} className="flex flex-col gap-2 border-t border-[#262626] py-3 lg:py-4">
+            <div
+              key={label}
+              className="flex flex-col gap-2 border-t border-[#262626] py-3 lg:py-4 compact:py-2"
+            >
               <div className="flex items-baseline gap-3.5 lg:gap-5">
                 <div
                   className={cn(
@@ -643,11 +656,11 @@ export const CierreBody = ({
   onRestart: () => void;
 }) => (
   <Layout
-    gap="gap-[22px]"
+    gap="gap-[22px] compact:gap-3"
     left={
-      <div className="flex flex-col gap-3 lg:gap-4">
-        <Logo className="size-14 lg:size-24" />
-        <div className="text-[96px] leading-[0.9] font-bold text-pcnGreen lg:text-[168px]">
+      <div className="flex flex-col gap-3 lg:gap-4 compact:gap-2">
+        <Logo className="size-14 lg:size-24 compact:size-10" />
+        <div className="text-[96px] leading-[0.9] font-bold text-pcnGreen lg:text-[168px] compact:text-[64px]">
           {screen.year}
         </div>
         <div className="text-[16px] font-bold lg:text-[22px]">{screen.name}</div>
@@ -660,17 +673,17 @@ export const CierreBody = ({
     }
     right={
       <>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-[22px]">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-[22px] compact:gap-1.5">
           {screen.grid.map(({ value, label }) => (
             <div key={label} className="flex items-baseline gap-2.5">
-              <div className="min-w-14 text-[26px] leading-none font-bold lg:min-w-[84px] lg:text-[36px]">
+              <div className="min-w-14 text-[26px] leading-none font-bold lg:min-w-[84px] lg:text-[36px] compact:text-[20px]">
                 {value}
               </div>
               <div className="text-[12px] text-[#b5b5b5] lg:text-[14px]">{label}</div>
             </div>
           ))}
         </div>
-        <div className="flex items-center justify-between gap-3 border-t border-[#262626] pt-3.5">
+        <div className="flex items-center justify-between gap-3 border-t border-[#262626] pt-3.5 compact:pt-2.5">
           <div className="text-[12px] text-[#8a8a8a]">{screen.site}</div>
           <button
             type="button"
@@ -685,6 +698,31 @@ export const CierreBody = ({
     rightClassName="lg:gap-[22px]"
   />
 );
+
+const COMPACT_BELOW: Partial<Record<WrappedScreen['kind'], number>> = {
+  portada: 690,
+  convocante: 710,
+  conversaciones: 780,
+  temas: 780,
+  opiniones: 820,
+  links: 780,
+  consejos: 840,
+  comunidad: 650,
+  cierre: 780,
+};
+
+/**
+ * The height, below `lg`, under which a screen no longer fits as it is and tightens up: less
+ * air and smaller figures, same content (the `compact:` variant of globals.css, which lists
+ * these heights). Measured with the data of 2026 between 360 and 430 px wide, and rounded up.
+ * Eventos depends on how long its list is (36 px a row, up to twelve and the line of the rest).
+ * Charlas and Repo fit down to 620 px as they are: undefined.
+ */
+export const compactBelow = (screen: WrappedScreen): number | undefined => {
+  if (screen.kind !== 'eventos') return COMPACT_BELOW[screen.kind];
+  const lines = screen.rows.length + (screen.more ? 1 : 0);
+  return lines <= 9 ? 690 : lines <= 11 ? 780 : 840;
+};
 
 /** The body of `screen`, whichever it is. */
 export const WrappedScreenBody = ({

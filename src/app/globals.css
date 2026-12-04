@@ -21,6 +21,45 @@
   }
 }
 @custom-variant embedded (html[data-embedded] &);
+
+/*
+  `compact:` is for the wrapped (src/components/wrapped): below `lg`, on a phone too short for a
+  screen to fit as it is, that screen tightens up (less air, smaller figures, same content). Each
+  screen says under which height it stops fitting with `data-compact`, so one that fits is left
+  alone. The heights are the ones measured in wrapped-screens.tsx.
+*/
+@custom-variant compact {
+  @media (width < 1024px) and (height < 650px) {
+    &:is([data-compact='650'], [data-compact='650'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 690px) {
+    &:is([data-compact='690'], [data-compact='690'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 710px) {
+    &:is([data-compact='710'], [data-compact='710'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 780px) {
+    &:is([data-compact='780'], [data-compact='780'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 820px) {
+    &:is([data-compact='820'], [data-compact='820'] *) {
+      @slot;
+    }
+  }
+  @media (width < 1024px) and (height < 840px) {
+    &:is([data-compact='840'], [data-compact='840'] *) {
+      @slot;
+    }
+  }
+}
 @custom-variant lite (html[data-os-mode='lite'] &);
 
 /*

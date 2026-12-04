@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
 import { prepareEntrance, SETTLE_MS } from './terminal-entrance';
-import { WrappedScreenBody } from './wrapped-screens';
+import { compactBelow, WrappedScreenBody } from './wrapped-screens';
 
 /** How long each screen stays, once it is in, before the story moves on by itself. */
 export const SCREEN_MS = 8000;
@@ -146,7 +146,11 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
       onContextMenu={(event) => event.preventDefault()}
       className="fixed inset-0 touch-manipulation overflow-hidden bg-black font-mono leading-[normal] text-[#e5e5e5] select-none [-webkit-touch-callout:none] [font-variant-ligatures:none]"
     >
-      <div className="mx-auto flex h-dvh max-w-[1200px] flex-col gap-4 px-6 pt-5 pb-8 lg:gap-5 lg:px-[88px] lg:pt-9 lg:pb-12">
+      {/* A screen that doesn't fit a short phone tightens up, and the frame with it. */}
+      <div
+        data-compact={compactBelow(screen)}
+        className="mx-auto flex h-dvh max-w-[1200px] flex-col gap-4 px-6 pt-5 pb-8 lg:gap-5 lg:px-[88px] lg:pt-9 lg:pb-12 compact:gap-2.5 compact:pt-4 compact:pb-5"
+      >
         <div
           role="progressbar"
           aria-valuemin={1}
@@ -176,7 +180,7 @@ export function WrappedStory({ screens }: { screens: WrappedScreen[] }) {
         <div
           key={index}
           ref={stage}
-          className="wrapped-stage flex min-h-0 grow flex-col gap-4 lg:gap-5"
+          className="wrapped-stage flex min-h-0 grow flex-col gap-4 lg:gap-5 compact:gap-2.5"
         >
           <div className="flex flex-col gap-1.5">
             <div className="flex items-baseline justify-between gap-4 text-[14px] text-[#8a8a8a]">

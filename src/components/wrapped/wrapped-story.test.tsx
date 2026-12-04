@@ -102,6 +102,17 @@ describe('WrappedStory', () => {
     expect(fills()).toEqual([0, 0, 0]);
   });
 
+  it('tells the frame under which height each screen tightens up', () => {
+    render(<WrappedStory screens={screens} />);
+    const frame = () => screen.getByRole('progressbar').parentElement!;
+    // The portada stops fitting under 690 px; the repo always fits; the last one under 780.
+    expect(frame()).toHaveAttribute('data-compact', '690');
+    clickAt(0.9);
+    expect(frame()).not.toHaveAttribute('data-compact');
+    clickAt(0.9);
+    expect(frame()).toHaveAttribute('data-compact', '780');
+  });
+
   it('goes forward on the right 70% and back on the left 30%', () => {
     render(<WrappedStory screens={screens} />);
     clickAt(0.85);
