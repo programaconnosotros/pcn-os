@@ -37,6 +37,31 @@ const fits = (page: Page) =>
     });
   });
 
+/**
+ * Dónde quedó el marco: el alto de la barra de progreso, el de la fila del comando y el borde de
+ * abajo, y si el contenido de la pantalla se pasa de ese borde.
+ */
+const frame = (page: Page) =>
+  page.evaluate(() => {
+    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+    const body = document.querySelector('[data-wrapped-body]')!;
+    const bottom = body.getBoundingClientRect().bottom;
+    const inside = [...body.querySelectorAll<HTMLElement>('*')].every((element) => {
+      const box = element.getBoundingClientRect();
+      const fortunes = element.closest('[data-wrapped-fortunes]');
+      if (fortunes && element !== fortunes) {
+        if (box.left >= fortunes.getBoundingClientRect().right) return true;
+      }
+      return box.width === 0 || box.bottom <= bottom + 1;
+    });
+    return {
+      bar: top('[role="progressbar"]'),
+      command: top('.wrapped-stage > div'),
+      bottom,
+      inside,
+    };
+  });
+
 /** Va a la pantalla que tiene `heading`. */
 const goTo = async (page: Page, heading: string) => {
   await page.goto('/wrapped/2026');
@@ -69,12 +94,19 @@ for (const viewport of [
     await page.setViewportSize(viewport);
     await page.goto('/wrapped/2026');
     const total = await progress(page).locator('> div').count();
+    const frames: { bar: number; command: number; bottom: number }[] = [];
     for (let index = 0; index < total; index++) {
       await expect(activeSegments(page)).toHaveCount(index + 1);
       await pause(page);
       expect(await fits(page), `screen ${index + 1}`).toBe(true);
+      const { inside, ...where } = await frame(page);
+      expect(inside, `screen ${index + 1}`).toBe(true);
+      frames.push(where);
       if (index < total - 1) await page.keyboard.press('ArrowRight');
     }
+    // La barra, la fila del comando y el borde de abajo, a la misma altura en todas: una pantalla
+    // compacta solo se achica de la fila del comando para abajo.
+    for (const where of frames) expect(where).toEqual(frames[0]);
   });
 }
 
@@ -185,6 +217,7 @@ const shownPieces = (page: Page) =>
     const graphic = (element: Element) =>
       element.getAttribute('role') === 'img' || ['img', 'svg'].includes(element.localName);
     const leaf = (element: Element) =>
+      [...element.childNodes].some((node) => node.nodeType === 3 && !!node.textContent?.trim()) ||
       [...element.children].every((child) => inline.has(child.localName));
     const out: boolean[] = [];
     const walk = (element: Element) => {
@@ -274,6 +307,59 @@ test('with motion allowed the pieces come in one by one, in reading order', asyn
   }
   expect(new Set(seen.map((shown) => shown.filter(Boolean).length)).size).toBeGreaterThan(5);
   await expect.poll(async () => (await shownPieces(page)).every(Boolean)).toBe(true);
+});
+
+test('with motion allowed the stances of Opiniones come in at their turn', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await enter(page, '// opiniones');
+
+  /** De cada texto con `label` (el conteo bajo la barra y la leyenda), si ya se ve. */
+  const stances = () =>
+    body(page).evaluate((root) => {
+      const out: boolean[] = [];
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode.textContent?.trim() ?? '';
+        if (!['a favor', 'dividido', 'en contra'].includes(text)) continue;
+        let visible = true;
+        for (let up = walker.currentNode.parentElement; up && up !== root; up = up.parentElement) {
+          if (getComputedStyle(up).opacity === '0') visible = false;
+        }
+        out.push(visible);
+      }
+      return out;
+    });
+  const bar = body(page).getByRole('img').first();
+  const clip = () => bar.evaluate((node) => (node as HTMLElement).style.clipPath);
+
+  // Lecturas seguidas mientras entra: las piezas, los textos de las posturas y el recorte de la barra.
+  const seen: { pieces: boolean[]; labels: boolean[]; clip: string }[] = [];
+  for (let sample = 0; sample < 60; sample++) {
+    seen.push({ pieces: await shownPieces(page), labels: await stances(), clip: await clip() });
+    await page.waitForTimeout(30);
+  }
+
+  // Recién entrada no hay nada escrito: ni los conteos bajo la barra ni la leyenda del final.
+  expect(seen[0].labels).toHaveLength(6);
+  expect(seen[0].labels.some(Boolean)).toBe(false);
+  expect(seen[0].pieces.some(Boolean)).toBe(false);
+  for (const { pieces, labels } of seen) {
+    // En orden de lectura: los conteos antes que la leyenda, y nunca una pieza de más abajo antes.
+    const firstHidden = pieces.indexOf(false);
+    expect(firstHidden === -1 || pieces.slice(firstHidden).every((piece) => !piece)).toBe(true);
+    const hiddenLabel = labels.indexOf(false);
+    expect(hiddenLabel === -1 || labels.slice(hiddenLabel).every((label) => !label)).toBe(true);
+  }
+  // Los textos no llegan todos juntos: los conteos entran antes que la leyenda.
+  expect(seen.some(({ labels }) => labels.some(Boolean) && !labels.every(Boolean))).toBe(true);
+  expect(new Set(seen.map(({ pieces }) => pieces.filter(Boolean).length)).size).toBeGreaterThan(5);
+  // La barra de colores se descubre de arriba hacia abajo, como los demás gráficos.
+  expect(seen.some((sample) => /^inset\(/.test(sample.clip))).toBe(true);
+
+  await expect.poll(async () => (await stances()).every(Boolean)).toBe(true);
+  await expect.poll(async () => (await shownPieces(page)).every(Boolean)).toBe(true);
+  await expect.poll(clip).toBe('');
 });
 
 test('with motion allowed the main number counts up and the chart is unveiled', async ({

@@ -125,8 +125,16 @@ const isGraphic = (element: Element) => {
   return element.getAttribute('role') === 'img' || tag === 'img' || tag === 'svg';
 };
 
-/** A piece of text: nothing inside it but inline bits. */
+const hasOwnText = (element: Element) =>
+  [...element.childNodes].some((node) => node.nodeType === 3 && !!node.textContent?.trim());
+
+/**
+ * A piece of text: nothing inside it but inline bits, or with text of its own next to whatever
+ * else it holds (the name beside its little square in a legend). Text is only ever hidden
+ * through the element it sits in, so that element has to be the piece.
+ */
 const isLeaf = (element: Element) =>
+  hasOwnText(element) ||
   [...element.children].every((child) => INLINE.has(child.tagName.toLowerCase()));
 
 /** The pieces of a screen, in reading order (the order of the document). */

@@ -159,6 +159,30 @@ describe('prepareEntrance', () => {
     expect(ids).toEqual(['title', 'name', 'number', 'small', 'chart', 'first', 'second']);
   });
 
+  it('takes a name with a square beside it as one piece, hidden until its turn', () => {
+    const { stage, overlay, get } = mount(`
+      <div data-wrapped-body>
+        <div id="count"><span>28</span> a favor</div>
+        <div id="legend">
+          <div id="favor"><div id="square" data-box="1"></div>a favor</div>
+          <div id="against"><div data-box="1"></div>en contra</div>
+        </div>
+      </div>`);
+    const body = stage.querySelector('[data-wrapped-body]')!;
+    expect(collectPieces(body).map(({ id }) => id)).toEqual(['count', 'favor', 'against']);
+
+    const entrance = prepareEntrance(stage, overlay, false);
+    for (const id of ['count', 'favor', 'against']) expect(get(id).style.opacity).toBe('0');
+    entrance.seek(0);
+    expect(get('count').style.opacity).not.toBe('0');
+    expect(get('favor').style.opacity).toBe('0');
+    entrance.seek(120);
+    expect(get('favor').style.opacity).not.toBe('0');
+    expect(get('against').style.opacity).toBe('0');
+    entrance.seek(240);
+    expect(get('against').style.opacity).not.toBe('0');
+  });
+
   it('hides everything first: the command empty, the note and the pieces unseen', () => {
     const { stage, overlay, get } = mount(SCREEN);
     prepareEntrance(stage, overlay, false);

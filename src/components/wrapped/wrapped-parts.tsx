@@ -368,7 +368,7 @@ export const StanceBar = ({
 
 /** A technology (or two) with what the group thought, as a strip of squares per technology. */
 export const OpinionCard = ({ card }: { card: OpinionCardData }) => (
-  <div className="flex flex-col gap-2 border border-[#262626] p-3.5 lg:p-[18px] compact:gap-1 compact:p-2">
+  <div className="flex flex-col gap-2 border border-[#262626] p-3.5 lg:p-[18px] compact:gap-1 compact:p-1.5">
     <div className="text-[12px] text-pcnGreen">{card.heading}</div>
     <div className="text-[22px] leading-[1.1] font-bold lg:text-[26px] compact:text-[18px]">
       {card.name}
