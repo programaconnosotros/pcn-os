@@ -227,13 +227,16 @@ export function WrappedStory({
                 </Link>
               ) : (
                 <div className="flex items-baseline gap-3">
-                  <WrappedExportMenu
-                    year={exportYear}
-                    position={index + 1}
-                    kind={screen.kind}
-                    open={exportOpen}
-                    onOpenChange={openExport}
-                  />
+                  {/* Centred on the text of the link, which keeps giving the row its baseline. */}
+                  <div className="flex self-center">
+                    <WrappedExportMenu
+                      year={exportYear}
+                      position={index + 1}
+                      kind={screen.kind}
+                      open={exportOpen}
+                      onOpenChange={openExport}
+                    />
+                  </div>
                   <Link href="/" className="text-[12px] hover:text-pcnGreen">
                     cd ~
                   </Link>
