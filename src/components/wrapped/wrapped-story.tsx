@@ -122,8 +122,10 @@ export function WrappedStory({
       else if (event.key === 'ArrowRight') go(1);
       else if (event.key === 'ArrowLeft') go(-1);
       // On the link or the button the space bar keeps doing what it does there.
-      else if (event.key === ' ' && !isControl(event.target)) stopped.current = !stopped.current;
-      else return;
+      else if (event.key === ' ' && !isControl(event.target)) {
+        // Holding the bar down repeats the keydown: only the first press toggles the pause.
+        if (!event.repeat) stopped.current = !stopped.current;
+      } else return;
       // Also keeps the page from scrolling, and VimNavigation (h/l) works through here.
       event.preventDefault();
     };
@@ -172,103 +174,112 @@ export function WrappedStory({
       onContextMenu={(event) => event.preventDefault()}
       className="fixed inset-0 touch-manipulation overflow-hidden bg-black font-mono leading-[normal] text-[#e5e5e5] select-none [-webkit-touch-callout:none] [font-variant-ligatures:none]"
     >
-      {/* A screen that doesn't fit a short phone tightens up, but only below the command line:
-          the progress bar, the command and the bottom edge stay where they are on every screen. */}
-      <div
-        data-compact={compactBelow(screen)}
-        className="mx-auto flex h-dvh max-w-[1200px] flex-col gap-4 px-6 pt-5 pb-8 lg:gap-5 lg:px-[88px] lg:pt-9 lg:pb-12"
-      >
+      {/* The canvas the variants of the wrapped measure (globals.css): the size of the window,
+          except in one under the least size of its design, where it keeps that size and is
+          scaled down to the window. */}
+      <div className="wrapped-canvas">
+        {/* A screen that doesn't fit a short phone tightens up, but only below the command line:
+            the progress bar, the command and the bottom edge stay where they are on every screen.
+            The large design in a low window (`short:`) gives up air around every screen alike. */}
         <div
-          role="progressbar"
-          aria-label="Progreso del resumen anual"
-          aria-valuemin={1}
-          aria-valuemax={screens.length}
-          aria-valuenow={index + 1}
-          className="flex gap-1"
+          data-compact={compactBelow(screen)}
+          className="mx-auto flex h-full max-w-[1200px] flex-col gap-4 px-6 pt-5 pb-8 wide:gap-5 wide:pt-9 wide:pb-12 snug:px-10 short:gap-2 short:pt-4 short:pb-5 full:px-[88px]"
         >
-          {screens.map((_, position) => (
-            <div
-              key={position}
-              data-active={position <= index ? '' : undefined}
-              className="h-1 flex-1 overflow-hidden bg-[#333333]"
-            >
-              {/* Remounted with the screen, so the fill of the one that was current starts clean. */}
+          <div
+            role="progressbar"
+            aria-label="Progreso del resumen anual"
+            aria-valuemin={1}
+            aria-valuemax={screens.length}
+            aria-valuenow={index + 1}
+            className="flex gap-1"
+          >
+            {screens.map((_, position) => (
               <div
-                key={index}
-                ref={position === index ? fill : undefined}
-                data-fill
-                className="h-full origin-left bg-pcnGreen"
-                style={{ transform: `scaleX(${position < index ? 1 : 0})` }}
-              />
-            </div>
-          ))}
-        </div>
-
-        {/* Remounted with the screen: the entrance rewrites the text of these nodes itself. */}
-        <div
-          key={index}
-          ref={stage}
-          className="wrapped-stage flex min-h-0 grow flex-col gap-4 lg:gap-5 compact:gap-1.5"
-        >
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-baseline justify-between gap-4 text-[14px] text-[#8a8a8a]">
-              <div>
-                {screen.command && (
-                  <>
-                    <span className="text-pcnGreen">~/pcn $</span>{' '}
-                    <span data-wrapped-command>{`wrapped --${screen.command}`}</span>
-                    {/* No line height of its own: the glyph may come from another font, and the row must
-                        not grow while it is there. */}
-                    <span data-wrapped-cursor aria-hidden className="leading-[0] text-pcnGreen" />
-                  </>
-                )}
+                key={position}
+                data-active={position <= index ? '' : undefined}
+                className="h-1 flex-1 overflow-hidden bg-[#333333]"
+              >
+                {/* Remounted with the screen, so the fill of the one that was current starts
+                    clean. */}
+                <div
+                  key={index}
+                  ref={position === index ? fill : undefined}
+                  data-fill
+                  className="h-full origin-left bg-pcnGreen"
+                  style={{ transform: `scaleX(${position < index ? 1 : 0})` }}
+                />
               </div>
-              {exportYear === undefined ? (
-                <Link href="/" className="text-[12px] hover:text-pcnGreen">
-                  cd ~
-                </Link>
-              ) : (
-                <div className="flex items-baseline gap-3">
-                  {/* Centred on the text of the link, which keeps giving the row its baseline. */}
-                  <div className="flex self-center">
-                    <WrappedExportMenu
-                      year={exportYear}
-                      position={index + 1}
-                      kind={screen.kind}
-                      open={exportOpen}
-                      onOpenChange={openExport}
-                    />
-                  </div>
+            ))}
+          </div>
+
+          {/* Remounted with the screen: the entrance rewrites the text of these nodes itself. */}
+          <div
+            key={index}
+            ref={stage}
+            className="wrapped-stage flex min-h-0 grow flex-col gap-4 wide:gap-5 short:gap-2 compact:gap-1.5"
+          >
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-4 text-[14px] text-[#8a8a8a]">
+                <div>
+                  {screen.command && (
+                    <>
+                      <span className="text-pcnGreen">~/pcn $</span>{' '}
+                      <span data-wrapped-command>{`wrapped --${screen.command}`}</span>
+                      {/* No line height of its own: the glyph may come from another font, and the
+                          row must not grow while it is there. */}
+                      <span data-wrapped-cursor aria-hidden className="leading-[0] text-pcnGreen" />
+                    </>
+                  )}
+                </div>
+                {exportYear === undefined ? (
                   <Link href="/" className="text-[12px] hover:text-pcnGreen">
                     cd ~
                   </Link>
+                ) : (
+                  <div className="flex items-baseline gap-3">
+                    {/* Centred on the text of the link, which keeps giving the row its
+                        baseline. */}
+                    <div className="flex self-center">
+                      <WrappedExportMenu
+                        year={exportYear}
+                        position={index + 1}
+                        kind={screen.kind}
+                        open={exportOpen}
+                        onOpenChange={openExport}
+                      />
+                    </div>
+                    <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                      cd ~
+                    </Link>
+                  </div>
+                )}
+              </div>
+              {screen.note && (
+                <div data-wrapped-note className="text-[12px] text-[#8a8a8a]">
+                  {screen.note}
                 </div>
               )}
             </div>
-            {screen.note && (
-              <div data-wrapped-note className="text-[12px] text-[#8a8a8a]">
-                {screen.note}
-              </div>
-            )}
-          </div>
 
-          <div data-wrapped-body className="wrapped-screen flex min-h-0 grow flex-col">
-            <WrappedScreenBody screen={screen} onRestart={() => show(() => 0)} />
+            <div data-wrapped-body className="wrapped-screen flex min-h-0 grow flex-col">
+              <WrappedScreenBody screen={screen} onRestart={() => show(() => 0)} />
+            </div>
           </div>
         </div>
+
+        <ChevronLeft
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-5 hidden size-4 -translate-y-1/2 text-[#8a8a8a] wide:block"
+        />
+        <ChevronRight
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-5 hidden size-4 -translate-y-1/2 text-[#8a8a8a] wide:block"
+        />
       </div>
 
-      {/* Where the entrance draws the green line that unveils each chart. */}
+      {/* Where the entrance draws the green line that unveils each chart. Out of the canvas:
+          the entrance places the line by what is on screen. */}
       <div ref={overlay} aria-hidden className="pointer-events-none absolute inset-0" />
-
-      <ChevronLeft
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-5 hidden size-4 -translate-y-1/2 text-[#8a8a8a] lg:block"
-      />
-      <ChevronRight
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 right-5 hidden size-4 -translate-y-1/2 text-[#8a8a8a] lg:block"
-      />
     </div>
   );
 }

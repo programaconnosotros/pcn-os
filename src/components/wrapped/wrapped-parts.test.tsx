@@ -147,6 +147,33 @@ describe('OpinionCard', () => {
     expect(screen.getByText('5 a favor, 3 dividido, 0 en contra')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Codex en 2026: 8' }).children).toHaveLength(2);
   });
+
+  it('keeps the name on one line and lets the squares go under it, or wrap, when they do not fit', () => {
+    render(
+      <OpinionCard
+        card={{
+          heading: 'las más discutidas',
+          name: 'Modelos de Claude',
+          detail: '24 momentos',
+          rows: [
+            {
+              name: 'Modelos de Claude',
+              ariaLabel: 'Modelos de Claude en 2026: 24',
+              colors: Array.from({ length: 24 }, () => '#04f4be'),
+            },
+          ],
+        }}
+      />,
+    );
+    const squares = screen.getByRole('img', { name: 'Modelos de Claude en 2026: 24' });
+    expect(squares.children).toHaveLength(24);
+    // The row wraps as a whole: the name never breaks, the squares keep to the right.
+    expect(squares.parentElement).toHaveClass('flex-wrap', 'justify-between');
+    expect(squares.previousElementSibling).toHaveClass('whitespace-nowrap');
+    expect(squares.previousElementSibling).toHaveTextContent('Modelos de Claude');
+    // And the squares wrap among themselves rather than leave the card.
+    expect(squares).toHaveClass('ml-auto', 'min-w-0', 'flex-wrap', 'justify-end');
+  });
 });
 
 describe('FortuneCard', () => {

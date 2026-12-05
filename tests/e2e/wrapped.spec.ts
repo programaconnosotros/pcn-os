@@ -43,9 +43,12 @@ const fits = (page: Page) =>
  */
 const frame = (page: Page) =>
   page.evaluate(() => {
-    const top = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().top;
+    // Al centésimo de píxel: en un lienzo achicado la cuenta deja decimales que no son nada.
+    const round = (value: number) => Math.round(value * 100) / 100;
+    const top = (selector: string) =>
+      round(document.querySelector(selector)!.getBoundingClientRect().top);
     const body = document.querySelector('[data-wrapped-body]')!;
-    const bottom = body.getBoundingClientRect().bottom;
+    const bottom = round(body.getBoundingClientRect().bottom);
     const inside = [...body.querySelectorAll<HTMLElement>('*')].every((element) => {
       const box = element.getBoundingClientRect();
       const fortunes = element.closest('[data-wrapped-fortunes]');
@@ -69,6 +72,24 @@ const goTo = async (page: Page, heading: string) => {
   await pause(page);
 };
 
+/** Espera a que la pantalla termine de entrar: recién ahí empieza a llenarse su segmento. */
+const entered = async (page: Page) => {
+  const index = (await activeSegments(page).count()) - 1;
+  await expect.poll(async () => (await fills(page))[index]).toBeGreaterThan(0);
+};
+
+/**
+ * Va a la pantalla que tiene `heading` y la deja en pausa ya entrada. Para los tests que después
+ * pasan de un diseño al otro: mientras entra, el número que cuenta guarda el ancho del diseño
+ * en el que arrancó.
+ */
+const goToEntered = async (page: Page, heading: string) => {
+  await page.goto('/wrapped/2026');
+  while (!(await page.getByText(heading).count())) await page.keyboard.press('ArrowRight');
+  await entered(page);
+  await pause(page);
+};
+
 test('/wrapped goes to the wrapped of the year', async ({ page }) => {
   await page.goto('/wrapped');
   await expect(page).toHaveURL(/\/wrapped\/20\d\d$/);
@@ -83,12 +104,45 @@ test('a year without wrapped is a 404', async ({ page }) => {
 });
 
 for (const viewport of [
-  // Celulares de poco alto: las pantallas que no entran pasan a su versión compacta.
-  { width: 360, height: 620 },
-  { width: 390, height: 660 },
-  { width: 414, height: 720 },
+  // Celulares de pie: el diseño de celular. Los de poco alto pasan a su versión compacta y,
+  // debajo del tamaño mínimo del diseño (384x732), se achica entero.
   { width: 390, height: 844 },
+  { width: 393, height: 852 },
+  { width: 412, height: 915 },
+  { width: 414, height: 720 },
+  { width: 390, height: 660 },
+  { width: 360, height: 640 },
+  { width: 360, height: 620 },
+  { width: 360, height: 560 },
+  { width: 375, height: 548 },
+  { width: 320, height: 568 },
+  // Ventanas de PCN OS y tablets apaisadas: el diseño grande, antes del completo.
+  { width: 909, height: 678 },
+  { width: 1005, height: 640 },
+  { width: 1024, height: 768 },
+  // Más angostas o más bajas que su tamaño mínimo (909x655): el mismo diseño, achicado.
+  { width: 880, height: 620 },
+  { width: 864, height: 639 },
+  { width: 800, height: 600 },
+  { width: 700, height: 520 },
+  { width: 880, height: 560 },
+  { width: 1000, height: 600 },
+  // Ventanas más altas que anchas que no son un celular, y tablets de pie.
+  { width: 620, height: 640 },
+  { width: 640, height: 640 },
+  { width: 600, height: 700 },
+  { width: 768, height: 1024 },
+  { width: 820, height: 1180 },
+  // Un celular acostado.
+  { width: 844, height: 390 },
+  { width: 932, height: 430 },
+  { width: 667, height: 375 },
+  // El diseño completo, y en ventanas más bajas que su mínimo (740 de alto), achicado.
   { width: 1200, height: 760 },
+  { width: 1536, height: 730 },
+  { width: 1366, height: 650 },
+  { width: 1280, height: 640 },
+  { width: 1146, height: 640 },
 ]) {
   test(`every screen fits in ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);
@@ -157,13 +211,140 @@ test('on a short phone a screen tightens up, and on a tall one it stays as it is
   await goTo(page, '// opiniones');
   expect(await heroSize()).toBe('72px');
 
+  // Achicado a su alto mínimo, que ya es de los que llevan la versión compacta.
   await page.setViewportSize({ width: 360, height: 620 });
   await expect.poll(heroSize).toBe('44px');
   expect(await fits(page)).toBe(true);
 
-  // De `lg` para arriba el alto no cambia nada.
+  // El diseño grande no tiene versión compacta: en una ventana baja se achica entero.
   await page.setViewportSize({ width: 1200, height: 620 });
   await expect.poll(heroSize).toBe('168px');
+});
+
+test('only a phone held upright gets the design of a phone; the large one has smaller margins until the full one', async ({
+  page,
+}) => {
+  const design = () =>
+    page.evaluate(() => {
+      const body = document.querySelector('[data-wrapped-body]')!;
+      const frame = document.querySelector('[role="progressbar"]')!.parentElement!;
+      return {
+        columns: getComputedStyle(body.firstElementChild!).flexDirection === 'row' ? 2 : 1,
+        margin: getComputedStyle(frame).paddingLeft,
+        top: getComputedStyle(frame).paddingTop,
+      };
+    });
+
+  // Más alta que ancha y de menos de 600 px de ancho: un celular de pie.
+  await page.setViewportSize({ width: 599, height: 1000 });
+  await goTo(page, '// opiniones');
+  expect(await design()).toEqual({ columns: 1, margin: '24px', top: '20px' });
+
+  // Todo lo demás lleva el diseño grande: una ventana igual de alta desde 600 px de ancho,
+  // una más ancha que alta por angosta que sea, una tablet de pie.
+  for (const viewport of [
+    { width: 600, height: 1000 },
+    { width: 599, height: 598 },
+    { width: 768, height: 1024 },
+    { width: 909, height: 760 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect
+      .poll(design, { message: `${viewport.width}x${viewport.height}` })
+      .toEqual({ columns: 2, margin: '40px', top: '36px' });
+    expect(await fits(page)).toBe(true);
+  }
+
+  // En una ventana baja el diseño grande deja menos aire alrededor de la pantalla.
+  await page.setViewportSize({ width: 1005, height: 680 });
+  await expect.poll(design).toEqual({ columns: 2, margin: '40px', top: '16px' });
+  expect(await fits(page)).toBe(true);
+  expect((await frame(page)).inside).toBe(true);
+
+  // Hasta 1079 px sigue con los márgenes chicos; desde 1080 es el diseño completo.
+  await page.setViewportSize({ width: 1079, height: 760 });
+  await expect.poll(design).toEqual({ columns: 2, margin: '40px', top: '36px' });
+  await page.setViewportSize({ width: 1080, height: 760 });
+  await expect.poll(design).toEqual({ columns: 2, margin: '88px', top: '36px' });
+  expect(await fits(page)).toBe(true);
+});
+
+test('a window under the least size of its design gets it scaled down as a whole, and it still works', async ({
+  page,
+}) => {
+  const canvas = () =>
+    page.evaluate(() => {
+      const body = document.querySelector('[data-wrapped-body]')!;
+      const canvas = document.querySelector<HTMLElement>('.wrapped-canvas')!;
+      const box = canvas.getBoundingClientRect();
+      return {
+        columns: getComputedStyle(body.firstElementChild!).flexDirection === 'row' ? 2 : 1,
+        // El ancho con el que se dibuja, lo que ocupa en la ventana y el margen de cada lado.
+        drawn: canvas.offsetWidth,
+        shown: Math.round(box.width),
+        scale: Math.round((box.width / canvas.offsetWidth) * 1000) / 1000,
+        centered: Math.abs(box.left - (innerWidth - box.right)) < 1,
+        // Nunca queda un hueco debajo del lienzo.
+        filled: Math.abs(box.bottom - innerHeight) < 1,
+      };
+    });
+  const at = async (
+    width: number,
+    height: number,
+    expected: { columns: number; drawn: number; shown: number; scale: number },
+  ) => {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(canvas, { message: `${width}x${height}` })
+      .toEqual({ ...expected, centered: true, filled: true });
+    expect(await fits(page), `${width}x${height}`).toBe(true);
+    expect((await frame(page)).inside, `${width}x${height}`).toBe(true);
+  };
+
+  await page.setViewportSize({ width: 864, height: 639 });
+  await goTo(page, '// eventos');
+  await at(864, 639, { columns: 2, drawn: 909, shown: 864, scale: 0.95 });
+
+  // Los toques y las flechas siguen andando: derecha avanza, izquierda vuelve.
+  await pause(page);
+  const position = await activeSegments(page).count();
+  await page.mouse.click(700, 400);
+  await expect(activeSegments(page)).toHaveCount(position + 1);
+  await page.mouse.click(100, 400);
+  await expect(activeSegments(page)).toHaveCount(position);
+  await page.keyboard.press('ArrowRight');
+  await expect(activeSegments(page)).toHaveCount(position + 1);
+  await page.keyboard.press('ArrowLeft');
+  await expect(activeSegments(page)).toHaveCount(position);
+  await entered(page);
+  await pause(page);
+
+  // El diseño grande antes del completo se dibuja a 909x655 o más. Más chica se achica más,
+  // sin piso: manda el ancho o el alto, el que menos lugar deja.
+  await at(800, 600, { columns: 2, drawn: 909, shown: 800, scale: 0.88 });
+  await at(880, 700, { columns: 2, drawn: 909, shown: 880, scale: 0.968 });
+  // Más alta que ancha, pero no un celular: una ventana de PCN OS y una tablet de pie.
+  await at(620, 640, { columns: 2, drawn: 909, shown: 620, scale: 0.682 });
+  await at(768, 1024, { columns: 2, drawn: 909, shown: 768, scale: 0.845 });
+  // Cuando manda el alto el lienzo no llega al diseño completo, y queda centrado.
+  await at(844, 390, { columns: 2, drawn: 1079, shown: 642, scale: 0.595 });
+  await at(1000, 600, { columns: 2, drawn: 1079, shown: 988, scale: 0.916 });
+  // Con lugar para entrar, a tamaño real.
+  await at(909, 700, { columns: 2, drawn: 909, shown: 909, scale: 1 });
+  await at(1079, 655, { columns: 2, drawn: 1079, shown: 1079, scale: 1 });
+
+  // El diseño completo se dibuja a 740 px de alto o más: en una ventana más baja, achicado.
+  await at(1280, 640, { columns: 2, drawn: 1480, shown: 1280, scale: 0.865 });
+  await at(1366, 650, { columns: 2, drawn: 1555, shown: 1366, scale: 0.878 });
+  await at(1280, 740, { columns: 2, drawn: 1280, shown: 1280, scale: 1 });
+
+  // El diseño de celular se dibuja de 384 a 440 px de ancho y a 732 de alto o más.
+  await at(360, 640, { columns: 1, drawn: 412, shown: 360, scale: 0.874 });
+  await at(320, 900, { columns: 1, drawn: 384, shown: 320, scale: 0.833 });
+  await at(375, 548, { columns: 1, drawn: 440, shown: 329, scale: 0.749 });
+  // En una ventana de pie más ancha que eso queda a 440 px, centrado y sin agrandarse.
+  await at(520, 800, { columns: 1, drawn: 440, shown: 440, scale: 1 });
+  await at(390, 844, { columns: 1, drawn: 390, shown: 390, scale: 1 });
 });
 
 test('on a short phone Consejos never shows half a consejo', async ({ page }) => {
@@ -196,6 +377,210 @@ test('on a short phone Consejos never shows half a consejo', async ({ page }) =>
     expect(short.whole, `${viewport.width}x${viewport.height}`).toBe(true);
     expect(short.shown, `${viewport.width}x${viewport.height}`).toBeGreaterThanOrEqual(1);
     expect(await fits(page), `${viewport.width}x${viewport.height}`).toBe(true);
+  }
+});
+
+test('a technology with many moments keeps its squares inside its card on a narrow phone', async ({
+  page,
+}) => {
+  // Con datos de prueba, no los del día: cada fila pasa a llamarse `name` y a tener `count`
+  // cuadraditos. Devuelve, por fila, cómo quedó respecto de su tarjeta.
+  const rows = (name: string, count: number) =>
+    page.locator('[data-wrapped-opinion-row]').evaluateAll(
+      (list, [name, count]) =>
+        list.map((row) => {
+          const [label, squares] = [...row.children] as HTMLElement[];
+          label.textContent = name as string;
+          while (squares.children.length < (count as number)) {
+            squares.append(squares.firstElementChild!.cloneNode(true));
+          }
+          while (squares.children.length > (count as number)) squares.lastElementChild!.remove();
+          const card = row.parentElement!.parentElement!;
+          const style = getComputedStyle(card);
+          // En un lienzo achicado el margen de la tarjeta mide menos en pantalla.
+          const scale = card.getBoundingClientRect().width / card.offsetWidth;
+          const inner = {
+            left: card.getBoundingClientRect().left + parseFloat(style.paddingLeft) * scale,
+            right: card.getBoundingClientRect().right - parseFloat(style.paddingRight) * scale,
+          };
+          const boxes = [...squares.children].map((square) => square.getBoundingClientRect());
+          const text = label.getBoundingClientRect();
+          return {
+            squares: boxes.length,
+            inside: boxes.every(
+              (box) => box.left >= inner.left - 1 && box.right <= inner.right + 1,
+            ),
+            // El nombre, en un solo renglón: no llega a medir dos veces su letra.
+            nameOnOneLine: text.height < parseFloat(getComputedStyle(label).fontSize) * 2,
+            // En el mismo renglón que el nombre, o debajo de él.
+            under: Math.min(...boxes.map((box) => box.top)) >= text.bottom - 1,
+            // Contra el borde derecho de la tarjeta.
+            toTheRight: Math.abs(Math.max(...boxes.map((box) => box.right)) - inner.right) <= 1,
+            squareLines: new Set(boxes.map((box) => Math.round(box.top))).size,
+          };
+        }),
+      [name, count] as const,
+    );
+
+  await page.setViewportSize({ width: 360, height: 900 });
+  await goTo(page, '// opiniones');
+  test.skip((await page.locator('[data-wrapped-opinion-row]').count()) === 0, 'no hay opiniones');
+
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Entra en un renglón con el nombre: queda como siempre.
+    for (const row of await rows('Codex', 12)) {
+      expect(row, `${width}: Codex, 12`).toEqual({
+        squares: 12,
+        inside: true,
+        nameOnOneLine: true,
+        under: false,
+        toTheRight: true,
+        squareLines: 1,
+      });
+    }
+    // No entra al lado del nombre: el nombre entero arriba y los cuadraditos abajo, a la
+    // derecha. Si tampoco entran solos en el ancho de la tarjeta, bajan a otro renglón.
+    for (const count of [17, 24]) {
+      for (const row of await rows('Modelos de Claude', count)) {
+        expect(row, `${width}: Modelos de Claude, ${count}`).toMatchObject({
+          squares: count,
+          inside: true,
+          nameOnOneLine: true,
+          under: true,
+          toTheRight: true,
+        });
+        expect(row.squareLines, `${width}: ${count}`).toBeLessThanOrEqual(2);
+      }
+    }
+    expect(await fits(page), `${width}`).toBe(true);
+  }
+});
+
+// Los tamaños justos de cada diseño: su mínimo, los bordes de sus variantes y ventanas más
+// chicas, donde se achica entero.
+const LEAST_SIZES = [
+  // El diseño de celular: de 384 a 440 px de ancho, desde 732 de alto.
+  { width: 384, height: 732 },
+  { width: 440, height: 732 },
+  { width: 390, height: 844 },
+  { width: 414, height: 896 },
+  // Opiniones con el peor caso deja de ir compacta a los 940 px.
+  { width: 384, height: 939 },
+  { width: 384, height: 940 },
+  // El diseño grande antes del completo: de 909 a 1079 px, desde 655 de alto; `short:` hasta 727.
+  { width: 909, height: 655 },
+  { width: 1079, height: 655 },
+  { width: 960, height: 726 },
+  { width: 909, height: 727 },
+  { width: 1079, height: 727 },
+  // El diseño completo: desde 1080 px de ancho y 740 de alto; `broad:` desde 1200.
+  { width: 1080, height: 740 },
+  { width: 1199, height: 740 },
+  { width: 1200, height: 740 },
+  { width: 1920, height: 740 },
+  // Achicado: celulares chicos, ventanas de PCN OS, una baja, un celular acostado y notebooks.
+  { width: 360, height: 640 },
+  { width: 375, height: 548 },
+  { width: 620, height: 640 },
+  { width: 864, height: 639 },
+  { width: 800, height: 545 },
+  { width: 1000, height: 600 },
+  { width: 844, height: 390 },
+  { width: 1280, height: 640 },
+  { width: 1366, height: 650 },
+];
+
+test('every design fits Consejos with two consejos as long as they get', async ({ page }) => {
+  // Los consejos cambian cada día: acá se reemplazan por el peor caso, dos de 200 caracteres
+  // (FORTUNE_MAX_LENGTH) en palabras largas, que ocupan todos los renglones que deja la tarjeta.
+  const worst = () =>
+    page.locator('[data-wrapped-fortunes]').evaluate((list) => {
+      const word = 'desbloquearteaprendiendosiempremasymejor'.slice(0, 36);
+      const text = `${Array.from({ length: 5 }, () => word).join(' ')} ${word.slice(0, 15)}`;
+      const canvas = document.querySelector<HTMLElement>('.wrapped-canvas')!;
+      const twoColumns =
+        getComputedStyle(document.querySelector('[data-wrapped-body]')!.firstElementChild!)
+          .flexDirection === 'row';
+      return {
+        // Los renglones que deja ver la tarjeta en el diseño grande: cinco, y cuatro desde `broad:`.
+        allowed: twoColumns ? (canvas.offsetWidth >= 1200 ? 4 : 5) : null,
+        // El ancho más angosto con el que se dibuja el diseño grande: ahí la tarjeta se llena.
+        narrowest: twoColumns && canvas.offsetWidth === 909,
+        cards: [...list.children].map((card) => {
+          const content = card.children[1] as HTMLElement;
+          content.textContent = `“${text}”`;
+          const style = getComputedStyle(content);
+          return {
+            length: text.length,
+            lines: Math.round(content.clientHeight / parseFloat(style.lineHeight)),
+          };
+        }),
+      };
+    });
+
+  await page.setViewportSize({ width: 909, height: 655 });
+  await goToEntered(page, '// consejos');
+  test.skip((await page.locator('[data-wrapped-fortunes] > *').count()) < 2, 'no hay dos consejos');
+
+  for (const viewport of LEAST_SIZES) {
+    const size = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    const { allowed, narrowest, cards } = await worst();
+    for (const card of cards) {
+      expect(card.length, size).toBe(200);
+      // En el diseño grande ningún consejo pasa de los renglones que deja su tarjeta, y en su
+      // ancho más angosto los ocupa todos.
+      if (allowed) expect(card.lines, size).toBeLessThanOrEqual(allowed);
+      if (narrowest) expect(card.lines, size).toBe(allowed);
+    }
+    expect(await fits(page), size).toBe(true);
+    expect((await frame(page)).inside, size).toBe(true);
+  }
+});
+
+test('every design fits Opiniones with two tied technologies of 24 moments', async ({ page }) => {
+  // Con datos de prueba: la primera tarjeta pasa a tener dos tecnologías empatadas, y todas las
+  // filas 24 cuadraditos. `data-compact` queda como lo responde compactBelow para esos datos
+  // (wrapped-screens.test.tsx): 940.
+  const worst = () =>
+    page.locator('[data-wrapped-opinion-row]').evaluateAll((rows) => {
+      const fill = (row: Element, name: string) => {
+        const [label, squares] = [...row.children];
+        label.textContent = name;
+        while (squares.children.length < 24) {
+          squares.append(squares.firstElementChild!.cloneNode(true));
+        }
+        while (squares.children.length > 24) squares.lastElementChild!.remove();
+      };
+      const cards = [...new Set(rows.map((row) => row.parentElement!.parentElement!))];
+      cards.forEach((card, index) => {
+        const list = card.children[3];
+        if (index > 0) {
+          for (const row of list.children) fill(row, 'Modelos de Claude');
+          return;
+        }
+        card.children[1].textContent = 'Modelos de Claude y Claude Code';
+        card.children[2].textContent = '24 momentos cada una';
+        while (list.children.length < 2) list.append(list.firstElementChild!.cloneNode(true));
+        fill(list.children[0], 'Modelos de Claude');
+        fill(list.children[1], 'Claude Code');
+      });
+      document.querySelector('[data-compact]')!.setAttribute('data-compact', '940');
+      return document.querySelectorAll('[data-wrapped-opinion-row]').length;
+    });
+
+  await page.setViewportSize({ width: 909, height: 655 });
+  await goToEntered(page, '// opiniones');
+  test.skip((await page.locator('[data-wrapped-opinion-row]').count()) === 0, 'no hay opiniones');
+  const cards = await page.locator('[data-wrapped-opinion-row]').count();
+  expect(await worst()).toBe(cards + 1);
+
+  for (const viewport of LEAST_SIZES) {
+    const size = `${viewport.width}x${viewport.height}`;
+    await page.setViewportSize(viewport);
+    expect(await fits(page), size).toBe(true);
+    expect((await frame(page)).inside, size).toBe(true);
   }
 });
 
@@ -278,14 +663,17 @@ test('with motion allowed the command types itself and the note comes after it',
   for (const text of typed) expect('wrapped --temas'.startsWith(text)).toBe(true);
   expect(new Set(typed).size).toBeGreaterThan(2);
   expect(typed[0].length).toBeLessThan('wrapped --temas'.length);
+  // La nota solo existe mientras a los datos les falta parte del año: si la pantalla la tiene,
+  // entra después del comando (con datos de prueba lo cubre wrapped-story.test.tsx).
+  const hasNote = (await note.count()) > 0;
   if (typed.at(-1) !== 'wrapped --temas') {
     await expect(page.locator('[data-wrapped-cursor]')).toHaveText('▌');
-    await expect(note).toHaveCSS('opacity', '0');
+    if (hasNote) await expect(note).toHaveCSS('opacity', '0');
   }
 
   await expect(command(page)).toHaveText('wrapped --temas');
   await expect(page.locator('[data-wrapped-cursor]')).toHaveText('');
-  await expect(note).toHaveCSS('opacity', '1');
+  if (hasNote) await expect(note).toHaveCSS('opacity', '1');
 });
 
 test('with motion allowed the pieces come in one by one, in reading order', async ({ page }) => {
@@ -386,7 +774,9 @@ test('with reduced motion everything is there at once, and the number still coun
   await enter(page, '// temas');
   expect(await command(page).textContent()).toBe('wrapped --temas');
   expect(await page.locator('[data-wrapped-cursor]').textContent()).toBe('');
-  await expect(page.locator('[data-wrapped-note]')).toHaveCSS('opacity', '1');
+  // Si la pantalla tiene nota de fecha, ya está a la vista.
+  const note = page.locator('[data-wrapped-note]');
+  if (await note.count()) await expect(note).toHaveCSS('opacity', '1');
   expect((await shownPieces(page)).every(Boolean)).toBe(true);
 
   expectCounting(await watchCount(page));
@@ -456,8 +846,7 @@ test('holding the pointer down pauses and letting go does not turn the page', as
   expect((await fills(page))[0]).toBeCloseTo(held, 2);
   await page.mouse.up();
   await expect(activeSegments(page)).toHaveCount(1);
-  await page.waitForTimeout(500);
-  expect((await fills(page))[0]).toBeGreaterThan(held);
+  await expect.poll(async () => (await fills(page))[0]).toBeGreaterThan(held);
 });
 
 test('the last screen fills up and stays: it neither starts over nor leaves', async ({ page }) => {
@@ -552,6 +941,31 @@ test.describe('as an admin', () => {
     });
   }
 
+  test('in a small landscape window the export menu opens in place and downloads', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 864, height: 639 });
+    await goTo(page, '// opiniones');
+    const position = await activeSegments(page).count();
+    await exportIcon(page).click();
+    await expect(exportMenu(page)).toBeVisible();
+    // Debajo del ícono, alineado a su derecha y dentro de la ventana.
+    const icon = await exportIcon(page).boundingBox();
+    const menu = await exportMenu(page).boundingBox();
+    expect(menu!.y).toBeGreaterThanOrEqual(icon!.y + icon!.height);
+    expect(Math.abs(menu!.x + menu!.width - (icon!.x + icon!.width))).toBeLessThan(2);
+    expect(menu!.x + menu!.width).toBeLessThanOrEqual(864);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      exportMenu(page).getByRole('menuitem', { name: 'post' }).click(),
+    ]);
+    const number = String(position).padStart(2, '0');
+    expect(download.suggestedFilename()).toBe(`wrapped-2026-${number}-opiniones-post.png`);
+    expect(pngSize(await readFile(await download.path()))).toEqual({ width: 1080, height: 1350 });
+    await expect(exportMenu(page)).toBeHidden();
+    await expect(activeSegments(page)).toHaveCount(position);
+  });
+
   test('every screen of the year comes out in both formats, and nothing else does', async ({
     page,
   }) => {
@@ -607,5 +1021,149 @@ test.describe('without a session', () => {
     for (const format of ['post', 'story']) {
       expect((await page.request.get(`/wrapped/2026/export/1/${format}`)).status()).toBe(404);
     }
+  });
+});
+
+test.describe('inside a window of PCN OS', () => {
+  test.use({ osMode: 'full' });
+
+  const osWindow = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
+  const inWindow = (page: Page, name: string) => osWindow(page, name).frameLocator('iframe');
+
+  /** Cómo quedó el wrapped dentro de la ventana, medido en la página de la ventana. */
+  const layout = (page: Page, name: string) =>
+    inWindow(page, name)
+      .locator('.wrapped-canvas')
+      .evaluate((canvas: HTMLElement) => {
+        const body = document.querySelector('[data-wrapped-body]')!;
+        const frame = document.querySelector('[role="progressbar"]')!.parentElement!;
+        const room = body.getBoundingClientRect();
+        const boxes = [...body.querySelectorAll<HTMLElement>('*')]
+          .map((element) => element.getBoundingClientRect())
+          .filter((box) => box.width > 0 && box.height > 0);
+        const top = Math.min(...boxes.map((box) => box.top));
+        const bottom = Math.max(...boxes.map((box) => box.bottom));
+        const right = Math.max(...boxes.map((box) => box.right));
+        return {
+          window: { width: innerWidth, height: innerHeight },
+          columns: getComputedStyle(body.firstElementChild!).flexDirection === 'row' ? 2 : 1,
+          scale: canvas.getBoundingClientRect().width / canvas.offsetWidth,
+          // El marco llega hasta el borde de abajo de la ventana: no queda un hueco debajo.
+          gap: Math.round(innerHeight - frame.getBoundingClientRect().bottom),
+          fits: bottom <= innerHeight + 1 && right <= innerWidth + 1 && bottom <= room.bottom + 1,
+          // Cuánto más aire hay arriba del contenido que abajo: cero es centrado.
+          offCenter: Math.round(top - room.top - (room.bottom - bottom)),
+        };
+      });
+
+  /** El diseño grande, entero y centrado en vertical, en una ventana más chica que su mínimo. */
+  const expectLargeDesignFitted = async (page: Page, name: string) => {
+    const now = await layout(page, name);
+    expect(now).toMatchObject({ columns: 2, gap: 0, fits: true });
+    expect(now.scale).toBeLessThan(1);
+    expect(Math.abs(now.offCenter)).toBeLessThanOrEqual(2);
+    return now;
+  };
+
+  /** Arrastra la ventana por su barra de título hasta `x`, contra un borde de la pantalla. */
+  const dragTo = async (page: Page, name: string, x: number) => {
+    const box = (await osWindow(page, name).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 12);
+    await page.mouse.down();
+    await page.mouse.move(x, 300, { steps: 12 });
+    await page.mouse.up();
+  };
+
+  /** Cambia el tamaño de la ventana desde su esquina de abajo a la derecha: su página queda de `width` x `height`. */
+  const resizeTo = async (page: Page, name: string, width: number, height: number) => {
+    const box = (await osWindow(page, name).boundingBox())!;
+    const inner = (await osWindow(page, name).locator('iframe').boundingBox())!;
+    const corner = { x: box.x + box.width - 3, y: box.y + box.height - 3 };
+    await page.mouse.move(corner.x, corner.y);
+    await page.mouse.down();
+    await page.mouse.move(corner.x + width - inner.width, corner.y + height - inner.height, {
+      steps: 12,
+    });
+    await page.mouse.up();
+    await expect.poll(async () => (await layout(page, name)).window).toEqual({ width, height });
+  };
+
+  /** Abre el wrapped en ~/inicio y lo deja en pausa, para medir siempre la misma pantalla. */
+  const openInHome = async (page: Page) => {
+    await page.setViewportSize({ width: 1470, height: 768 });
+    await page.goto('/');
+    await expect(osWindow(page, 'Inicio')).toBeVisible();
+    // Desde la cinta de ~/inicio. La cinta solo se muestra el primer diciembre: después, la
+    // ventana va al wrapped igual, como lo haría su enlace.
+    const window = inWindow(page, 'Inicio');
+    const ribbon = window.getByRole('link', { name: /^Wrapped \d{4}/ });
+    await expect(window.locator('html[data-app-ready]')).toBeAttached({ timeout: 30_000 });
+    if (await ribbon.count()) await ribbon.click();
+    else {
+      const frame = await (await osWindow(page, 'Inicio')
+        .locator('iframe')
+        .elementHandle())!.contentFrame();
+      await frame!.goto(new URL('/wrapped', page.url()).href);
+    }
+    await expect(window.getByRole('progressbar')).toBeVisible({ timeout: 30_000 });
+    await window.locator('body').press(' ');
+  };
+
+  test('the large design fits the window and is centered, by default and snapped to a half', async ({
+    page,
+  }) => {
+    await openInHome(page);
+
+    // La ventana por defecto es más baja que el diseño grande: va achicado, y entra.
+    const byDefault = await expectLargeDesignFitted(page, 'Inicio');
+
+    // Pegada a media pantalla, con ~/feed al lado: más angosta, más achicada.
+    await dragTo(page, 'Feed', 1468);
+    await dragTo(page, 'Inicio', 1);
+    await expect
+      .poll(async () => (await osWindow(page, 'Inicio').boundingBox())!.width)
+      .toBeLessThan(760);
+    await expect
+      .poll(async () => (await layout(page, 'Inicio')).scale)
+      .toBeLessThan(byDefault.scale - 0.1);
+    await expectLargeDesignFitted(page, 'Inicio');
+  });
+
+  test('a window taller than wide that is not a phone gets the large design too', async ({
+    page,
+  }) => {
+    await openInHome(page);
+    // La ventana de ~/inicio a 620x640: más alta que ancha, pero de 600 px de ancho o más.
+    await resizeTo(page, 'Inicio', 620, 640);
+    const fitted = await expectLargeDesignFitted(page, 'Inicio');
+    // El diseño grande a 909 px de ancho, achicado al ancho de la ventana.
+    expect(Math.round(fitted.scale * 1000)).toBe(Math.round((620 / 909) * 1000));
+  });
+
+  test('a window opened from the dock gets the large design, fitted and centered', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1470, height: 768 });
+    await page.goto('/');
+    await expect(osWindow(page, 'Inicio')).toBeVisible();
+    await expect(inWindow(page, 'Inicio').locator('html[data-app-ready]')).toBeAttached({
+      timeout: 30_000,
+    });
+    await page
+      .getByRole('navigation', { name: 'Dock' })
+      .getByRole('button', { name: 'Programas', exact: true })
+      .click();
+    const launcher = page.getByRole('dialog', { name: 'Todos los programas' });
+    await launcher.getByRole('button', { name: 'Wrapped', exact: true }).click();
+    await expect(osWindow(page, 'Wrapped')).toBeVisible();
+    const window = inWindow(page, 'Wrapped');
+    await expect(window.getByRole('progressbar')).toBeVisible({ timeout: 30_000 });
+    // En pausa. La tecla va directo a la página de la ventana: el foco quedó en el escritorio.
+    await window.locator('body').dispatchEvent('keydown', { key: ' ' });
+
+    await expectLargeDesignFitted(page, 'Wrapped');
+    // Y a 620x640, como la de ~/inicio.
+    await resizeTo(page, 'Wrapped', 620, 640);
+    await expectLargeDesignFitted(page, 'Wrapped');
   });
 });

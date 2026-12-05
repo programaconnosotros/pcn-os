@@ -3,9 +3,11 @@ import type { WrappedScreen } from './screens';
 // The images of the wrapped for social networks: what a format is and how its file and its
 // address are named. Nothing here touches the server, so the menu can use it too.
 
+// `header` says whether the image opens with the logo and the name of the community: a story
+// does, a post starts at the screen and says which wrapped it is in its footer.
 export const EXPORT_FORMATS = {
-  post: { width: 1080, height: 1350 },
-  story: { width: 1080, height: 1920 },
+  post: { width: 1080, height: 1350, header: false },
+  story: { width: 1080, height: 1920, header: true },
 } as const;
 
 export type ExportFormat = keyof typeof EXPORT_FORMATS;

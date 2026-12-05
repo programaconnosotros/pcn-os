@@ -23,39 +23,162 @@
 @custom-variant embedded (html[data-embedded] &);
 
 /*
-  `compact:` is for the wrapped (src/components/wrapped): below `lg`, on a phone too short for a
-  screen to fit as it is, that screen tightens up (less air, smaller figures, same content). Each
-  screen says under which height it stops fitting with `data-compact`, so one that fits is left
-  alone. The heights are the ones measured in wrapped-screens.tsx.
+  The canvas of the wrapped and its variants (src/components/wrapped). Which design a window
+  gets, and the least size each design is drawn at, are said here and nowhere else
+  (wrapped-variants.test.ts).
+
+  The wrapped has two designs: the one of a phone (one column) and the large one (two columns).
+  The one of a phone is only for a phone held upright: a window taller than wide and under
+  600px wide. Every other window gets the large one: a window of PCN OS of any shape, a tablet
+  either way, a phone on its side, a laptop, a monitor.
+
+  The wrapped is drawn on a canvas (`.wrapped-canvas`, a container) and the variants measure
+  the canvas, not the window. The canvas is the window, except where the window is under the
+  least size its design fits in whole with the worst case of data (two consejos as long as the
+  picker lets through; in Opiniones, two tied technologies of 24 moments). There the canvas
+  keeps that least size and is scaled down as a whole to the window, centered, so nothing is
+  ever cut. The least sizes, as measured:
+  - The design of a phone: 384px wide (the closing sets it) and 732px high (Opiniones, in its
+    compact form). It is not drawn wider than 440px either, where Links stops fitting the
+    heights of `compact:`: in a wider upright window it stays 440px wide, centered.
+  - The large design below `full:`: 909px wide (the window of PCN OS it was fitted to) and
+    655px high. It stays under `full:`: in a window too wide for that it is centered.
+  - The large design from `full:` on: 740px high, whatever its width (Consejos and Opiniones
+    set it).
+  A browser that cannot work out the scale or measure a container leaves the canvas as the
+  window (`@supports`): the variants then go by the width of the window alone, as they did.
+
+  The variants of the large design, by the width of the canvas:
+  - `wide:` is the large design, whatever the width from 880px on.
+  - `snug:` is the large design below `full:`, where it has less room: smaller margins and a
+    first column as wide as its content.
+  - `short:` is `snug:` on a canvas under 727px high, where its tallest screen stops fitting:
+    less air around the screen, same content. With it every screen fits down to 655px.
+  - `full:` is the large design as it always was, from 1080px on: below that its closing has
+    no room for its two columns of figures.
+  - `broad:` is the canvas from 1200px on, where Consejos has room for larger figures.
+  They are declared from the general one to the particular one and Tailwind writes them in that
+  order, so `short:` wins over `wide:`, and `broad:` too. A property is never set with `wide:`
+  and `full:` on the same element: write it with `snug:` and `full:` instead.
+
+  `compact:` is for the design of a phone: on a canvas too short for a screen to fit as it is,
+  that screen tightens up (less air, smaller figures, same content). Each screen says under
+  which height it stops fitting with `data-compact`, so one that fits is left alone. The heights
+  are the ones measured in wrapped-screens.tsx. Those under 732px only matter where the canvas
+  is not fitted.
 */
+.wrapped-canvas {
+  position: relative;
+  width: var(--wrapped-width, 100%);
+  height: var(--wrapped-height, 100%);
+  margin-left: var(--wrapped-offset, 0);
+  transform: var(--wrapped-transform, none);
+  transform-origin: 0 0;
+  container: wrapped / size;
+}
+@supports (width: calc(1px * tan(atan2(1px, 1px)))) and (container-type: size) {
+  /* The design of a phone, in a window narrower, wider or lower than it fits in. */
+  @media (orientation: portrait) and (width < 384px),
+    (orientation: portrait) and (440px < width < 600px),
+    (orientation: portrait) and (width < 600px) and (height < 732px) {
+    .wrapped-canvas {
+      --wrapped-least-width: 384px;
+      --wrapped-least-height: 732px;
+      --wrapped-most-width: 440px;
+    }
+  }
+  /* The large design below `full:`, in every other window narrower or lower than it fits in. */
+  @media (orientation: landscape) and (width < 909px),
+    (600px <= width < 909px),
+    (orientation: landscape) and (width < 1080px) and (height < 655px) {
+    .wrapped-canvas {
+      --wrapped-least-width: 909px;
+      --wrapped-least-height: 655px;
+      --wrapped-most-width: 1079px;
+    }
+  }
+  /* The large design from `full:` on, in a window lower than it fits in. */
+  @media (width >= 1080px) and (height < 740px) {
+    .wrapped-canvas {
+      --wrapped-least-width: 1080px;
+      --wrapped-least-height: 740px;
+    }
+  }
+  .wrapped-canvas {
+    /* The ratio of two lengths as a number: tan(atan2(a, b)) is a / b. */
+    --wrapped-scale: min(
+      1,
+      tan(atan2(100vw, var(--wrapped-least-width))),
+      tan(atan2(100dvh, var(--wrapped-least-height)))
+    );
+    --wrapped-width: clamp(
+      var(--wrapped-least-width),
+      calc(100vw / var(--wrapped-scale)),
+      var(--wrapped-most-width, calc(infinity * 1px))
+    );
+    --wrapped-height: max(var(--wrapped-least-height), calc(100dvh / var(--wrapped-scale)));
+    --wrapped-offset: calc((100vw - var(--wrapped-width) * var(--wrapped-scale)) / 2);
+    --wrapped-transform: scale(var(--wrapped-scale));
+  }
+}
+@custom-variant wide {
+  @container wrapped (width >= 880px) {
+    @slot;
+  }
+}
+@custom-variant snug {
+  @container wrapped (880px <= width < 1080px) {
+    @slot;
+  }
+}
+@custom-variant short {
+  @container wrapped (880px <= width < 1080px) and (height < 727px) {
+    @slot;
+  }
+}
+@custom-variant full {
+  @container wrapped (width >= 1080px) {
+    @slot;
+  }
+}
+@custom-variant broad {
+  @container wrapped (width >= 1200px) {
+    @slot;
+  }
+}
 @custom-variant compact {
-  @media (width < 1024px) and (height < 650px) {
+  @container wrapped (width < 880px) and (height < 650px) {
     &:is([data-compact='650'], [data-compact='650'] *) {
       @slot;
     }
   }
-  @media (width < 1024px) and (height < 690px) {
+  @container wrapped (width < 880px) and (height < 690px) {
     &:is([data-compact='690'], [data-compact='690'] *) {
       @slot;
     }
   }
-  @media (width < 1024px) and (height < 710px) {
+  @container wrapped (width < 880px) and (height < 710px) {
     &:is([data-compact='710'], [data-compact='710'] *) {
       @slot;
     }
   }
-  @media (width < 1024px) and (height < 780px) {
+  @container wrapped (width < 880px) and (height < 780px) {
     &:is([data-compact='780'], [data-compact='780'] *) {
       @slot;
     }
   }
-  @media (width < 1024px) and (height < 820px) {
+  @container wrapped (width < 880px) and (height < 820px) {
     &:is([data-compact='820'], [data-compact='820'] *) {
       @slot;
     }
   }
-  @media (width < 1024px) and (height < 840px) {
+  @container wrapped (width < 880px) and (height < 840px) {
     &:is([data-compact='840'], [data-compact='840'] *) {
+      @slot;
+    }
+  }
+  @container wrapped (width < 880px) and (height < 940px) {
+    &:is([data-compact='940'], [data-compact='940'] *) {
       @slot;
     }
   }

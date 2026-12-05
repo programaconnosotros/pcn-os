@@ -7,11 +7,11 @@ import {
 } from './export';
 
 describe('wrapped export formats', () => {
-  it('are a post and a story, 1080 wide', () => {
+  it('are a post and a story, 1080 wide, and only the story has a header', () => {
     expect(EXPORT_FORMAT_NAMES).toEqual(['post', 'story']);
     expect(EXPORT_FORMATS).toEqual({
-      post: { width: 1080, height: 1350 },
-      story: { width: 1080, height: 1920 },
+      post: { width: 1080, height: 1350, header: false },
+      story: { width: 1080, height: 1920, header: true },
     });
     expect(formatSize('post')).toBe('1080×1350');
     expect(formatSize('story')).toBe('1080×1920');

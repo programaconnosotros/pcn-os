@@ -81,11 +81,11 @@ describe('/wrapped/[year]/export/[screen]/[format]', () => {
   });
 
   it('draws it from the screens of the page: the same name, heading, address and note', async () => {
-    await get('2026', '3', 'post');
+    await get('2026', '3', 'story');
     expect(loadWrappedScreens).toHaveBeenCalledWith(2026);
     expect(renderWrappedExport).toHaveBeenCalledWith({
       screen: screens[2],
-      format: 'post',
+      format: 'story',
       pictures: { logo: 'data:/logo.webp', picture: null },
       name: 'programaConNosotros',
       brand: '// wrapped 2026',
@@ -95,6 +95,20 @@ describe('/wrapped/[year]/export/[screen]/[format]', () => {
   });
 
   const pictureOf = () => jest.mocked(renderWrappedExport).mock.calls[0][0].pictures;
+
+  it('does not load the logo for a post, whose image has no header to show it in', async () => {
+    await get('2026', '3', 'post');
+    expect(loadExportPicture).not.toHaveBeenCalledWith('/logo.webp', expect.anything());
+    expect(renderWrappedExport).toHaveBeenCalledWith({
+      screen: screens[2],
+      format: 'post',
+      pictures: { logo: null, picture: null },
+      name: 'programaConNosotros',
+      brand: '// wrapped 2026',
+      address: 'programaconnosotros.com/wrapped/2026',
+      note: '> datos hasta el 2 de octubre',
+    });
+  });
 
   it('puts the cover photo of the biggest event in its image', async () => {
     await get('2026', '2', 'post');

@@ -43,19 +43,21 @@ const Logo = ({ className }: { className: string }) => (
 
 // Extra space under the first piece in mobile, as the first child of the wrapper that dissolves.
 const HEADER_MARGIN: Record<number, string> = {
-  [-1]: '[&>:first-child]:-mb-px lg:[&>:first-child]:mb-0',
+  [-1]: '[&>:first-child]:-mb-px wide:[&>:first-child]:mb-0',
   0: '',
-  8: '[&>:first-child]:mb-2 compact:[&>:first-child]:mb-0 lg:[&>:first-child]:mb-0',
-  12: '[&>:first-child]:mb-3 compact:[&>:first-child]:mb-0 lg:[&>:first-child]:mb-0',
-  14: '[&>:first-child]:mb-3.5 compact:[&>:first-child]:mb-0 lg:[&>:first-child]:mb-0',
-  16: '[&>:first-child]:mb-4 compact:[&>:first-child]:mb-1 lg:[&>:first-child]:mb-0',
+  8: '[&>:first-child]:mb-2 compact:[&>:first-child]:mb-0 wide:[&>:first-child]:mb-0',
+  12: '[&>:first-child]:mb-3 compact:[&>:first-child]:mb-0 wide:[&>:first-child]:mb-0',
+  14: '[&>:first-child]:mb-3.5 compact:[&>:first-child]:mb-0 wide:[&>:first-child]:mb-0',
+  16: '[&>:first-child]:mb-4 compact:[&>:first-child]:mb-1 wide:[&>:first-child]:mb-0',
 };
 
 /**
- * Where the pieces of a screen go. In mobile everything is one column; from `lg` the first
- * group (the headline figures) is a 400px column and the rest fills the other one, both centered
- * vertically. The two wrappers dissolve in mobile (`contents`), so the pieces keep the column's
- * gap and the `order` they ask for.
+ * Where the pieces of a screen go. In mobile everything is one column; in the large design
+ * (`wide:`, see globals.css) the first group (the headline figures) is a column and the rest
+ * fills the other one, both centered vertically. From `full:` that first column is 400px; below it
+ * (`snug:`) it is as wide as its content, between 252 and 400px, and the gap is smaller, so the
+ * other column keeps its room in a window. The two wrappers dissolve in mobile (`contents`), so
+ * the pieces keep the column's gap and the `order` they ask for.
  */
 const Layout = ({
   gap,
@@ -78,14 +80,14 @@ const Layout = ({
 }) => (
   <div
     className={cn(
-      'flex min-h-0 grow flex-col lg:flex-row lg:items-center lg:gap-[72px] lg:pt-0',
+      'flex min-h-0 grow flex-col wide:flex-row wide:items-center wide:pt-0 snug:gap-6 full:gap-[72px]',
       dense ? 'pt-0' : 'pt-2 compact:pt-0',
       gap,
     )}
   >
     <div
       className={cn(
-        'contents lg:flex lg:w-[400px] lg:shrink-0 lg:flex-col',
+        'contents wide:flex wide:shrink-0 wide:flex-col snug:w-fit snug:max-w-[400px] snug:min-w-[252px] full:w-[400px]',
         HEADER_MARGIN[headerGap],
         leftClassName,
       )}
@@ -93,7 +95,9 @@ const Layout = ({
       {left}
     </div>
     {right && (
-      <div className={cn('contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col', rightClassName)}>
+      <div
+        className={cn('contents wide:flex wide:min-w-0 wide:flex-1 wide:flex-col', rightClassName)}
+      >
         {right}
       </div>
     )}
@@ -102,7 +106,7 @@ const Layout = ({
 
 /** The headline group of a screen: its heading and the figures under it. */
 const Header = ({ children, className }: { children: ReactNode; className?: string }) => (
-  <div className={cn('flex flex-col gap-3.5 lg:gap-4 compact:gap-2', className)}>{children}</div>
+  <div className={cn('flex flex-col gap-3.5 wide:gap-4 compact:gap-2', className)}>{children}</div>
 );
 
 const Note = ({ children, className }: { children: ReactNode; className?: string }) => (
@@ -110,14 +114,14 @@ const Note = ({ children, className }: { children: ReactNode; className?: string
 );
 
 export const PortadaBody = ({ screen }: { screen: PortadaScreen }) => (
-  <div className="flex min-h-0 grow flex-col justify-center gap-8 lg:flex-row lg:items-center lg:gap-[88px] compact:gap-4">
-    <div className="flex flex-col gap-4 lg:w-[480px] lg:shrink-0 compact:gap-3">
-      <Logo className="size-24 lg:size-[140px] compact:size-14" />
+  <div className="flex min-h-0 grow flex-col justify-center gap-8 wide:flex-row wide:items-center snug:gap-6 full:gap-[88px] compact:gap-4">
+    <div className="flex flex-col gap-4 wide:shrink-0 snug:w-fit snug:max-w-[480px] full:w-[480px] compact:gap-3">
+      <Logo className="size-24 wide:size-[140px] compact:size-14" />
       <ScreenTitle>{screen.title}</ScreenTitle>
-      <h2 className="text-[36px] leading-[1.1] font-bold lg:text-[60px]">{screen.headline}</h2>
+      <h2 className="text-[36px] leading-[1.1] font-bold wide:text-[60px]">{screen.headline}</h2>
       <p className="text-[15px] leading-normal text-[#b5b5b5]">{screen.tagline}</p>
     </div>
-    <div className="flex flex-col gap-3.5 lg:min-w-0 lg:flex-1">
+    <div className="flex flex-col gap-3.5 wide:min-w-0 wide:flex-1">
       <div className="text-[14px] text-[#8a8a8a]">
         <span className="text-pcnGreen">~/pcn $</span> {screen.treeCommand}
       </div>
@@ -142,7 +146,7 @@ export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
       <Header className="gap-4 compact:gap-2">
         <ScreenTitle>{screen.title}</ScreenTitle>
         {/* Compact: the photos next to the headline figure, not under it. */}
-        <div className="flex flex-col gap-4 lg:flex-col lg:items-stretch compact:flex-row compact:items-end compact:gap-7">
+        <div className="flex flex-col gap-4 wide:flex-col wide:items-stretch compact:flex-row compact:items-end compact:gap-7">
           <BigStat stat={screen.hero} size={64} largeLabel />
           <BigStat stat={screen.photos} size={32} />
         </div>
@@ -154,7 +158,7 @@ export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
           {screen.rows.map(({ title, place, date, photos }) => (
             <div
               key={title}
-              className="flex flex-col gap-0.5 border-b border-[#262626] py-1 lg:gap-[3px] lg:py-[5px] compact:gap-0 compact:py-px"
+              className="flex flex-col gap-0.5 border-b border-[#262626] py-1 wide:gap-[3px] wide:py-[5px] compact:gap-0 compact:py-px"
             >
               <div className="flex justify-between gap-3 text-[13px]">
                 <div className="min-w-0 truncate">{title}</div>
@@ -175,11 +179,11 @@ export const EventosBody = ({ screen }: { screen: EventosScreen }) => (
 
 // The name of the event by steps (see titleSize): each fits its longest word in the column.
 const NAME_SIZES: Record<TitleSize, string> = {
-  xl: 'text-[34px] lg:text-[56px]',
-  lg: 'text-[28px] lg:text-[46px]',
-  md: 'text-[24px] lg:text-[34px]',
+  xl: 'text-[34px] wide:text-[56px]',
+  lg: 'text-[28px] wide:text-[46px]',
+  md: 'text-[24px] wide:text-[34px]',
   // Past this step there is nothing smaller to go to: only here a word may break.
-  sm: 'text-[20px] lg:text-[26px] break-words',
+  sm: 'text-[20px] wide:text-[26px] break-words',
 };
 
 export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
@@ -187,7 +191,9 @@ export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
     gap="gap-[22px] compact:gap-3"
     // Without a photo or a flyer the text is alone: centered, not next to an empty half.
     leftClassName={
-      screen.photoUrl || screen.flyerUrl ? undefined : 'lg:w-full lg:max-w-[640px] lg:mx-auto'
+      screen.photoUrl || screen.flyerUrl
+        ? undefined
+        : 'wide:mx-auto snug:w-full snug:max-w-[640px] snug:min-w-0 full:w-full full:max-w-[640px]'
     }
     left={
       <Header>
@@ -210,7 +216,7 @@ export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
         <img
           src={screen.photoUrl}
           alt=""
-          className="h-[300px] w-full object-cover lg:h-[440px] compact:h-[220px]"
+          className="h-[300px] w-full object-cover wide:h-[440px] compact:h-[220px]"
         />
       ) : (
         screen.flyerUrl && (
@@ -219,7 +225,7 @@ export const ConvocanteBody = ({ screen }: { screen: ConvocanteScreen }) => (
           <img
             src={screen.flyerUrl}
             alt=""
-            className="h-[300px] w-full object-contain lg:h-[440px] compact:h-[220px]"
+            className="h-[300px] w-full object-contain wide:h-[440px] compact:h-[220px]"
           />
         )
       )
@@ -238,14 +244,14 @@ export const CharlasBody = ({ screen }: { screen: CharlasScreen }) => (
     }
     right={
       screen.groups.length > 0 && (
-        <div className="flex flex-col gap-2.5 lg:gap-4">
+        <div className="flex flex-col gap-2.5 wide:gap-4">
           {screen.groups.map(({ title, date, talks }, groupIndex) => (
-            <div key={groupIndex} className="flex flex-col gap-1.5 lg:gap-2">
+            <div key={groupIndex} className="flex flex-col gap-1.5 wide:gap-2">
               <div className="flex justify-between gap-3 text-[12px]">
                 <div className="text-pcnGreen">{title}</div>
                 <div className="whitespace-nowrap text-[#8a8a8a]">{date}</div>
               </div>
-              <div className="flex flex-col gap-1.5 lg:gap-2">
+              <div className="flex flex-col gap-1.5 wide:gap-2">
                 {talks.map((talk, talkIndex) => (
                   <div
                     key={talkIndex}
@@ -276,7 +282,7 @@ export const ConversacionesBody = ({ screen }: { screen: ConversacionesScreen })
         {screen.range && <div className="text-[12px] text-[#8a8a8a]">{screen.range}</div>}
       </Header>
     }
-    rightClassName="lg:gap-5"
+    rightClassName="wide:gap-5"
     right={
       <>
         {screen.chart && (
@@ -298,7 +304,7 @@ export const ConversacionesBody = ({ screen }: { screen: ConversacionesScreen })
             <div className="flex flex-col">
               {screen.busiest.map(({ title, voices }, index) => (
                 <ListRow key={index} trailing={voices} className="py-[7px] compact:py-1">
-                  <div className="line-clamp-2 min-w-0 lg:line-clamp-1">{title}</div>
+                  <div className="line-clamp-2 min-w-0 wide:line-clamp-1">{title}</div>
                 </ListRow>
               ))}
             </div>
@@ -315,8 +321,8 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
     <Layout
       gap="gap-5 compact:gap-2.5"
       headerGap={8}
-      leftClassName="lg:gap-7"
-      rightClassName="lg:gap-7"
+      leftClassName="wide:gap-7"
+      rightClassName="wide:gap-7"
       left={
         <>
           <Header>
@@ -324,7 +330,7 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
             {hero ? (
               <StatGroup hero={hero} heroSize={80} others={stats} />
             ) : (
-              <div className="flex items-end gap-7 lg:gap-8">
+              <div className="flex items-end gap-7 wide:gap-8">
                 {stats.map((stat) => (
                   <BigStat key={stat.label} stat={stat} size={32} />
                 ))}
@@ -332,20 +338,20 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
             )}
           </Header>
           {comparison && (
-            <div className="order-3 flex flex-col gap-2.5 lg:order-none compact:gap-1.5">
+            <div className="order-3 flex flex-col gap-2.5 wide:order-none compact:gap-1.5">
               <div className="text-[13px] text-[#b5b5b5]">{comparison.heading}</div>
               <div className="flex items-end gap-4">
                 <div className="flex flex-col gap-1.5 text-[#8a8a8a] compact:gap-1">
-                  <div className="text-[48px] leading-none font-bold lg:text-[64px] compact:text-[32px]">
+                  <div className="text-[48px] leading-none font-bold wide:text-[64px] compact:text-[32px]">
                     {comparison.from.value}
                   </div>
                   <div className="text-[12px]">{comparison.from.label}</div>
                 </div>
-                <div className="text-[24px] leading-[1.2] text-[#8a8a8a] lg:text-[32px] compact:text-[18px]">
+                <div className="text-[24px] leading-[1.2] text-[#8a8a8a] wide:text-[32px] compact:text-[18px]">
                   &rarr;
                 </div>
                 <div className="flex flex-col gap-1.5 compact:gap-1">
-                  <div className="text-[48px] leading-none font-bold text-pcnGreen lg:text-[64px] compact:text-[32px]">
+                  <div className="text-[48px] leading-none font-bold text-pcnGreen wide:text-[64px] compact:text-[32px]">
                     {comparison.to.value}
                   </div>
                   <div className="text-[12px] text-[#b5b5b5]">{comparison.to.label}</div>
@@ -358,12 +364,12 @@ export const TemasBody = ({ screen }: { screen: TemasScreen }) => {
       right={
         <>
           {chart && (
-            <div className="order-2 lg:order-none">
+            <div className="order-2 wide:order-none">
               <RankBars ariaLabel={chart.ariaLabel} bars={chart.bars} variant="topics" />
             </div>
           )}
           {tops && (
-            <div className="order-4 flex gap-5 lg:order-none lg:gap-10">
+            <div className="order-4 flex gap-5 wide:order-none wide:gap-10">
               {[tops.previous, tops.current].map(
                 (top, column) =>
                   top && (
@@ -410,7 +416,7 @@ export const OpinionesBody = ({ screen }: { screen: OpinionesScreen }) => (
         )}
       </Header>
     }
-    rightClassName="lg:gap-3"
+    rightClassName="wide:gap-3"
     right={
       (screen.cards.length > 0 || screen.newThisYear) && (
         <>
@@ -432,7 +438,7 @@ export const OpinionesBody = ({ screen }: { screen: OpinionesScreen }) => (
 export const LinksBody = ({ screen }: { screen: LinksScreen }) => (
   <Layout
     gap="gap-[34px] compact:gap-3"
-    rightClassName="lg:gap-7"
+    rightClassName="wide:gap-7"
     left={
       <Header>
         <ScreenTitle>{screen.title}</ScreenTitle>
@@ -481,8 +487,8 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
       gap="gap-4 compact:gap-2"
       headerGap={-1}
       dense
-      // Between 1024 and 1200 the column is narrower and the fortunes take more lines: tighter.
-      rightClassName="lg:gap-[18px] lg:max-[1199px]:gap-3"
+      // Below `broad:` the column is narrower and the fortunes take more lines: tighter.
+      rightClassName="wide:gap-3 broad:gap-[18px]"
       left={
         <Header className="compact:gap-1.5">
           <ScreenTitle>{screen.title}</ScreenTitle>
@@ -496,11 +502,11 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
             {ofTen && (
               <>
                 <div className="flex flex-col gap-2 compact:gap-1">
-                  <div className="text-[40px] leading-[1.05] font-bold lg:text-[64px] lg:max-[1199px]:text-[48px] compact:text-[28px]">
+                  <div className="text-[40px] leading-[1.05] font-bold wide:text-[48px] broad:text-[64px] compact:text-[28px]">
                     <span className="text-pcnGreen">{ofTen.value}</span> de cada{' '}
                     <span className="text-pcnGreen">10</span>
                   </div>
-                  <div className="text-[13px] leading-[1.4] text-[#b5b5b5] lg:text-[16px]">
+                  <div className="text-[13px] leading-[1.4] text-[#b5b5b5] wide:text-[16px]">
                     {ofTen.label}
                   </div>
                 </div>
@@ -509,20 +515,18 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                     index < ofTen.value ? GREEN : OFF,
                   )}
                   ariaLabel={`${ofTen.value} de cada 10`}
-                  squareClassName="size-7 compact:size-3.5 lg:size-11 lg:max-[1199px]:size-9"
-                  className="gap-[5px] lg:gap-2"
+                  squareClassName="size-7 compact:size-3.5 wide:size-9 broad:size-11"
+                  className="gap-[5px] wide:gap-2"
                 />
-                <div className="flex items-stretch gap-1.5 min-[1200px]:items-center min-[1200px]:gap-3">
+                <div className="flex items-stretch gap-1.5 broad:items-center broad:gap-3">
                   {ofTen.boxes.map((box, index) => (
                     <div key={box.label} className="contents">
                       {index > 0 && (
-                        <div className="hidden text-[20px] text-[#8a8a8a] min-[1200px]:block">
-                          &rarr;
-                        </div>
+                        <div className="hidden text-[20px] text-[#8a8a8a] broad:block">&rarr;</div>
                       )}
                       <div
                         className={cn(
-                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 lg:p-3.5 lg:max-[1199px]:p-2.5 compact:gap-1 compact:py-1.5',
+                          'flex min-w-0 flex-1 flex-col gap-1.5 border px-2 py-2.5 wide:p-2.5 broad:p-3.5 compact:gap-1 compact:py-1.5',
                           index === ofTen.boxes.length - 1
                             ? 'border-[rgba(4,244,190,0.4)]'
                             : 'border-[#262626]',
@@ -530,13 +534,13 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
                       >
                         <div
                           className={cn(
-                            'text-[26px] leading-none font-bold lg:text-[40px] compact:text-[20px]',
+                            'text-[26px] leading-none font-bold wide:text-[40px] compact:text-[20px]',
                             index === ofTen.boxes.length - 1 ? 'text-pcnGreen' : 'text-[#e5e5e5]',
                           )}
                         >
                           {box.value}
                         </div>
-                        <div className="text-[11px] leading-[1.35] text-[#b5b5b5] lg:text-[13px] lg:max-[1199px]:text-[11px]">
+                        <div className="text-[11px] leading-[1.35] text-[#b5b5b5] broad:text-[13px]">
                           {box.label}
                         </div>
                       </div>
@@ -565,16 +569,16 @@ export const ConsejosBody = ({ screen }: { screen: ConsejosScreen }) => {
 };
 
 const PEOPLE_NUMBER_SIZES = [
-  'text-[96px] lg:text-[128px]',
-  'text-[64px] lg:text-[88px]',
-  'text-[44px] lg:text-[60px]',
+  'text-[96px] wide:text-[128px]',
+  'text-[64px] wide:text-[88px]',
+  'text-[44px] wide:text-[60px]',
 ];
 
 export const ComunidadBody = ({ screen }: { screen: ComunidadScreen }) => (
   <Layout
     gap="gap-3 compact:gap-2"
     headerGap={16}
-    rightClassName="lg:gap-3"
+    rightClassName="wide:gap-3"
     left={
       <Header>
         <ScreenTitle>{screen.title}</ScreenTitle>
@@ -588,9 +592,9 @@ export const ComunidadBody = ({ screen }: { screen: ComunidadScreen }) => (
           {screen.blocks.map(({ value, label, featured }, index) => (
             <div
               key={label}
-              className="flex flex-col gap-2 border-t border-[#262626] py-3 lg:py-4 compact:py-2"
+              className="flex flex-col gap-2 border-t border-[#262626] py-3 wide:py-4 compact:py-2"
             >
-              <div className="flex items-baseline gap-3.5 lg:gap-5">
+              <div className="flex items-baseline gap-3.5 wide:gap-5">
                 <div
                   className={cn(
                     PEOPLE_NUMBER_SIZES[index],
@@ -600,14 +604,14 @@ export const ComunidadBody = ({ screen }: { screen: ComunidadScreen }) => (
                 >
                   {value}
                 </div>
-                <div className="text-[13px] leading-[1.3] text-[#b5b5b5] lg:text-[16px]">
+                <div className="text-[13px] leading-[1.3] text-[#b5b5b5] wide:text-[16px]">
                   {label}
                 </div>
               </div>
               <Squares
                 colors={Array.from({ length: value }, () => 'rgba(4, 244, 190, 0.55)')}
                 ariaLabel={String(value)}
-                squareClassName="size-1.5 lg:size-2"
+                squareClassName="size-1.5 wide:size-2"
                 className="flex-wrap gap-0.5"
               />
             </div>
@@ -622,7 +626,7 @@ export const RepoBody = ({ screen }: { screen: RepoScreen }) => (
   <Layout
     gap="gap-3.5"
     headerGap={14}
-    rightClassName="lg:gap-3.5"
+    rightClassName="wide:gap-3.5"
     left={
       <Header>
         <ScreenTitle>{screen.title}</ScreenTitle>
@@ -637,7 +641,7 @@ export const RepoBody = ({ screen }: { screen: RepoScreen }) => (
             <WeekBars ariaLabel={screen.weekly.ariaLabel} values={screen.weekly.values} />
           </>
         )}
-        <div className="flex flex-col gap-3.5 lg:gap-[18px]">
+        <div className="flex flex-col gap-3.5 wide:gap-[18px]">
           {screen.rows.map((row) => (
             <RepoRow key={row.label} stat={row} />
           ))}
@@ -658,14 +662,14 @@ export const CierreBody = ({
   <Layout
     gap="gap-[22px] compact:gap-3"
     left={
-      <div className="flex flex-col gap-3 lg:gap-4 compact:gap-2">
-        <Logo className="size-14 lg:size-24 compact:size-10" />
-        <div className="text-[96px] leading-[0.9] font-bold text-pcnGreen lg:text-[168px] compact:text-[64px]">
+      <div className="flex flex-col gap-3 wide:gap-4 compact:gap-2">
+        <Logo className="size-14 wide:size-24 compact:size-10" />
+        <div className="text-[96px] leading-[0.9] font-bold text-pcnGreen wide:text-[168px] compact:text-[64px]">
           {screen.year}
         </div>
-        <div className="text-[16px] font-bold lg:text-[22px]">{screen.name}</div>
+        <div className="text-[16px] font-bold wide:text-[22px]">{screen.name}</div>
         {screen.theme && (
-          <div className="text-[13px] text-[#b5b5b5] lg:text-[15px]">
+          <div className="text-[13px] text-[#b5b5b5] wide:text-[15px]">
             tema del año: <span className="font-bold text-pcnGreen">{screen.theme}</span>
           </div>
         )}
@@ -673,13 +677,13 @@ export const CierreBody = ({
     }
     right={
       <>
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:gap-[22px] compact:gap-1.5">
+        <div className="grid grid-cols-1 gap-3 wide:grid-cols-2 wide:gap-[22px] compact:gap-1.5">
           {screen.grid.map(({ value, label }) => (
             <div key={label} className="flex items-baseline gap-2.5">
-              <div className="min-w-14 text-[26px] leading-none font-bold lg:min-w-[84px] lg:text-[36px] compact:text-[20px]">
+              <div className="min-w-14 text-[26px] leading-none font-bold wide:text-[36px] snug:min-w-16 full:min-w-[84px] compact:text-[20px]">
                 {value}
               </div>
-              <div className="text-[12px] text-[#b5b5b5] lg:text-[14px]">{label}</div>
+              <div className="text-[12px] text-[#b5b5b5] wide:text-[14px]">{label}</div>
             </div>
           ))}
         </div>
@@ -695,9 +699,12 @@ export const CierreBody = ({
         </div>
       </>
     }
-    rightClassName="lg:gap-[22px]"
+    rightClassName="wide:gap-[22px]"
   />
 );
+
+/** The squares that fit a line of an opinion card in the narrowest design of a phone (384px). */
+const OPINION_SQUARES_PER_LINE = 20;
 
 const COMPACT_BELOW: Partial<Record<WrappedScreen['kind'], number>> = {
   portada: 690,
@@ -712,13 +719,24 @@ const COMPACT_BELOW: Partial<Record<WrappedScreen['kind'], number>> = {
 };
 
 /**
- * The height, below `lg`, under which a screen no longer fits as it is and tightens up: less
- * air and smaller figures, same content (the `compact:` variant of globals.css, which lists
- * these heights). Measured with the data of 2026 between 360 and 430 px wide, and rounded up.
+ * The height, in the design of a phone, under which a screen no longer fits as it is and
+ * tightens up: less air and smaller figures, same content (the `compact:` variant of
+ * globals.css, which lists these heights). Measured with the data of 2026 between 360 and
+ * 430 px wide, and rounded up.
  * Eventos depends on how long its list is (36 px a row, up to twelve and the line of the rest).
+ * Opiniones depends on its strips of squares: 820 is for one technology a card with squares
+ * that fit a line, each strip under its name at most. With a tie (a card with two strips) or a
+ * strip longer than a line it is taller: 940 is for two tied technologies of 24 moments.
  * Charlas and Repo fit down to 620 px as they are: undefined.
  */
 export const compactBelow = (screen: WrappedScreen): number | undefined => {
+  if (screen.kind === 'opiniones') {
+    const rows = screen.cards.flatMap((card) => card.rows);
+    const plain =
+      rows.length <= screen.cards.length &&
+      rows.every(({ colors }) => colors.length <= OPINION_SQUARES_PER_LINE);
+    return plain ? COMPACT_BELOW.opiniones : 940;
+  }
   if (screen.kind !== 'eventos') return COMPACT_BELOW[screen.kind];
   const lines = screen.rows.length + (screen.more ? 1 : 0);
   return lines <= 9 ? 690 : lines <= 11 ? 780 : 840;

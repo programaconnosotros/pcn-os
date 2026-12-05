@@ -21,9 +21,9 @@ export const ScreenTitle = ({ children }: { children: ReactNode }) => (
 );
 
 const HERO_SIZES = {
-  64: 'text-[64px] compact:text-[44px] lg:text-[168px]',
-  72: 'text-[72px] compact:text-[44px] lg:text-[168px]',
-  80: 'text-[80px] compact:text-[44px] lg:text-[168px]',
+  64: 'text-[64px] compact:text-[44px] wide:text-[168px]',
+  72: 'text-[72px] compact:text-[44px] wide:text-[168px]',
+  80: 'text-[80px] compact:text-[44px] wide:text-[168px]',
 } as const;
 
 const SIZES = {
@@ -56,7 +56,7 @@ export const BigStat = ({
         largeLabel
           ? 'gap-2 compact:gap-1'
           : isHero
-            ? 'gap-1.5 lg:gap-2 compact:gap-1'
+            ? 'gap-1.5 wide:gap-2 compact:gap-1'
             : 'gap-1.5 compact:gap-1',
       )}
     >
@@ -64,7 +64,7 @@ export const BigStat = ({
       <div
         className={cn(
           'text-[#b5b5b5]',
-          largeLabel ? 'text-[16px]' : isHero ? 'text-[12px] lg:text-[16px]' : 'text-[12px]',
+          largeLabel ? 'text-[16px]' : isHero ? 'text-[12px] wide:text-[16px]' : 'text-[12px]',
         )}
       >
         {stat.label}
@@ -75,7 +75,7 @@ export const BigStat = ({
 
 /**
  * The headline figure and the smaller ones next to it. In mobile they share a row, bottoms
- * aligned; from `lg` the headline is on top and the rest below it.
+ * aligned; in the large design the headline is on top and the rest below it.
  */
 export const StatGroup = ({
   hero,
@@ -86,10 +86,10 @@ export const StatGroup = ({
   heroSize: 64 | 72 | 80;
   others: Stat[];
 }) => (
-  <div className="flex items-end gap-7 lg:flex-col lg:items-start lg:gap-4 compact:gap-5">
+  <div className="flex items-end gap-7 wide:flex-col wide:items-start wide:gap-4 compact:gap-5">
     <BigStat stat={hero} size={heroSize} />
     {others.length > 0 && (
-      <div className="contents lg:flex lg:items-end lg:gap-8">
+      <div className="contents wide:flex wide:items-end wide:gap-8">
         {others.map((stat) => (
           <BigStat key={stat.label} stat={stat} size={32} />
         ))}
@@ -142,7 +142,7 @@ export const RankBars = ({
       aria-label={ariaLabel}
       className={cn(
         'flex flex-col',
-        topics ? 'gap-[9px] lg:gap-4 compact:gap-1.5' : 'gap-[18px] lg:gap-4 compact:gap-2',
+        topics ? 'gap-[9px] wide:gap-4 compact:gap-1.5' : 'gap-[18px] wide:gap-4 compact:gap-2',
       )}
     >
       {bars.map(({ label, value }, index) => (
@@ -150,13 +150,13 @@ export const RankBars = ({
           key={label}
           className={cn(
             'flex items-center gap-3',
-            topics ? 'text-[13px]' : 'text-[12px] lg:text-[13px]',
+            topics ? 'text-[13px]' : 'text-[12px] wide:text-[13px]',
           )}
         >
           <div
             className={cn(
               'shrink-0 overflow-hidden text-ellipsis whitespace-nowrap',
-              topics ? 'w-[104px] lg:w-[130px]' : 'w-[172px] lg:w-[200px]',
+              topics ? 'w-[104px] wide:w-[130px]' : 'w-[172px] wide:w-[200px]',
               index === 0 ? 'text-[#e5e5e5]' : 'text-[#b5b5b5]',
             )}
           >
@@ -196,7 +196,7 @@ export const MonthBars = ({ ariaLabel, bars }: { ariaLabel: string; bars: MonthB
     <div
       role="img"
       aria-label={ariaLabel}
-      className="flex min-h-[160px] items-end gap-1.5 text-[11px] lg:min-h-[230px] compact:min-h-[112px]"
+      className="flex min-h-[160px] items-end gap-1.5 text-[11px] wide:min-h-[230px] compact:min-h-[112px]"
     >
       {bars.map(({ label, value, peak }) => (
         <div key={label} className="flex min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
@@ -204,7 +204,7 @@ export const MonthBars = ({ ariaLabel, bars }: { ariaLabel: string; bars: MonthB
             <>
               <div className={peak ? 'font-bold text-[#e5e5e5]' : 'text-[#8a8a8a]'}>{value}</div>
               <div
-                className="h-[calc(var(--ratio)*110px)] w-full lg:h-[calc(var(--ratio)*180px)] compact:h-[calc(var(--ratio)*64px)]"
+                className="h-[calc(var(--ratio)*110px)] w-full wide:h-[calc(var(--ratio)*180px)] compact:h-[calc(var(--ratio)*64px)]"
                 style={
                   {
                     '--ratio': value / max,
@@ -228,7 +228,7 @@ export const WeekBars = ({ ariaLabel, values }: { ariaLabel: string; values: num
     <div
       role="img"
       aria-label={ariaLabel}
-      className="flex h-[110px] items-end gap-0.5 lg:h-40 lg:gap-[3px]"
+      className="flex h-[110px] items-end gap-0.5 wide:h-40 wide:gap-[3px]"
     >
       {values.map((value, week) => (
         <div
@@ -242,8 +242,8 @@ export const WeekBars = ({ ariaLabel, values }: { ariaLabel: string; values: num
 };
 
 const LINE_SIZES = [
-  { width: 330, height: 140, className: 'lg:hidden' },
-  { width: 540, height: 120, className: 'hidden lg:block' },
+  { width: 330, height: 140, className: 'wide:hidden' },
+  { width: 540, height: 120, className: 'hidden wide:block' },
 ] as const;
 
 /** The line of figures by month (one point each), the peak marked with its figure. */
@@ -366,11 +366,16 @@ export const StanceBar = ({
   </div>
 );
 
-/** A technology (or two) with what the group thought, as a strip of squares per technology. */
+/**
+ * A technology (or two) with what the group thought, as a strip of squares per technology. The
+ * name and its squares share a line while both fit; when they don't, the name stays whole on its
+ * line and the squares go under it, against the right edge. Squares that don't fit the card by
+ * themselves take another line instead of leaving it.
+ */
 export const OpinionCard = ({ card }: { card: OpinionCardData }) => (
-  <div className="flex flex-col gap-2 border border-[#262626] p-3.5 lg:p-[18px] compact:gap-1 compact:p-1.5">
+  <div className="flex flex-col gap-2 border border-[#262626] p-3.5 wide:p-[18px] compact:gap-1 compact:p-1.5">
     <div className="text-[12px] text-pcnGreen">{card.heading}</div>
-    <div className="text-[22px] leading-[1.1] font-bold lg:text-[26px] compact:text-[18px]">
+    <div className="text-[22px] leading-[1.1] font-bold wide:text-[26px] compact:text-[18px]">
       {card.name}
     </div>
     <div className="text-[12px] text-[#8a8a8a]">{card.detail}</div>
@@ -378,14 +383,15 @@ export const OpinionCard = ({ card }: { card: OpinionCardData }) => (
       {card.rows.map(({ name, ariaLabel, colors }) => (
         <div
           key={name}
-          className="flex items-center justify-between gap-3 text-[12px] text-[#b5b5b5]"
+          data-wrapped-opinion-row
+          className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12px] text-[#b5b5b5]"
         >
-          <div>{name}</div>
+          <div className="whitespace-nowrap">{name}</div>
           <Squares
             colors={colors}
             ariaLabel={ariaLabel}
             squareClassName="size-3"
-            className="gap-[3px]"
+            className="ml-auto min-w-0 flex-wrap justify-end gap-[3px]"
           />
         </div>
       ))}
@@ -400,7 +406,7 @@ export const FortuneCard = ({ fortune }: { fortune: Fortune }) => (
       <span className="text-[#0a8f73]">$ fortune --consejos</span>
       <span className="text-[rgba(4,244,190,0.7)]">#{fortune.hash}</span>
     </div>
-    <div className="line-clamp-5 text-[12px] leading-[1.4] text-[#e5e5e5] lg:line-clamp-4 lg:text-[13px] lg:max-[1199px]:line-clamp-5">
+    <div className="line-clamp-5 text-[12px] leading-[1.4] text-[#e5e5e5] wide:text-[13px] broad:line-clamp-4">
       &ldquo;{fortune.content}&rdquo;
     </div>
     <div className="text-[11px] text-[#8a8a8a]">
@@ -412,10 +418,10 @@ export const FortuneCard = ({ fortune }: { fortune: Fortune }) => (
 
 /** A figure with a green bar on its left and a green label: `1094  // commits`. */
 export const RepoRow = ({ stat }: { stat: Stat }) => (
-  <div className="flex items-baseline gap-3.5 border-l-2 border-pcnGreen py-1 pl-3.5 lg:gap-4 lg:pl-4">
-    <div className="min-w-[86px] text-[30px] leading-none font-bold lg:min-w-[110px] lg:text-[36px]">
+  <div className="flex items-baseline gap-3.5 border-l-2 border-pcnGreen py-1 pl-3.5 wide:gap-4 wide:pl-4">
+    <div className="min-w-[86px] text-[30px] leading-none font-bold wide:min-w-[110px] wide:text-[36px]">
       {stat.value}
     </div>
-    <div className="text-[13px] text-pcnGreen lg:text-[14px]">{stat.label}</div>
+    <div className="text-[13px] text-pcnGreen wide:text-[14px]">{stat.label}</div>
   </div>
 );

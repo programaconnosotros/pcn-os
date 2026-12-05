@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { getAdminUser } from '@/lib/admin';
-import { EXPORT_FORMAT_NAMES, exportFileName } from '@/lib/wrapped/export';
+import { EXPORT_FORMAT_NAMES, EXPORT_FORMATS, exportFileName } from '@/lib/wrapped/export';
 import { renderWrappedExport } from '@/lib/wrapped/export-image';
 import { loadExportPicture } from '@/lib/wrapped/export-picture';
 import { loadWrappedScreens } from '@/lib/wrapped/load-screens';
@@ -37,11 +37,11 @@ export async function GET(_request: Request, { params }: Context) {
   const screen = screens[parsed.data.screen - 1];
   if (!screen) return notFound();
 
-  // The photo of the biggest event, else its flyer, else none: a picture that can't be had never
-  // stops the download.
+  // The logo, only for a format whose image has a header to show it in. The photo of the biggest
+  // event, else its flyer, else none: a picture that can't be had never stops the download.
   const convocante = screen.kind === 'convocante' ? screen : null;
   const [logo, photo] = await Promise.all([
-    loadExportPicture(LOGO, 'png'),
+    EXPORT_FORMATS[format].header ? loadExportPicture(LOGO, 'png') : null,
     loadExportPicture(convocante?.photoUrl, 'jpeg'),
   ]);
   const flyer = photo ? null : await loadExportPicture(convocante?.flyerUrl, 'jpeg');

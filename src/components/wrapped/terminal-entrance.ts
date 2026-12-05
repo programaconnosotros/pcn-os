@@ -291,13 +291,15 @@ export const prepareEntrance = (
           element!.textContent = raw;
           element!.style.minWidth = minWidth;
         });
-        // Keeps the room of the final number, so its neighbors don't move while it grows.
-        const width = element!.getBoundingClientRect().width;
+        // Keeps the room of the final number, so its neighbors don't move while it grows. In
+        // characters of its own font (monospace), not pixels: if the window changes design in
+        // the meantime the number changes size, and the room with it.
+        const width = raw.length;
         let started = false;
         return (progress: number) => {
           if (!started) {
             started = true;
-            if (width > 0) element!.style.minWidth = `${width}px`;
+            if (width > 0) element!.style.minWidth = `${width}ch`;
             reveal(step.piece!);
           }
           if (progress >= 1) {

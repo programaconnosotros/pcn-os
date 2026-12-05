@@ -45,12 +45,12 @@ const active = () => screen.getByRole('progressbar').querySelectorAll('[data-act
 
 /** Click at `fraction` of the width (the frame measures itself with getBoundingClientRect). */
 const clickAt = (fraction: number) => {
-  const frame = screen.getByRole('progressbar').parentElement!.parentElement!;
+  const frame = screen.getByRole('progressbar').parentElement!.parentElement!.parentElement!;
   frame.getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
   fireEvent.click(frame, { clientX: 1000 * fraction });
 };
 
-const frameOf = () => screen.getByRole('progressbar').parentElement!.parentElement!;
+const frameOf = () => screen.getByRole('progressbar').parentElement!.parentElement!.parentElement!;
 
 /** How full each segment is, from 0 to 1. */
 const fills = () =>
@@ -111,6 +111,25 @@ describe('WrappedStory', () => {
     expect(frame()).not.toHaveAttribute('data-compact');
     clickAt(0.9);
     expect(frame()).toHaveAttribute('data-compact', '780');
+  });
+
+  it('gives the large design smaller margins below the full one, and less air in a low window', () => {
+    render(<WrappedStory screens={screens} />);
+    const frame = screen.getByRole('progressbar').parentElement!;
+    expect(frame).toHaveClass('px-6', 'snug:px-10', 'full:px-[88px]');
+    expect(frame).toHaveClass('wide:pt-9', 'wide:pb-12', 'short:pt-4', 'short:pb-5');
+    // The margins of the large design are said once per range, never with `wide:` too.
+    expect(frame.className).not.toMatch(/wide:px-/);
+  });
+
+  it('draws the frame on the canvas and the lines of the entrance out of it', () => {
+    const { container } = render(<WrappedStory screens={screens} />);
+    const canvas = container.querySelector('.wrapped-canvas')!;
+    expect(canvas).toContainElement(screen.getByRole('progressbar'));
+    expect(canvas.parentElement).toBe(container.firstElementChild);
+    const overlay = container.firstElementChild!.lastElementChild!;
+    expect(overlay).toHaveAttribute('aria-hidden');
+    expect(canvas).not.toContainElement(overlay as HTMLElement);
   });
 
   it('goes forward on the right 70% and back on the left 30%', () => {
@@ -481,6 +500,25 @@ describe('WrappedStory', () => {
       wait(SCREEN_MS * 2);
       expect(active()).toBe(1);
 
+      fireEvent.keyDown(window, { key: ' ' });
+      wait(SCREEN_MS);
+      expect(active()).toBe(2);
+    });
+
+    it('ignores the repeats of a space bar held down, and still keeps the page from scrolling', () => {
+      render(<WrappedStory screens={screens} />);
+      wait(ENTRANCE_MS + SCREEN_MS / 4);
+      fireEvent.keyDown(window, { key: ' ' });
+      // An odd number of repeats would resume it if each one toggled the pause.
+      for (let count = 0; count < 3; count++) {
+        const repeat = new KeyboardEvent('keydown', { key: ' ', repeat: true, cancelable: true });
+        act(() => void window.dispatchEvent(repeat));
+        expect(repeat.defaultPrevented).toBe(true);
+      }
+      wait(SCREEN_MS * 2);
+      expect(active()).toBe(1);
+
+      // The next press of its own resumes it.
       fireEvent.keyDown(window, { key: ' ' });
       wait(SCREEN_MS);
       expect(active()).toBe(2);

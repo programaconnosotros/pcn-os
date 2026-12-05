@@ -23,10 +23,15 @@ import type {
 } from './screens';
 
 // A screen of the wrapped as an image for social networks (a post or a story). Each one is the
-// mobile screen, enlarged, between a header with the logo and a footer with the address. The
+// mobile screen, enlarged, over a footer with the address. A story has a header too, with the
+// logo, the name of the community and which wrapped it is; a post has none, so the screen starts
+// at the top margin, and says which wrapped it is in the footer, on the right of the address. The
 // screen is drawn as big as it fits, between twice and 1.75 times its size; when it doesn't fit
 // even at the smallest, it loses lines from the end (rows of a list, a card) until it does. Its
-// height is measured by drawing it, with the same engine that draws the image.
+// height is measured by drawing it, with the same engine that draws the image: a story is
+// measured once, unzoomed, and its height at each zoom worked out from that; a post is drawn at
+// every zoom it tries, so what it says about fitting is what the image shows. The screen starts
+// at the top of its room; only the closing of a post is centered in it, by what is drawn.
 //
 // Satori (behind next/og) lays out with flexbox only: every box here is a flex container, and a
 // sentence in two colors is made of separate pieces.
@@ -54,7 +59,7 @@ export const ZOOMS = [2, 1.9, 1.85, 1.8, 1.75];
 const MEASURE_HEIGHT = 1400;
 
 export type ExportPictures = {
-  /** The logo, as a data URL. */
+  /** The logo, as a data URL: only the header of a story shows it. */
   logo: string | null;
   /** The cover photo of the biggest event, or its flyer, as a data URL. */
   picture: { src: string; kind: 'photo' | 'flyer' } | null;
@@ -226,7 +231,13 @@ const makeKit = (zoom: number) => {
 type Kit = ReturnType<typeof makeKit>;
 
 /** What a screen is drawn with: the boxes, the width it has (unzoomed) and how much it lost. */
-type Draw = { kit: Kit; width: number; level: number; pictures: ExportPictures };
+type Draw = {
+  kit: Kit;
+  format: ExportFormat;
+  width: number;
+  level: number;
+  pictures: ExportPictures;
+};
 
 // --- The twelve screens ------------------------------------------------------------------------
 
@@ -835,7 +846,7 @@ const repo = (screen: RepoScreen, { kit: { col, box, text, title, statGroup } }:
   );
 };
 
-const cierre = (screen: CierreScreen, { kit: { col, box, text, words } }: Draw) =>
+const cierre = (screen: CierreScreen, { kit: { col, box, text, words }, format }: Draw) =>
   col(
     { gap: 22, paddingTop: 8 },
     col(
@@ -861,11 +872,13 @@ const cierre = (screen: CierreScreen, { kit: { col, box, text, words } }: Draw) 
           ),
         ),
       ),
-      box({ bt: LINE, height: 1 }),
+      // The line that closes the list. A post has the one of its footer right under it, and
+      // two lines there are one too many.
+      format !== 'post' && box({ bt: LINE, height: 1 }),
     ),
   );
 
-const drawScreen = (screen: WrappedScreen, draw: Draw): ReactElement => {
+export const drawScreen = (screen: WrappedScreen, draw: Draw): ReactElement => {
   switch (screen.kind) {
     case 'portada':
       return portada(screen, draw);
@@ -941,9 +954,9 @@ export const footerNote = (note: string | null) => (note ? `* ${note.replace(/^>
 
 type Frame = {
   format: ExportFormat;
-  /** `programaConNosotros`, next to the logo. */
+  /** `programaConNosotros`, next to the logo, in the header of a story. */
   name: string;
-  /** `// wrapped 2026`, on the right of the header. */
+  /** `// wrapped 2026`, on the right of the header of a story or of the footer of a post. */
   brand: string;
   /** `programaconnosotros.com/wrapped/2026`. */
   address: string;
@@ -952,12 +965,19 @@ type Frame = {
 
 const contentWidth = EXPORT_FORMATS.post.width - PADDING_X * 2;
 
-/** The least space between the address and the note of the footer. */
+/** The least space between the address and what the footer has on its right. */
 const FOOTER_GAP = 12;
 
-const noteLines = ({ address, note }: Frame) => {
+/**
+ * The lines of the note of the footer. In a story it is on the right of the address, in the
+ * width the address leaves; in a post it is under the address, with the whole width for itself.
+ */
+export const noteLines = ({ format, address, note }: Frame) => {
   const text = footerNote(note);
   if (!text) return [];
+  if (!EXPORT_FORMATS[format].header) {
+    return wrapText(text, Math.floor(contentWidth / (FOOTER_FONT * CHAR)));
+  }
   const room = contentWidth - address.length * FOOTER_FONT * CHAR - FOOTER_GAP;
   const chars = Math.max(12, Math.floor(room / (FOOTER_FONT * CHAR)));
   if (text.length <= chars) return [text];
@@ -974,16 +994,33 @@ const noteLines = ({ address, note }: Frame) => {
   return lines.length === 2 && even.length === 2 ? even : lines;
 };
 
-/** The height the screen has for itself, between the header and the footer. */
+/**
+ * The height the screen has for itself: between the header and the footer in a story, between
+ * the top margin and the footer in a post.
+ */
 export const roomFor = (frame: Frame) => {
-  const footer = FOOTER_TOP + Math.max(1, noteLines(frame).length) * FOOTER_FONT * FOOTER_LINE;
-  const { height } = EXPORT_FORMATS[frame.format];
-  return height - PADDING_Y[frame.format] * 2 - LOGO_SIZE - FRAME_GAP * 2 - footer;
+  const { height, header } = EXPORT_FORMATS[frame.format];
+  const notes = noteLines(frame).length;
+  // The note of a story shares its lines with the address; the one of a post goes under it.
+  const lines = header ? Math.max(1, notes) : 1 + notes;
+  const footer = FOOTER_TOP + lines * FOOTER_FONT * FOOTER_LINE;
+  const top = header ? LOGO_SIZE + FRAME_GAP : 0;
+  return height - PADDING_Y[frame.format] * 2 - top - FRAME_GAP - footer;
 };
 
-const drawFrame = (frame: Frame, logo: string | null, body: ReactElement) => {
+/** The image: the screen in its frame, `top` pixels down from the start of its room. */
+export const drawFrame = (frame: Frame, logo: string | null, body: ReactElement, top = 0) => {
   const { box, col, text } = makeKit(1);
-  const { width, height } = EXPORT_FORMATS[frame.format];
+  const { width, height, header } = EXPORT_FORMATS[frame.format];
+  const footer: Style = {
+    flexShrink: 0,
+    borderTop: `2px solid ${LINE}`,
+    paddingTop: FOOTER_TOP - 2,
+    fontSize: FOOTER_FONT,
+    lineHeight: FOOTER_LINE,
+    color: DIM,
+  };
+  const notes = noteLines(frame).map((line) => text({ whiteSpace: 'nowrap' }, line));
   return col(
     {
       width,
@@ -997,34 +1034,32 @@ const drawFrame = (frame: Frame, logo: string | null, body: ReactElement) => {
       color: TEXT,
       fontFamily: 'Geist Mono',
     },
-    box(
-      { alignItems: 'center', justifyContent: 'space-between', height: LOGO_SIZE, flexShrink: 0 },
+    header &&
       box(
-        { alignItems: 'center', gap: 22 },
-        logo && createElement('img', { src: logo, width: LOGO_SIZE, height: LOGO_SIZE }),
-        text({ fontSize: 30, bold: true }, frame.name),
+        { alignItems: 'center', justifyContent: 'space-between', height: LOGO_SIZE, flexShrink: 0 },
+        box(
+          { alignItems: 'center', gap: 22 },
+          logo && createElement('img', { src: logo, width: LOGO_SIZE, height: LOGO_SIZE }),
+          text({ fontSize: 30, bold: true }, frame.name),
+        ),
+        text({ fontSize: 28, color: GREEN }, frame.brand),
       ),
-      text({ fontSize: 28, color: GREEN }, frame.brand),
-    ),
-    col({ flex: 1, overflow: 'hidden' }, body),
-    box(
-      {
-        flexShrink: 0,
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: FOOTER_GAP,
-        borderTop: `2px solid ${LINE}`,
-        paddingTop: FOOTER_TOP - 2,
-        fontSize: FOOTER_FONT,
-        lineHeight: FOOTER_LINE,
-        color: DIM,
-      },
-      text({ flexShrink: 0 }, frame.address),
-      col(
-        { alignItems: 'flex-end', flexShrink: 0 },
-        ...noteLines(frame).map((line) => text({ whiteSpace: 'nowrap' }, line)),
-      ),
-    ),
+    col({ flex: 1, overflow: 'hidden', ...(top > 0 && { paddingTop: top }) }, body),
+    header
+      ? box(
+          { ...footer, justifyContent: 'space-between', alignItems: 'center', gap: FOOTER_GAP },
+          text({ flexShrink: 0 }, frame.address),
+          col({ alignItems: 'flex-end', flexShrink: 0 }, ...notes),
+        )
+      : col(
+          footer,
+          box(
+            { justifyContent: 'space-between', gap: FOOTER_GAP },
+            text({ flexShrink: 0 }, frame.address),
+            text({ flexShrink: 0, color: GREEN }, frame.brand),
+          ),
+          ...notes,
+        ),
   );
 };
 
@@ -1043,33 +1078,96 @@ const toPng = async (element: ReactElement, width: number, height: number) =>
     await new ImageResponse(element, { width, height, fonts: await fonts() }).arrayBuffer(),
   );
 
+/** A screen drawn by itself, to look at where it starts and ends. */
+type Alone = Omit<Draw, 'kit'> & { zoom: number; rows: number };
+
 /**
- * How tall the screen is, unzoomed, when it is `width` wide: it is drawn over a white line, and
- * the line is looked for in the picture.
+ * The pixels of a screen drawn alone over black at `zoom`, `width` wide, in a picture of `rows`
+ * rows, with `after` under it.
  */
-const measure = async (
+const drawAlone = async (
   screen: WrappedScreen,
-  width: number,
-  level: number,
-  pictures: ExportPictures,
+  { zoom, width, rows, ...draw }: Alone,
+  after?: ReactElement,
 ) => {
-  const kit = makeKit(1);
-  const columns = Math.ceil(width);
   const png = await toPng(
-    kit.col(
+    makeKit(1).col(
       { width, backgroundColor: '#000000', color: TEXT, fontFamily: 'Geist Mono' },
-      drawScreen(screen, { kit, width, level, pictures }),
-      kit.box({ width: 4, height: 2, flexShrink: 0, backgroundColor: '#ff00ff' }),
+      drawScreen(screen, { ...draw, kit: makeKit(zoom), width: width / zoom }),
+      after,
     ),
-    columns,
-    MEASURE_HEIGHT,
+    Math.ceil(width),
+    rows,
   );
-  const { data, info } = await sharp(png).raw().toBuffer({ resolveWithObject: true });
+  return sharp(png).raw().toBuffer({ resolveWithObject: true });
+};
+
+/**
+ * The row where a screen ends: it is drawn over a line of another color, and the line is looked
+ * for in the picture. Null when the screen is taller than the picture.
+ */
+const endRow = async (screen: WrappedScreen, alone: Alone) => {
+  const { data, info } = await drawAlone(
+    screen,
+    alone,
+    makeKit(1).box({ width: 4, height: 2, flexShrink: 0, backgroundColor: '#ff00ff' }),
+  );
   for (let row = 0; row < info.height; row++) {
     const at = row * info.width * info.channels;
     if (data[at] > 200 && data[at + 1] < 60 && data[at + 2] > 200) return row;
   }
-  return MEASURE_HEIGHT;
+  return null;
+};
+
+/** The first and the last row with something drawn of a screen; null when it draws nothing. */
+const drawnRows = async (screen: WrappedScreen, alone: Alone) => {
+  const { data, info } = await drawAlone(screen, alone);
+  const drawn = (row: number) => {
+    const from = row * info.width * info.channels;
+    for (let at = from; at < from + info.width * info.channels; at += info.channels) {
+      if (data[at] + data[at + 1] + data[at + 2] > 60) return true;
+    }
+    return false;
+  };
+  let first = 0;
+  while (first < info.height && !drawn(first)) first++;
+  if (first === info.height) return null;
+  let last = info.height - 1;
+  while (!drawn(last)) last--;
+  return { first, last };
+};
+
+/** How tall the screen is, unzoomed, when it is `width` wide. */
+const measure = async (screen: WrappedScreen, draw: Omit<Draw, 'kit'>) =>
+  (await endRow(screen, { ...draw, zoom: 1, rows: MEASURE_HEIGHT })) ?? MEASURE_HEIGHT;
+
+/**
+ * Whether the screen fits in `room` drawn at `zoom`, as it will be in the image: the picture it
+ * is drawn in is as tall as the room, so the screen fits when its end is in the picture.
+ */
+const fitsDrawn = async (
+  screen: WrappedScreen,
+  room: number,
+  draw: Omit<Draw, 'kit' | 'width'> & { zoom: number },
+) => (await endRow(screen, { ...draw, width: contentWidth, rows: Math.floor(room) + 1 })) !== null;
+
+/**
+ * How far down a screen starts to be centered in `room`: what is centered is what is drawn, so
+ * the space over the first thing drawn and under the last is the same, whatever margins and line
+ * heights the screen has at its ends.
+ */
+const centeredTop = async (
+  screen: WrappedScreen,
+  room: number,
+  draw: Omit<Draw, 'kit' | 'width'> & { zoom: number },
+) => {
+  const rows = await drawnRows(screen, {
+    ...draw,
+    width: contentWidth,
+    rows: Math.floor(room) + 1,
+  });
+  if (!rows) return 0;
+  return Math.max(0, (room - (rows.last - rows.first + 1)) / 2 - rows.first);
 };
 
 export type ExportFit = {
@@ -1110,6 +1208,24 @@ export const chooseFit = async (
   return { zoom: smallest, level: levels, fits: false };
 };
 
+/**
+ * The biggest zoom a screen fits at, and what it has to lose for that, asking `fitsAt` about
+ * every zoom: nothing is worked out from another zoom, because a screen is not always at its
+ * tallest when it is at its narrowest (a chart that grows with the width makes it taller when
+ * it is wider). Like `chooseFit`, it makes the screen smaller before taking anything from it.
+ */
+export const chooseDrawnFit = async (
+  levels: number,
+  fitsAt: (_zoom: number, _level: number) => Promise<boolean>,
+): Promise<ExportFit> => {
+  for (let level = 0; level <= levels; level++) {
+    for (const zoom of ZOOMS) {
+      if (await fitsAt(zoom, level)) return { zoom, level, fits: true };
+    }
+  }
+  return { zoom: ZOOMS[ZOOMS.length - 1], level: levels, fits: false };
+};
+
 /** The image of `screen` in `format`, as a PNG, and how the screen was fitted into it. */
 export async function renderWrappedExport({
   screen,
@@ -1119,16 +1235,28 @@ export async function renderWrappedExport({
   png: Buffer;
   fit: ExportFit;
 }> {
-  const fit = await chooseFit(roomFor(frame), dropLevels(screen), (zoom, level) =>
-    measure(screen, contentWidth / zoom, level, pictures),
-  );
-  const kit = makeKit(fit.zoom);
+  const { format } = frame;
+  const room = roomFor(frame);
+  const { width, height, header } = EXPORT_FORMATS[format];
+  // A story keeps the fit worked out from its unzoomed height; a post is drawn at each zoom.
+  const fit = header
+    ? await chooseFit(room, dropLevels(screen), (zoom, level) =>
+        measure(screen, { format, width: contentWidth / zoom, level, pictures }),
+      )
+    : await chooseDrawnFit(dropLevels(screen), (zoom, level) =>
+        fitsDrawn(screen, room, { format, zoom, level, pictures }),
+      );
   const body = drawScreen(screen, {
-    kit,
+    kit: makeKit(fit.zoom),
+    format,
     width: contentWidth / fit.zoom,
     level: fit.level,
     pictures,
   });
-  const { width, height } = EXPORT_FORMATS[frame.format];
-  return { png: await toPng(drawFrame(frame, pictures.logo, body), width, height), fit };
+  // The closing of a post is short and has the room to itself: centered, instead of at the top.
+  const top =
+    format === 'post' && screen.kind === 'cierre'
+      ? await centeredTop(screen, room, { format, zoom: fit.zoom, level: fit.level, pictures })
+      : 0;
+  return { png: await toPng(drawFrame(frame, pictures.logo, body, top), width, height), fit };
 }
