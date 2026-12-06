@@ -24,6 +24,12 @@ describe('wrapped export formats', () => {
     expect(exportFileName(2026, 12, 'cierre', 'post')).toBe('wrapped-2026-12-cierre-post.png');
   });
 
+  it('name the video like the image, as an mp4', () => {
+    expect(exportFileName(2026, 5, 'conversaciones', 'story', 'mp4')).toBe(
+      'wrapped-2026-05-conversaciones-story.mp4',
+    );
+  });
+
   it('are downloaded from under the wrapped of the year', () => {
     expect(exportPath(2026, 7, 'story')).toBe('/wrapped/2026/export/7/story');
   });

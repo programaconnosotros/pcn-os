@@ -1,0 +1,173 @@
+import { EXPORT_FORMAT_NAMES, EXPORT_FORMATS } from '@/lib/wrapped/export';
+
+// The entrance of a screen of the wrapped as a video. The frames are asked from the export route
+// (`?t=` milliseconds in), a few at a time, drawn on a canvas and encoded as an H.264 MP4 here in
+// the browser. The last frame, which is the image of the screen, stays still at the end.
+
+export const VIDEO_FPS = 30;
+/** How long the last frame stays still. */
+export const HOLD_MS = 2000;
+/** How many frames are asked for at once: as many as the server draws at once. */
+const PARALLEL = 2;
+/** How much of the progress is getting the frames; the rest is putting the video together. */
+const FETCH_SHARE = 0.9;
+
+/** Why a video could not be made, and whether trying again may make it. */
+export class WrappedVideoError extends Error {
+  readonly retryable: boolean;
+
+  constructor(message: string, retryable: boolean) {
+    super(message);
+    this.name = 'WrappedVideoError';
+    this.retryable = retryable;
+  }
+}
+
+let support: Promise<boolean> | undefined;
+
+/** Whether this browser can encode the videos: it has a VideoEncoder that does H.264. */
+export const canRecordWrappedVideo = () =>
+  (support ??= (async () => {
+    if (typeof VideoEncoder === 'undefined') return false;
+    try {
+      const { canEncodeVideo, QUALITY_HIGH } = await import('mediabunny');
+      const answers = await Promise.all(
+        EXPORT_FORMAT_NAMES.map((format) => {
+          const { width, height } = EXPORT_FORMATS[format];
+          return canEncodeVideo('avc', { width, height, bitrate: QUALITY_HIGH });
+        }),
+      );
+      return answers.every(Boolean);
+    } catch {
+      return false;
+    }
+  })());
+
+/** The instants, in milliseconds, of the frames of an entrance: the last is its end. */
+export const frameTimes = (entranceMs: number) =>
+  Array.from({ length: Math.ceil((entranceMs * VIDEO_FPS) / 1000) + 1 }, (_, index) =>
+    Math.min(entranceMs, Math.round((index * 1000) / VIDEO_FPS)),
+  );
+
+const fetchFrame = async (path: string, at: number, signal: AbortSignal) => {
+  let response: Response;
+  let blob: Blob;
+  try {
+    response = await fetch(`${path}?t=${at}`, { signal });
+    blob = await response.blob();
+  } catch (error) {
+    // The connection was cut: the same request may go through next time.
+    throw new WrappedVideoError(`Frame ${at}: ${String(error)}`, true);
+  }
+  // An error of the server may be of the moment; anything else (a 404) will answer the same.
+  if (!response.ok) {
+    throw new WrappedVideoError(`Frame ${at}: ${response.status}`, response.status >= 500);
+  }
+  const entrance = response.headers.get('X-Wrapped-Entrance-Ms');
+  return { blob, entranceMs: entrance === null ? NaN : Number(entrance) };
+};
+
+/**
+ * The video of the screen whose image is at `path`. `onProgress` gets how far it is, from 0 to
+ * 1: the frames received over the total, then the video being put together. It never goes back
+ * and is 1 only when the video is whole.
+ */
+export async function recordWrappedVideo(
+  path: string,
+  onProgress: (_fraction: number) => void = () => {},
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const stop = new AbortController();
+  signal?.addEventListener('abort', () => stop.abort());
+
+  // The first frame says how long the entrance is.
+  const first = await fetchFrame(path, 0, stop.signal);
+  if (!Number.isFinite(first.entranceMs) || first.entranceMs < 0) {
+    throw new WrappedVideoError('The first frame does not say how long the entrance is', false);
+  }
+  const times = frameTimes(first.entranceMs);
+  const count = times.length;
+  let received = 1;
+  let encoded = 0;
+  // Putting it together is a step for each frame and one more to close the file.
+  const report = () =>
+    onProgress((received / count) * FETCH_SHARE + (encoded / (count + 1)) * (1 - FETCH_SHARE));
+  report();
+
+  const blobs = [first.blob, ...new Array<Blob>(count - 1)];
+  let next = 1;
+  try {
+    await Promise.all(
+      Array.from({ length: PARALLEL }, async () => {
+        while (next < count) {
+          const index = next++;
+          blobs[index] = (await fetchFrame(path, times[index], stop.signal)).blob;
+          received++;
+          report();
+        }
+      }),
+    );
+  } catch (error) {
+    // One frame failed: the ones still on their way are not needed.
+    stop.abort();
+    throw error;
+  }
+
+  try {
+    const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH } =
+      await import('mediabunny');
+    const firstBitmap = await createImageBitmap(blobs[0]);
+    const { width, height } = firstBitmap;
+    const canvas = new OffscreenCanvas(width, height);
+    const context = canvas.getContext('2d', { alpha: false })!;
+    const target = new BufferTarget();
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+    const source = new CanvasSource(canvas, { codec: 'avc', bitrate: QUALITY_HIGH });
+    output.addVideoTrack(source, { frameRate: VIDEO_FPS });
+    await output.start();
+
+    let written = 0;
+    const write = async () => {
+      await source.add(written / VIDEO_FPS, 1 / VIDEO_FPS);
+      written++;
+    };
+    for (const [index, blob] of blobs.entries()) {
+      if (stop.signal.aborted) throw new Error('Aborted');
+      const bitmap = index === 0 ? firstBitmap : await createImageBitmap(blob);
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      await write();
+      encoded++;
+      report();
+    }
+    // The canvas keeps the last frame: it is written again for as long as it stays still.
+    const hold = Math.round((HOLD_MS * VIDEO_FPS) / 1000);
+    for (let still = 0; still < hold; still++) await write();
+    await output.finalize();
+    encoded++;
+    report();
+    return new Blob([target.buffer!], { type: 'video/mp4' });
+  } catch (error) {
+    // The browser could not decode a frame or encode the video: it won't the next time either.
+    throw new WrappedVideoError(`Encoding: ${String(error)}`, false);
+  }
+}
+
+/** Records the video and hands it to the browser as a download. */
+export async function downloadWrappedVideo(
+  path: string,
+  fileName: string,
+  onProgress?: (_fraction: number) => void,
+  signal?: AbortSignal,
+) {
+  const blob = await recordWrappedVideo(path, onProgress, signal);
+  if (signal?.aborted) return;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}

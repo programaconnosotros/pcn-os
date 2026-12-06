@@ -2,7 +2,12 @@
  * @jest-environment node
  */
 import { getAdminUser } from '@/lib/admin';
-import { renderWrappedExport } from '@/lib/wrapped/export-image';
+import { forgetFrames } from '@/lib/wrapped/export-frames';
+import {
+  drawWrappedExport,
+  prepareWrappedExport,
+  renderWrappedExport,
+} from '@/lib/wrapped/export-image';
 import { loadExportPicture } from '@/lib/wrapped/export-picture';
 import { loadWrappedScreens } from '@/lib/wrapped/load-screens';
 import { GET } from './route';
@@ -10,7 +15,11 @@ import { GET } from './route';
 jest.mock('@/lib/admin', () => ({ getAdminUser: jest.fn() }));
 jest.mock('@/lib/wrapped/load-screens', () => ({ loadWrappedScreens: jest.fn() }));
 jest.mock('@/lib/wrapped/export-picture', () => ({ loadExportPicture: jest.fn() }));
-jest.mock('@/lib/wrapped/export-image', () => ({ renderWrappedExport: jest.fn() }));
+jest.mock('@/lib/wrapped/export-image', () => ({
+  renderWrappedExport: jest.fn(),
+  prepareWrappedExport: jest.fn(),
+  drawWrappedExport: jest.fn(),
+}));
 
 const base = { command: null, title: null, note: null };
 const screens = [
@@ -20,8 +29,10 @@ const screens = [
   { ...base, kind: 'cierre', name: 'programaConNosotros', site: 'programaconnosotros.com' },
 ];
 
-const get = (year: string, screen: string, format: string) =>
-  GET(new Request('http://localhost/'), { params: Promise.resolve({ year, screen, format }) });
+const get = (year: string, screen: string, format: string, query = '') =>
+  GET(new Request(`http://localhost/${query}`), {
+    params: Promise.resolve({ year, screen, format }),
+  });
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -32,6 +43,20 @@ beforeEach(() => {
   jest
     .mocked(renderWrappedExport)
     .mockResolvedValue({ png: Buffer.from('png'), fit: { zoom: 2, level: 0, fits: true } });
+  forgetFrames();
+  jest.mocked(prepareWrappedExport).mockImplementation(
+    async (input) =>
+      ({
+        ...input,
+        fit: { zoom: 1.9, level: 1, fits: true },
+        top: 0,
+        steps: [],
+        entranceMs: 1500,
+      }) as never,
+  );
+  jest
+    .mocked(drawWrappedExport)
+    .mockImplementation(async (_prepared, at) => Buffer.from(`frame ${at}`));
 });
 
 afterEach(() => {
@@ -134,5 +159,142 @@ describe('/wrapped/[year]/export/[screen]/[format]', () => {
     const response = await get('2026', '2', 'story');
     expect(response.status).toBe(200);
     expect(pictureOf()).toEqual({ logo: null, picture: null });
+  });
+
+  describe('with ?t=, a frame of the video of the screen', () => {
+    it('is not found without an admin, before reading anything', async () => {
+      jest.mocked(getAdminUser).mockResolvedValue(null);
+      expect((await get('2026', '3', 'story', '?t=0')).status).toBe(404);
+      expect(loadWrappedScreens).not.toHaveBeenCalled();
+      expect(prepareWrappedExport).not.toHaveBeenCalled();
+    });
+
+    it.each(['', 'abc', '-1', '1.5', '1e3', ' 100', '60001', '100000', '0x10'])(
+      'is not found for the time "%s", without reading anything',
+      async (time) => {
+        expect((await get('2026', '3', 'story', `?t=${encodeURIComponent(time)}`)).status).toBe(
+          404,
+        );
+        expect(loadWrappedScreens).not.toHaveBeenCalled();
+        expect(drawWrappedExport).not.toHaveBeenCalled();
+      },
+    );
+
+    it('is not found for a screen the year does not have', async () => {
+      expect((await get('2026', '9', 'story', '?t=0')).status).toBe(404);
+      expect(drawWrappedExport).not.toHaveBeenCalled();
+    });
+
+    it('answers the screen that many milliseconds into its entrance, and how long the entrance is', async () => {
+      const response = await get('2026', '3', 'story', '?t=400');
+      expect(response.status).toBe(200);
+      expect(response.headers.get('Content-Type')).toBe('image/png');
+      expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+      expect(response.headers.get('X-Wrapped-Entrance-Ms')).toBe('1500');
+      expect(response.headers.get('X-Wrapped-Fit')).toBe('zoom=1.9; lost=1; whole');
+      expect(Buffer.from(await response.arrayBuffer()).toString()).toBe('frame 400');
+      expect(prepareWrappedExport).toHaveBeenCalledWith({
+        screen: screens[2],
+        format: 'story',
+        pictures: { logo: 'data:/logo.webp', picture: null },
+        name: 'programaConNosotros',
+        brand: '// wrapped 2026',
+        address: 'programaconnosotros.com/wrapped/2026',
+        note: '> datos hasta el 2 de octubre',
+      });
+      expect(drawWrappedExport).toHaveBeenCalledWith(
+        expect.objectContaining({ screen: screens[2], entranceMs: 1500 }),
+        400,
+      );
+      expect(renderWrappedExport).not.toHaveBeenCalled();
+    });
+
+    it('takes the longest time there is, and has none of the headers of a frame without a time', async () => {
+      expect((await get('2026', '3', 'story', '?t=60000')).status).toBe(200);
+      const image = await get('2026', '3', 'story');
+      expect(image.headers.get('X-Wrapped-Entrance-Ms')).toBeNull();
+    });
+
+    it('loads the screens and the pictures and fits the screen once for all the frames of a video', async () => {
+      for (const time of [0, 33, 67, 100, 1500]) {
+        expect((await get('2026', '2', 'post', `?t=${time}`)).status).toBe(200);
+      }
+      expect(loadWrappedScreens).toHaveBeenCalledTimes(1);
+      expect(loadExportPicture).toHaveBeenCalledTimes(1);
+      expect(prepareWrappedExport).toHaveBeenCalledTimes(1);
+      expect(drawWrappedExport).toHaveBeenCalledTimes(5);
+    });
+
+    it('shares that work between the frames asked for at once', async () => {
+      await Promise.all([33, 67, 100, 133].map((time) => get('2026', '3', 'post', `?t=${time}`)));
+      expect(prepareWrappedExport).toHaveBeenCalledTimes(1);
+    });
+
+    it('works it out again for the first frame, so each video is made from the data of its moment', async () => {
+      await get('2026', '3', 'post', '?t=0');
+      await get('2026', '3', 'post', '?t=33');
+      await get('2026', '3', 'post', '?t=0');
+      expect(prepareWrappedExport).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the work of each screen and format apart', async () => {
+      await get('2026', '3', 'post', '?t=33');
+      await get('2026', '3', 'story', '?t=33');
+      await get('2026', '2', 'post', '?t=33');
+      expect(prepareWrappedExport).toHaveBeenCalledTimes(3);
+    });
+
+    it('checks the session for every frame, whatever is kept', async () => {
+      await get('2026', '3', 'post', '?t=0');
+      jest.mocked(getAdminUser).mockResolvedValue(null);
+      expect((await get('2026', '3', 'post', '?t=33')).status).toBe(404);
+    });
+
+    it('draws two frames at once at most, whatever screens they are of, and the rest in turn', async () => {
+      let running = 0;
+      let most = 0;
+      jest.mocked(drawWrappedExport).mockImplementation(async (_prepared, at) => {
+        most = Math.max(most, ++running);
+        await new Promise((resolve) => setImmediate(resolve));
+        running--;
+        return Buffer.from(`frame ${at}`);
+      });
+      jest.useRealTimers();
+      const responses = await Promise.all([
+        ...[33, 67, 100, 133].map((time) => get('2026', '3', 'post', `?t=${time}`)),
+        ...[33, 67, 100].map((time) => get('2026', '2', 'story', `?t=${time}`)),
+      ]);
+      expect(responses.map(({ status }) => status)).toEqual(Array(7).fill(200));
+      expect(most).toBe(2);
+    });
+
+    it('does not make the image wait for the frames being drawn', async () => {
+      const pending: (() => void)[] = [];
+      jest
+        .mocked(drawWrappedExport)
+        .mockImplementation(
+          () => new Promise((resolve) => pending.push(() => resolve(Buffer.from('frame')))),
+        );
+      jest.useRealTimers();
+      const frames = [33, 67, 100].map((time) => get('2026', '3', 'post', `?t=${time}`));
+      while (pending.length < 2) await new Promise((resolve) => setImmediate(resolve));
+      // Two frames hold the turns and a third waits; the image is answered all the same.
+      expect((await get('2026', '3', 'post')).status).toBe(200);
+      expect(pending).toHaveLength(2);
+      const done = Promise.all(frames);
+      // Each frame that ends lets the next one in.
+      for (let ended = 0; ended < 3; ended++) {
+        while (pending.length === 0) await new Promise((resolve) => setImmediate(resolve));
+        pending.shift()!();
+      }
+      expect((await done).map(({ status }) => status)).toEqual([200, 200, 200]);
+    });
+
+    it('leaves the image as it was: without a time nothing is kept', async () => {
+      await get('2026', '3', 'post');
+      await get('2026', '3', 'post');
+      expect(renderWrappedExport).toHaveBeenCalledTimes(2);
+      expect(prepareWrappedExport).not.toHaveBeenCalled();
+    });
   });
 });

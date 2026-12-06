@@ -206,12 +206,12 @@ describe('WrappedStory', () => {
   });
 
   describe('the export menu', () => {
-    const icon = () => screen.getByRole('button', { name: 'Descargar imagen' });
+    const icon = () => screen.getByRole('button', { name: 'Descargar' });
     const menu = () => screen.queryByRole('menu');
 
     it('is not there without a year to export: the row is the one of always', () => {
       render(<WrappedStory screens={screens} />);
-      expect(screen.queryByRole('button', { name: 'Descargar imagen' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Descargar' })).not.toBeInTheDocument();
       expect(document.querySelector('[data-wrapped-export]')).toBeNull();
     });
 
