@@ -7,7 +7,9 @@ import {
 import { conversations } from '@/data/whatsapp-conversations';
 import { members } from '@/data/whatsapp-conversations/members';
 import {
+  CONSEJO_TOPICS,
   DEFAULT_CONSEJO_FILTERS,
+  MAX_CONSEJO_TOPICS,
   authorKey,
   consejoTopics,
   toTopicSlug,
@@ -130,6 +132,26 @@ describe('extracted consejos data', () => {
     const ids = rawExtractedConsejos.map(({ id }) => id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id.startsWith(EXTRACTED_ID_PREFIX)).toBe(true);
+  });
+
+  it('tags every consejo with topics from CONSEJO_TOPICS only', () => {
+    const topics = new Set(Object.keys(CONSEJO_TOPICS));
+    const offenders = rawExtractedConsejos
+      .filter(({ tags }) => tags.some((tag) => !topics.has(tag)))
+      .map(({ id }) => id);
+    expect(offenders).toEqual([]);
+  });
+
+  it('gives no consejo more than MAX_CONSEJO_TOPICS topics', () => {
+    const offenders = rawExtractedConsejos
+      .filter(({ tags }) => tags.length > MAX_CONSEJO_TOPICS)
+      .map(({ id }) => id);
+    expect(offenders).toEqual([]);
+  });
+
+  it('lists the consejos newest first', () => {
+    const dates = rawExtractedConsejos.map(({ date }) => date);
+    expect(dates).toEqual([...dates].sort().reverse());
   });
 
   it('finds extracted consejos by id only', () => {
