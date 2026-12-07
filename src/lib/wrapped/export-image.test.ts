@@ -13,6 +13,7 @@ import {
   dropLevels,
   entrancePieces,
   exportElement,
+  FOOTER_FADE_MS,
   footerNote,
   noteLines,
   prepareWrappedExport,
@@ -682,11 +683,21 @@ describe('the entrance of a screen, frame by frame', () => {
     const prepared = await prepare(screen);
     const pieces = entrancePieces(screen, { ...draw, zoom: prepared.fit.zoom });
     const plan = planEntrance({ command: null, note: false, pieces });
-    expect(prepared.steps).toEqual(plan.steps);
-    expect(prepared.steps[0].at).toBe(0);
-    expect(prepared.entranceMs).toBe(
-      Math.ceil(Math.max(plan.total, ...plan.steps.map((step) => step.at + step.duration))),
+    // After the last piece, the footer: one more step, which the entrance lasts to the end of.
+    const piecesMs = Math.ceil(
+      Math.max(plan.total, ...plan.steps.map((step) => step.at + step.duration)),
     );
+    expect(prepared.steps).toEqual([
+      ...plan.steps,
+      { at: piecesMs, duration: FOOTER_FADE_MS, action: 'show', piece: pieces.length },
+    ]);
+    expect(prepared.steps[0].at).toBe(0);
+    expect(prepared.entranceMs).toBe(piecesMs + FOOTER_FADE_MS);
+  });
+
+  it('gives the footer ten frames of the video to fade in: a third of a second', () => {
+    expect(FOOTER_FADE_MS).toBe(333);
+    expect(Math.round((FOOTER_FADE_MS * 30) / 1000)).toBe(10);
   });
 
   it('takes the pieces from the drawing itself, in reading order', () => {
@@ -731,10 +742,91 @@ describe('the entrance of a screen, frame by frame', () => {
 
   it.each(cases)('has none of the pieces of %s at 0, in a %s', async (_kind, format, screen) => {
     const prepared = await prepare(screen, format);
-    const empty = drawFrame({ ...frame, format }, LOGO, createElement('div', null));
+    // Nor the footer: over the background, only the header of a story is there from the start.
+    const empty = drawFrame({ ...frame, format }, LOGO, createElement('div', null), 0, 0);
     expect(seen(exportElement(prepared, 0))).toEqual(seen(empty));
+    expect(seen(empty)).toEqual(
+      format === 'story' ? ['<box>', '<img>', 'programaConNosotros', '// wrapped 2026'] : ['<box>'],
+    );
     // And everything is there in the image.
     expect(seen(exportElement(prepared)).length).toBeGreaterThan(seen(empty).length);
+  });
+
+  /** The header (of a story), the screen and the footer of a frame. */
+  const partsOf = (element: ReactElement, format: 'post' | 'story') => {
+    const boxes = boxesOf(element as Box);
+    const header = format === 'story' ? boxes[0] : undefined;
+    const [screen, footer] = format === 'story' ? boxes.slice(1) : boxes;
+    return { header, screen, footer, count: boxes.length };
+  };
+
+  it.each(cases)(
+    'keeps the footer of %s unseen, in its place, until the last piece is in, in a %s',
+    async (_kind, format, screen) => {
+      const prepared = await prepare(screen, format);
+      const image = partsOf(exportElement(prepared), format);
+      const fade = prepared.steps[prepared.steps.length - 1];
+      expect(fade.at + fade.duration).toBe(prepared.entranceMs);
+      // Every piece has finished by the time the footer starts.
+      const pieces = prepared.steps.slice(0, -1);
+      expect(Math.max(...pieces.map((step) => step.at + step.duration))).toBeLessThanOrEqual(
+        fade.at,
+      );
+      for (const at of [0, Math.round(fade.at / 2), fade.at]) {
+        const frameAt = partsOf(exportElement(prepared, at), format);
+        // The whole footer, with its line, as it is in the image but for being unseen.
+        expect(frameAt.footer.props.style).toEqual({ ...image.footer.props.style, opacity: 0 });
+        expect(frameAt.footer.props.children).toEqual(image.footer.props.children);
+        expect(frameAt.count).toBe(image.count);
+        // The header of a story is there all along.
+        expect(frameAt.header).toEqual(image.header);
+      }
+      // With the last piece in, the screen is the one of the image: only the footer is missing.
+      expect(partsOf(exportElement(prepared, fade.at), format).screen).toEqual(image.screen);
+    },
+  );
+
+  it.each(cases)(
+    'fades the footer of %s in, all of it at once and nothing else moving, in a %s',
+    async (_kind, format, screen) => {
+      const prepared = await prepare(screen, format);
+      const image = partsOf(exportElement(prepared), format);
+      const fade = prepared.steps[prepared.steps.length - 1];
+      const opacityAt = (at: number) =>
+        partsOf(exportElement(prepared, at), format).footer.props.style?.opacity;
+      expect(opacityAt(fade.at + FOOTER_FADE_MS / 2)).toBeCloseTo(0.5);
+      expect(opacityAt(fade.at + FOOTER_FADE_MS / 4)).toBeCloseTo(0.25);
+      // Whole at the end, with nothing said about it, as in the image.
+      expect(opacityAt(prepared.entranceMs)).toBeUndefined();
+      expect(image.footer.props.style).not.toHaveProperty('opacity');
+
+      const halfway = partsOf(exportElement(prepared, fade.at + FOOTER_FADE_MS / 2), format);
+      // One opacity for the whole footer, on its box: nothing inside it has one of its own.
+      expect(halfway.footer.props.children).toEqual(image.footer.props.children);
+      const { opacity: _opacity, ...style } = halfway.footer.props.style ?? {};
+      expect(style).toEqual(image.footer.props.style);
+      expect(halfway.screen).toEqual(image.screen);
+      expect(halfway.header).toEqual(image.header);
+    },
+  );
+
+  it('fades in the note and, in a post, which wrapped it is, with the address', async () => {
+    const prepared = await prepareWrappedExport({
+      ...frame,
+      note: NOTE,
+      format: 'post',
+      screen: of('consejos'),
+      pictures,
+    });
+    const fade = prepared.steps[prepared.steps.length - 1];
+    const { footer } = partsOf(exportElement(prepared, fade.at + FOOTER_FADE_MS / 2), 'post');
+    expect(footer.props.style).toMatchObject({ opacity: 0.5, borderTop: '2px solid #262626' });
+    expect(textsOf(footer)).toEqual([
+      'programaconnosotros.com/wrapped/2026',
+      '// wrapped 2026',
+      '* consejos y opiniones: datos hasta el 2 de octubre',
+    ]);
+    expect(seen(exportElement(prepared, fade.at))).not.toContain('// wrapped 2026');
   });
 
   it.each(cases)(

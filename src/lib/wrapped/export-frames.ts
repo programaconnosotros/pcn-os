@@ -1,7 +1,8 @@
 // The frames of a video are asked for one by one, each in its own request, and what they share
 // is costly: loading the screens and the photos, and fitting the screen into the image. That
 // part is kept here between requests, so it is done once for a video and not once for a frame.
-// It is only a saving: a request that finds nothing kept builds it again, and draws the same.
+// It is also what makes a video one thing: every frame is drawn from what its first one
+// prepared, so a frame that finds nothing kept is not drawn from something else.
 
 /** Long enough for the slowest video; after it, what is kept is built again. */
 const KEEP_MS = 5 * 60_000;
@@ -10,21 +11,22 @@ const MOST = 4;
 
 const kept = new Map<string, { value: Promise<unknown>; until: number }>();
 
+const forgetOld = () => {
+  const now = Date.now();
+  for (const [key, { until }] of kept) if (until <= now) kept.delete(key);
+};
+
 /**
- * What `build` gives for `key`, kept from an earlier request unless `fresh` asks for it anew
- * (the first frame of a video does, so every video is made from the data of its moment). A
- * build that fails or gives null is not kept.
+ * What `build` gives, kept for the frames of the video `key` to come. The first frame of a video
+ * asks for it, so every video is made from the data of its moment. A build that fails or gives
+ * null is not kept.
  */
-export function keptForFrames<Value>(
+export function keepForFrames<Value>(
   key: string,
-  fresh: boolean,
   build: () => Promise<Value | null>,
 ): Promise<Value | null> {
+  forgetOld();
   const now = Date.now();
-  for (const [other, { until }] of kept) if (until <= now) kept.delete(other);
-  const held = fresh ? undefined : kept.get(key);
-  if (held) return held.value as Promise<Value | null>;
-
   const value = build();
   kept.delete(key);
   kept.set(key, { value, until: now + KEEP_MS });
@@ -34,6 +36,15 @@ export function keptForFrames<Value>(
   };
   value.then((built) => built === null && drop(), drop);
   return value;
+}
+
+/**
+ * What was kept for the video `key`, or undefined when it no longer is: too long has passed, or
+ * newer videos pushed it out. That video has to start again; nothing is built in its place.
+ */
+export function keptForFrames<Value>(key: string): Promise<Value | null> | undefined {
+  forgetOld();
+  return kept.get(key)?.value as Promise<Value | null> | undefined;
 }
 
 /**

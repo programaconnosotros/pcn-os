@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { canRecordWrappedVideo, downloadWrappedVideo, WrappedVideoError } from './export-video';
-import { WrappedExportMenu } from './wrapped-export-menu';
+import { useWrappedVideo, WrappedExportMenu } from './wrapped-export-menu';
 
 jest.mock('./export-video', () => ({
   ...jest.requireActual('./export-video'),
@@ -31,19 +31,37 @@ beforeEach(() => {
   );
 });
 
+type MenuProps = { position: number; open: boolean; onOpenChange: (_open: boolean) => void };
+
+/**
+ * The menu as the story has it: the story keeps the video, and mounts the menu again with every
+ * screen (the `key`).
+ */
+function Menu({ position, open, onOpenChange }: MenuProps) {
+  const video = useWrappedVideo(2026, open, position);
+  return (
+    <WrappedExportMenu
+      key={position}
+      year={2026}
+      kind="opiniones"
+      position={position}
+      open={open}
+      onOpenChange={onOpenChange}
+      video={video}
+    />
+  );
+}
+
 const renderMenu = async (open: boolean, onOpenChange = jest.fn(), position = 7) => {
-  const props = { year: 2026, kind: 'opiniones' as const, onOpenChange };
-  const view = render(<WrappedExportMenu {...props} position={position} open={open} />);
+  const view = render(<Menu position={position} open={open} onOpenChange={onOpenChange} />);
   // The answer about the browser comes right after mounting.
   await act(async () => {});
-  const rerender = (next: { open?: boolean; position?: number }) =>
-    view.rerender(
-      <WrappedExportMenu
-        {...props}
-        position={next.position ?? position}
-        open={next.open ?? open}
-      />,
-    );
+  // What is not said stays as it was last.
+  let now = { position, open };
+  const rerender = (next: { open?: boolean; position?: number }) => {
+    now = { ...now, ...next };
+    view.rerender(<Menu {...now} onOpenChange={onOpenChange} />);
+  };
   return { onOpenChange, rerender, unmount: view.unmount };
 };
 
@@ -225,14 +243,19 @@ describe('WrappedExportMenu', () => {
     expect(videoRow('story')).toBeEnabled();
   });
 
-  it('shows a failure only on the screen it was of, and forgets it when the menu is closed', async () => {
+  it('shows a failure only on the screen it was of, and forgets it only when the menu is closed there', async () => {
     const { rerender } = await renderMenu(true);
     await settle(() => fireEvent.click(videoRow('post')));
     await settle(() => recordings[0].reject(new WrappedVideoError('Frame 33: 500', true)));
-    rerender({ position: 8 });
+    await settle(() => rerender({ position: 8 }));
     expect(videoRow('post')).toHaveTextContent('post1080×1350');
-    rerender({ position: 7 });
+    // Closed and opened on the other screen, where it is not shown: it is kept.
+    await settle(() => rerender({ open: false }));
+    await settle(() => rerender({ open: true }));
+    expect(videoRow('post')).toHaveTextContent('post1080×1350');
+    await settle(() => rerender({ position: 7 }));
     expect(videoRow('post')).toHaveTextContent('postreintentar');
+    // Closed on its own screen, where it was shown: gone.
     await settle(() => rerender({ open: false }));
     await settle(() => rerender({ open: true }));
     expect(videoRow('post')).toHaveTextContent('post1080×1350');
@@ -246,6 +269,178 @@ describe('WrappedExportMenu', () => {
     expect(recordings[0].signal.aborted).toBe(false);
     await settle(() => rerender({ open: true }));
     expect(videoRow('post')).toHaveTextContent('post50%');
+  });
+
+  it('keeps making the video when the screen changes with the menu closed, and downloads it', async () => {
+    const { rerender } = await renderMenu(true);
+    await settle(() => fireEvent.click(videoRow('post')));
+    await settle(() => recordings[0].progress(0.25));
+    await settle(() => rerender({ open: false }));
+    // The story moves on: the menu of the next screen is another one.
+    await settle(() => rerender({ position: 8 }));
+    await settle(() => rerender({ position: 9 }));
+    expect(recordings[0].signal.aborted).toBe(false);
+    await settle(() => recordings[0].progress(0.6));
+
+    // On another screen its rows are at rest, and off while that video is made.
+    await settle(() => rerender({ open: true }));
+    expect(videoRow('post')).toHaveTextContent('post1080×1350');
+    expect(videoRow('story')).toHaveTextContent('story1080×1920');
+    expect(videoRow('post')).toBeDisabled();
+    expect(videoRow('story')).toBeDisabled();
+    fireEvent.click(videoRow('story'));
+    expect(recordings).toHaveLength(1);
+    // The images are not held.
+    expect(within(images()).getAllByRole('menuitem')).toHaveLength(2);
+
+    // Back on its screen, the row of its format says how far it is.
+    await settle(() => rerender({ position: 7 }));
+    expect(videoRow('post')).toHaveTextContent('post60%');
+    expect(videoRow('post')).toHaveAttribute('aria-busy', 'true');
+    expect(videoRow('story')).toBeDisabled();
+
+    // It ends on yet another screen: named after the one it is of, and everything is at rest.
+    await settle(() => rerender({ position: 9 }));
+    expect(recordings[0].signal.aborted).toBe(false);
+    expect(recordings[0].fileName).toBe('wrapped-2026-07-opiniones-post.mp4');
+    await settle(() => recordings[0].resolve());
+    expect(videoRow('post')).toBeEnabled();
+    expect(videoRow('story')).toBeEnabled();
+    await settle(() => fireEvent.click(videoRow('story')));
+    expect(recordings).toHaveLength(2);
+    expect(recordings[1].path).toBe('/wrapped/2026/export/9/story');
+  });
+
+  it('keeps making the video when the screen changes with the menu open', async () => {
+    const { rerender } = await renderMenu(true);
+    await settle(() => fireEvent.click(videoRow('story')));
+    await settle(() => rerender({ position: 8 }));
+    expect(recordings[0].signal.aborted).toBe(false);
+    expect(videoRow('story')).toBeDisabled();
+    await settle(() => rerender({ position: 7 }));
+    expect(videoRow('story')).toHaveTextContent('story0%');
+  });
+
+  describe.each([
+    ['one that trying again may fix', new WrappedVideoError('Frame 33: 500', true), 'reintentar'],
+    ['one for good', new WrappedVideoError('Encoding: failed', false), 'falló'],
+  ])('a failure, %s', (_name, error, label) => {
+    it('with the menu open is shown there, and is gone once that menu is closed', async () => {
+      const { rerender } = await renderMenu(true);
+      await settle(() => fireEvent.click(videoRow('post')));
+      await settle(() => recordings[0].reject(error));
+      expect(videoRow('post')).toHaveTextContent(`post${label}`);
+
+      await settle(() => rerender({ open: false }));
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent('post1080×1350');
+      expect(videoRow('post')).toBeEnabled();
+      expect(videoRow('story')).toBeEnabled();
+      await settle(() => fireEvent.click(videoRow('post')));
+      expect(recordings).toHaveLength(2);
+    });
+
+    it('with the menu closed is shown once when it is opened again, and is gone once that menu is closed', async () => {
+      const { rerender } = await renderMenu(true);
+      await settle(() => fireEvent.click(videoRow('post')));
+      await settle(() => rerender({ open: false }));
+      await settle(() => recordings[0].reject(error));
+
+      // Opened again: there it is, once.
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent(`post${label}`);
+      expect(screen.getByText(label)).toHaveStyle({ color: '#f87171' });
+      // The other video is not held by it.
+      expect(videoRow('story')).toBeEnabled();
+
+      // Closed and opened once more: at rest, and it can be asked for.
+      await settle(() => rerender({ open: false }));
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent('post1080×1350');
+      expect(videoRow('post')).toBeEnabled();
+      await settle(() => fireEvent.click(videoRow('post')));
+      expect(recordings).toHaveLength(2);
+      expect(videoRow('post')).toHaveTextContent('post0%');
+    });
+  });
+
+  it('lets "reintentar" be pressed when the failure came with the menu closed', async () => {
+    const { rerender } = await renderMenu(true);
+    await settle(() => fireEvent.click(videoRow('story')));
+    await settle(() => rerender({ open: false }));
+    await settle(() => recordings[0].reject(new WrappedVideoError('Frame 33: 503', true)));
+    await settle(() => rerender({ open: true }));
+    const row = videoRow('story');
+    expect(row).toHaveTextContent('storyreintentar');
+    expect(row).toBeEnabled();
+    await settle(() => fireEvent.click(row));
+    expect(recordings).toHaveLength(2);
+    expect(recordings[1].path).toBe('/wrapped/2026/export/7/story');
+    expect(videoRow('story')).toHaveTextContent('story0%');
+  });
+
+  it.each([
+    ['one that trying again may fix', new WrappedVideoError('Frame 33: 500', true), 'reintentar'],
+    ['one for good', new Error('boom'), 'falló'],
+  ])(
+    'keeps a failure, %s, that came while another screen was shown until the menu is closed on the screen of the video',
+    async (_name, error, label) => {
+      const { rerender } = await renderMenu(true);
+      await settle(() => fireEvent.click(videoRow('post')));
+      await settle(() => rerender({ open: false }));
+      await settle(() => rerender({ position: 8 }));
+      await settle(() => recordings[0].reject(error));
+
+      // The menu is opened on the other screen: nothing is said there and nothing is held.
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent('post1080×1350');
+      expect(videoRow('post')).toBeEnabled();
+      expect(videoRow('story')).toBeEnabled();
+      expect(screen.queryByText(label)).not.toBeInTheDocument();
+      // And closed there, more than once: the failure nobody saw is not thrown away.
+      await settle(() => rerender({ open: false }));
+      await settle(() => rerender({ open: true }));
+      await settle(() => rerender({ open: false }));
+
+      // Back on the screen of the video, with the menu still closed, and then opened: there it is.
+      await settle(() => rerender({ position: 7 }));
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent(`post${label}`);
+      expect(screen.getByText(label)).toHaveStyle({ color: '#f87171' });
+      expect(videoRow('story')).toBeEnabled();
+
+      // That menu is closed: now it goes.
+      await settle(() => rerender({ open: false }));
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent('post1080×1350');
+      expect(videoRow('post')).toBeEnabled();
+    },
+  );
+
+  it('puts a new video in the place of a failure of another screen', async () => {
+    const { rerender } = await renderMenu(true);
+    await settle(() => fireEvent.click(videoRow('post')));
+    await settle(() => recordings[0].reject(new Error('boom')));
+    await settle(() => rerender({ position: 8 }));
+    await settle(() => fireEvent.click(videoRow('story')));
+    expect(recordings).toHaveLength(2);
+    expect(videoRow('story')).toHaveTextContent('story0%');
+    await settle(() => recordings[1].resolve());
+    await settle(() => rerender({ position: 7 }));
+    expect(videoRow('post')).toHaveTextContent('post1080×1350');
+    expect(videoRow('post')).toBeEnabled();
+  });
+
+  it('never clears the video being made when the menu is closed on its screen', async () => {
+    const { rerender } = await renderMenu(true);
+    await settle(() => fireEvent.click(videoRow('post')));
+    await settle(() => recordings[0].progress(0.4));
+    await settle(() => rerender({ open: false }));
+    await settle(() => rerender({ open: true }));
+    await settle(() => rerender({ open: false }));
+    await settle(() => rerender({ open: true }));
+    expect(videoRow('post')).toHaveTextContent('post40%');
+    expect(recordings[0].signal.aborted).toBe(false);
   });
 
   it('drops the video being made when the page is left', async () => {

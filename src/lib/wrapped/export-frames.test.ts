@@ -1,4 +1,4 @@
-import { forgetFrames, inDrawingTurn, keptForFrames } from './export-frames';
+import { forgetFrames, inDrawingTurn, keepForFrames, keptForFrames } from './export-frames';
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -9,74 +9,73 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-describe('keptForFrames', () => {
-  it('builds once for a key and gives the same to whoever asks next', async () => {
+describe('what is kept for the frames of a video', () => {
+  it('builds for the first frame and gives the same to the frames that come next', async () => {
     const build = jest.fn(async () => ({ fit: 2 }));
-    const first = await keptForFrames('2026/5/story', false, build);
-    expect(await keptForFrames('2026/5/story', false, build)).toBe(first);
+    const first = await keepForFrames('2026/5/story/a', build);
+    expect(await keptForFrames('2026/5/story/a')).toBe(first);
+    expect(await keptForFrames('2026/5/story/a')).toBe(first);
     expect(build).toHaveBeenCalledTimes(1);
   });
 
-  it('shares one build between those who ask while it is on its way', async () => {
-    const build = jest.fn(async () => ({}));
-    await Promise.all([
-      keptForFrames('key', false, build),
-      keptForFrames('key', false, build),
-      keptForFrames('key', false, build),
-    ]);
+  it('gives the frames that ask while it is being built the build on its way', async () => {
+    let done = (_value: object) => {};
+    const build = jest.fn(() => new Promise<object>((resolve) => (done = resolve)));
+    const first = keepForFrames('key', build);
+    const later = [keptForFrames('key'), keptForFrames('key')];
+    done({ fit: 2 });
+    expect(await Promise.all(later)).toEqual([await first, await first]);
     expect(build).toHaveBeenCalledTimes(1);
   });
 
-  it('builds again when asked for it fresh, and keeps the new one', async () => {
+  it('has nothing for a video that was never prepared, and builds nothing for it', () => {
+    expect(keptForFrames('key')).toBeUndefined();
+  });
+
+  it('builds again when the first frame is asked for again, and keeps the new one', async () => {
     const build = jest.fn(async () => ({}));
-    const old = await keptForFrames('key', false, build);
-    const fresh = await keptForFrames('key', true, build);
+    const old = await keepForFrames('key', build);
+    const fresh = await keepForFrames('key', build);
     expect(fresh).not.toBe(old);
-    expect(await keptForFrames('key', false, build)).toBe(fresh);
+    expect(await keptForFrames('key')).toBe(fresh);
     expect(build).toHaveBeenCalledTimes(2);
   });
 
-  it('keeps each key apart', async () => {
-    const build = jest.fn(async () => ({}));
-    await keptForFrames('2026/5/story', false, build);
-    await keptForFrames('2026/5/post', false, build);
-    expect(build).toHaveBeenCalledTimes(2);
+  it('keeps each video apart, even two of the same screen and format', async () => {
+    const one = await keepForFrames('2026/5/story/a', async () => ({ of: 'a' }));
+    const other = await keepForFrames('2026/5/story/b', async () => ({ of: 'b' }));
+    expect(await keptForFrames('2026/5/story/a')).toBe(one);
+    expect(await keptForFrames('2026/5/story/b')).toBe(other);
+    expect(keptForFrames('2026/5/post/a')).toBeUndefined();
   });
 
-  it('forgets what it keeps after five minutes', async () => {
+  it('forgets what it keeps after five minutes, and does not build it again', async () => {
     const build = jest.fn(async () => ({}));
-    await keptForFrames('key', false, build);
+    await keepForFrames('key', build);
     jest.advanceTimersByTime(5 * 60_000 - 1);
-    await keptForFrames('key', false, build);
-    expect(build).toHaveBeenCalledTimes(1);
+    expect(keptForFrames('key')).toBeDefined();
     jest.advanceTimersByTime(1);
-    await keptForFrames('key', false, build);
-    expect(build).toHaveBeenCalledTimes(2);
+    expect(keptForFrames('key')).toBeUndefined();
+    expect(build).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the work of four videos at most, dropping the oldest', async () => {
     const build = jest.fn(async () => ({}));
-    for (const key of ['a', 'b', 'c', 'd', 'e']) await keptForFrames(key, false, build);
+    for (const key of ['a', 'b', 'c', 'd', 'e']) await keepForFrames(key, build);
+    expect(keptForFrames('a')).toBeUndefined();
+    for (const key of ['b', 'c', 'd', 'e']) expect(keptForFrames(key)).toBeDefined();
     expect(build).toHaveBeenCalledTimes(5);
-    await keptForFrames('e', false, build);
-    await keptForFrames('b', false, build);
-    expect(build).toHaveBeenCalledTimes(5);
-    await keptForFrames('a', false, build);
-    expect(build).toHaveBeenCalledTimes(6);
   });
 
   it('does not keep a build that gives nothing or fails', async () => {
-    const nothing = jest.fn(async () => null);
-    expect(await keptForFrames('key', false, nothing)).toBeNull();
-    expect(await keptForFrames('key', false, nothing)).toBeNull();
-    expect(nothing).toHaveBeenCalledTimes(2);
+    expect(await keepForFrames('key', async () => null)).toBeNull();
+    expect(keptForFrames('key')).toBeUndefined();
 
-    const failing = jest.fn(async () => {
+    const failing = async () => {
       throw new Error('sin base');
-    });
-    await expect(keptForFrames('other', false, failing)).rejects.toThrow('sin base');
-    await expect(keptForFrames('other', false, failing)).rejects.toThrow('sin base');
-    expect(failing).toHaveBeenCalledTimes(2);
+    };
+    await expect(keepForFrames('other', failing)).rejects.toThrow('sin base');
+    expect(keptForFrames('other')).toBeUndefined();
   });
 });
 

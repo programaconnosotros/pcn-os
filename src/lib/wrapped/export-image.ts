@@ -162,6 +162,19 @@ const frameStage = (steps: Step[], at: number): Stage => {
 const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
 
 /**
+ * How long the footer takes to fade in, once the last piece of the screen is in: ten frames of
+ * the video, which has 30 a second (`VIDEO_FPS` in export-video.ts), a third of a second.
+ */
+export const FOOTER_FADE_MS = Math.round((10 * 1000) / 30);
+
+/** What stands for the footer on a stage: it has the turn after the last piece of the screen. */
+const FOOTER_PIECE: EntrancePiece = { kind: 'graphic' };
+
+/** How much of the footer is seen in a frame; nothing to say once it is whole, as in the image. */
+const footerOpacity = ({ progress }: PieceState) =>
+  progress === null ? 0 : progress < 1 ? progress : undefined;
+
+/**
  * What is typed of `text` when `shown` characters are: the words that are whole, the one being
  * typed (`partial`) with how many characters the whole one has, and how far into that last word
  * the cursor is, in characters.
@@ -1270,8 +1283,18 @@ export const roomFor = (frame: Frame) => {
   return height - PADDING_Y[frame.format] * 2 - top - FRAME_GAP - footer;
 };
 
-/** The image: the screen in its frame, `top` pixels down from the start of its room. */
-export const drawFrame = (frame: Frame, logo: string | null, body: ReactElement, top = 0) => {
+/**
+ * The image: the screen in its frame, `top` pixels down from the start of its room. In a frame of
+ * the video the footer may be on its way in: `fade` is how much of it is seen, all of it (its
+ * line, the address, the note and which wrapped it is) at once and in its place.
+ */
+export const drawFrame = (
+  frame: Frame,
+  logo: string | null,
+  body: ReactElement,
+  top = 0,
+  fade?: number,
+) => {
   const { box, col, text } = makeKit(1);
   const { width, height, header } = EXPORT_FORMATS[frame.format];
   const footer: Style = {
@@ -1281,6 +1304,7 @@ export const drawFrame = (frame: Frame, logo: string | null, body: ReactElement,
     fontSize: FOOTER_FONT,
     lineHeight: FOOTER_LINE,
     color: DIM,
+    ...(fade !== undefined && { opacity: fade }),
   };
   const notes = noteLines(frame).map((line) => text({ whiteSpace: 'nowrap' }, line));
   return col(
@@ -1508,9 +1532,12 @@ export type PreparedExport = ExportInput & {
   fit: ExportFit;
   /** How far down the screen starts in its room. */
   top: number;
-  /** When each piece comes in, as on the page; the image has no command or note of its own. */
+  /**
+   * When each piece comes in, as on the page; the image has no command or note of its own. The
+   * last step is the footer fading in, once every piece is in.
+   */
   steps: Step[];
-  /** How long the entrance takes: the frame at this instant is the image. */
+  /** How long the entrance takes, the footer included: the frame at this instant is the image. */
   entranceMs: number;
 };
 
@@ -1536,20 +1563,24 @@ export async function prepareWrappedExport(input: ExportInput): Promise<Prepared
     format === 'post' && screen.kind === 'cierre'
       ? await centeredTop(screen, room, { format, zoom: fit.zoom, level: fit.level, pictures })
       : 0;
-  const { steps, total } = planEntrance({
-    command: null,
-    note: false,
-    pieces: entrancePieces(screen, {
-      format,
-      zoom: fit.zoom,
-      width: contentWidth / fit.zoom,
-      level: fit.level,
-      pictures,
-    }),
+  const pieces = entrancePieces(screen, {
+    format,
+    zoom: fit.zoom,
+    width: contentWidth / fit.zoom,
+    level: fit.level,
+    pictures,
   });
+  const { steps, total } = planEntrance({ command: null, note: false, pieces });
   // Until the last piece has had its turn and the last number or graphic has finished.
-  const entranceMs = Math.ceil(Math.max(total, ...steps.map((step) => step.at + step.duration)));
-  return { ...input, fit, top, steps, entranceMs };
+  const piecesMs = Math.ceil(Math.max(total, ...steps.map((step) => step.at + step.duration)));
+  // Then the footer, as one more piece after the last of the screen.
+  const footer: Step = {
+    at: piecesMs,
+    duration: FOOTER_FADE_MS,
+    action: 'show',
+    piece: pieces.length,
+  };
+  return { ...input, fit, top, steps: [...steps, footer], entranceMs: piecesMs + FOOTER_FADE_MS };
 }
 
 /** What the engine draws for a prepared screen: the image, or its entrance `at` milliseconds in. */
@@ -1563,12 +1594,14 @@ export const exportElement = (prepared: PreparedExport, at?: number) => {
     level: fit.level,
     pictures,
   });
-  return drawFrame(frame, pictures.logo, body, top);
+  // The screen has handed the stage its pieces by now: the next turn is the one of the footer.
+  const footer = stage?.enter(FOOTER_PIECE);
+  return drawFrame(frame, pictures.logo, body, top, footer && footerOpacity(footer));
 };
 
 /**
  * A prepared screen as a PNG. With `at`, the frame of its entrance that many milliseconds in:
- * none of its pieces at 0, and the same picture as the image from `entranceMs` on.
+ * none of its pieces and no footer at 0, and the same picture as the image from `entranceMs` on.
  */
 export const drawWrappedExport = (prepared: PreparedExport, at?: number) => {
   const { width, height } = EXPORT_FORMATS[prepared.format];

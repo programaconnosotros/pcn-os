@@ -2,7 +2,9 @@ import { EXPORT_FORMAT_NAMES, EXPORT_FORMATS } from '@/lib/wrapped/export';
 
 // The entrance of a screen of the wrapped as a video. The frames are asked from the export route
 // (`?t=` milliseconds in), a few at a time, drawn on a canvas and encoded as an H.264 MP4 here in
-// the browser. The last frame, which is the image of the screen, stays still at the end.
+// the browser. The last frame, which is the image of the screen, stays still at the end. Every
+// frame of a video says which video it is of (`&video=`), so the server draws them all from what
+// it prepared for the first one and two videos of the same screen never share it.
 
 export const VIDEO_FPS = 30;
 /** How long the last frame stays still. */
@@ -49,17 +51,18 @@ export const frameTimes = (entranceMs: number) =>
     Math.min(entranceMs, Math.round((index * 1000) / VIDEO_FPS)),
   );
 
-const fetchFrame = async (path: string, at: number, signal: AbortSignal) => {
+const fetchFrame = async (path: string, video: string, at: number, signal: AbortSignal) => {
   let response: Response;
   let blob: Blob;
   try {
-    response = await fetch(`${path}?t=${at}`, { signal });
+    response = await fetch(`${path}?t=${at}&video=${video}`, { signal });
     blob = await response.blob();
   } catch (error) {
     // The connection was cut: the same request may go through next time.
     throw new WrappedVideoError(`Frame ${at}: ${String(error)}`, true);
   }
-  // An error of the server may be of the moment; anything else (a 404) will answer the same.
+  // An error of the server may be of the moment (a 503 is the server no longer having what it
+  // prepared for this video: a new one will do); anything else (a 404) will answer the same.
   if (!response.ok) {
     throw new WrappedVideoError(`Frame ${at}: ${response.status}`, response.status >= 500);
   }
@@ -80,8 +83,10 @@ export async function recordWrappedVideo(
   const stop = new AbortController();
   signal?.addEventListener('abort', () => stop.abort());
 
+  // Which video this is, for the server: one of its own for every attempt.
+  const video = crypto.randomUUID();
   // The first frame says how long the entrance is.
-  const first = await fetchFrame(path, 0, stop.signal);
+  const first = await fetchFrame(path, video, 0, stop.signal);
   if (!Number.isFinite(first.entranceMs) || first.entranceMs < 0) {
     throw new WrappedVideoError('The first frame does not say how long the entrance is', false);
   }
@@ -101,7 +106,7 @@ export async function recordWrappedVideo(
       Array.from({ length: PARALLEL }, async () => {
         while (next < count) {
           const index = next++;
-          blobs[index] = (await fetchFrame(path, times[index], stop.signal)).blob;
+          blobs[index] = (await fetchFrame(path, video, times[index], stop.signal)).blob;
           received++;
           report();
         }
@@ -113,6 +118,8 @@ export async function recordWrappedVideo(
     throw error;
   }
 
+  // The file being written, until it is whole: what a failure has to let go of.
+  let unfinished: { cancel: () => Promise<void> } | undefined;
   try {
     const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH } =
       await import('mediabunny');
@@ -122,6 +129,7 @@ export async function recordWrappedVideo(
     const context = canvas.getContext('2d', { alpha: false })!;
     const target = new BufferTarget();
     const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+    unfinished = output;
     const source = new CanvasSource(canvas, { codec: 'avc', bitrate: QUALITY_HIGH });
     output.addVideoTrack(source, { frameRate: VIDEO_FPS });
     await output.start();
@@ -144,10 +152,13 @@ export async function recordWrappedVideo(
     const hold = Math.round((HOLD_MS * VIDEO_FPS) / 1000);
     for (let still = 0; still < hold; still++) await write();
     await output.finalize();
+    unfinished = undefined;
     encoded++;
     report();
     return new Blob([target.buffer!], { type: 'video/mp4' });
   } catch (error) {
+    // Dropped or failed halfway: the encoder is released, whatever it says about that.
+    await unfinished?.cancel().catch(() => {});
     // The browser could not decode a frame or encode the video: it won't the next time either.
     throw new WrappedVideoError(`Encoding: ${String(error)}`, false);
   }

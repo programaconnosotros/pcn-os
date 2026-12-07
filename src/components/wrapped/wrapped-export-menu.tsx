@@ -13,15 +13,6 @@ import {
 import type { WrappedScreen } from '@/lib/wrapped/screens';
 import { canRecordWrappedVideo, downloadWrappedVideo, WrappedVideoError } from './export-video';
 
-type Props = {
-  year: number;
-  /** The place of the screen being shown, from 1. */
-  position: number;
-  kind: WrappedScreen['kind'];
-  open: boolean;
-  onOpenChange: (_open: boolean) => void;
-};
-
 /** The video being made, or the last one that failed: one at a time. */
 type Job = {
   position: number;
@@ -31,41 +22,61 @@ type Job = {
   percent: number;
 };
 
-/** The red of the wrapped: the one of the opinions against. */
-const RED = STANCE.negativa.color;
-
-const ROW = 'flex items-baseline justify-between gap-4 px-3 py-2';
-const GROUP_TITLE = 'px-3 pt-2 text-[11px] text-[#0a8f73]';
+/** Which video to make: of the screen in `position` (from 1), in `format`. */
+type VideoAsked = { position: number; kind: WrappedScreen['kind']; format: ExportFormat };
 
 /**
- * What an admin downloads the screen being shown with, for social networks: as an image or as
- * the video of its entrance, each as a post or a story. The video is made here in the browser,
- * so the group is only there when the browser can encode it. The story marks everything inside
- * `data-wrapped-export` as a control: touching it never moves the story.
+ * The video of the wrapped being made, for whoever shows the menu. It belongs to the story, not
+ * to the menu: the menu is mounted again with every screen, and the video has to go on until it
+ * is downloaded while the menu is closed and the story moves on. Only leaving the page drops it.
+ * There is one at a time, whatever screen it is of.
+ *
+ * A failure is only drawn on the row of the screen its video was of, and it stays until a menu
+ * that shows it is closed: one open on that screen (`position` is the screen being shown, from
+ * 1). So a video that fails while the menu is closed, or while another screen is shown, is
+ * still there when the menu is opened on its screen, and opening and closing the menu on
+ * another screen takes nothing away. Asking for a new video puts it in its place. A failure
+ * holds nothing: the rows of the other screens can be pressed, and "reintentar" too.
  */
-export function WrappedExportMenu({ year, position, kind, open, onOpenChange }: Props) {
-  const id = useId();
+export function useWrappedVideo(year: number | undefined, open: boolean, position: number) {
   const [canRecord, setCanRecord] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
   const recording = useRef<AbortController | null>(null);
 
+  // Only whoever has the menu is asked about: finding out loads the encoder.
   useEffect(() => {
+    if (year === undefined) return;
     let mounted = true;
     void canRecordWrappedVideo().then((can) => mounted && setCanRecord(can));
     return () => {
       mounted = false;
-      // Leaving the page drops the video being made.
-      recording.current?.abort();
     };
-  }, []);
+  }, [year]);
 
-  // A failure is of the menu that showed it: opened again, the rows are at rest.
+  // Leaving the page drops the video being made.
+  useEffect(() => () => recording.current?.abort(), []);
+
+  // The screen the menu is on, for when it closes: only the closing itself clears anything.
+  const shown = useRef(position);
   useEffect(() => {
-    if (!open) setJob((current) => (current?.status === 'generating' ? current : null));
+    shown.current = position;
+  }, [position]);
+
+  // Closing the menu clears the failure it was showing: the one of the screen it was open on.
+  // Never the failure of another screen, which nobody has seen, nor the video being made.
+  useEffect(() => {
+    if (open) return;
+    setJob((current) =>
+      current && current.status !== 'generating' && current.position === shown.current
+        ? null
+        : current,
+    );
   }, [open]);
 
   const record = useCallback(
-    async (format: ExportFormat) => {
+    async ({ position, kind, format }: VideoAsked) => {
+      // One at a time: the rows are off meanwhile, and this holds whatever asks.
+      if (year === undefined || recording.current) return;
       const control = new AbortController();
       recording.current = control;
       const mine = { position, format };
@@ -90,10 +101,45 @@ export function WrappedExportMenu({ year, position, kind, open, onOpenChange }: 
         if (control.signal.aborted) return;
         const retryable = error instanceof WrappedVideoError && error.retryable;
         setJob({ ...mine, status: retryable ? 'retry' : 'failed', percent: 0 });
+      } finally {
+        if (recording.current === control) recording.current = null;
       }
     },
-    [year, position, kind],
+    [year],
   );
+
+  return { canRecord, job, record };
+}
+
+export type WrappedVideo = ReturnType<typeof useWrappedVideo>;
+
+type Props = {
+  year: number;
+  /** The place of the screen being shown, from 1. */
+  position: number;
+  kind: WrappedScreen['kind'];
+  open: boolean;
+  onOpenChange: (_open: boolean) => void;
+  /** The video being made, kept by the story (`useWrappedVideo`). */
+  video: WrappedVideo;
+};
+
+/** The red of the wrapped: the one of the opinions against. */
+const RED = STANCE.negativa.color;
+
+const ROW = 'flex items-baseline justify-between gap-4 px-3 py-2';
+const GROUP_TITLE = 'px-3 pt-2 text-[11px] text-[#0a8f73]';
+
+/**
+ * What an admin downloads the screen being shown with, for social networks: as an image or as
+ * the video of its entrance, each as a post or a story. The video is made in the browser, so
+ * the group is only there when the browser can encode it, and it is the story that keeps it
+ * (`video`): this menu only shows how it is going and asks for one. The story marks everything
+ * inside `data-wrapped-export` as a control: touching it never moves the story.
+ */
+export function WrappedExportMenu({ year, position, kind, open, onOpenChange, video }: Props) {
+  const id = useId();
+  const { canRecord, job, record } = video;
 
   const busy = job?.status === 'generating';
 
@@ -147,8 +193,8 @@ export function WrappedExportMenu({ year, position, kind, open, onOpenChange }: 
               {EXPORT_FORMAT_NAMES.map((format) => {
                 const status =
                   job && job.position === position && job.format === format ? job.status : 'idle';
-                // While a video is being made no other can start; one that failed for good
-                // can't be asked for again.
+                // While a video is being made no other can start, on any screen; one that
+                // failed for good can't be asked for again from the menu that says so.
                 const disabled = busy || status === 'failed';
                 return (
                   <button
@@ -157,7 +203,7 @@ export function WrappedExportMenu({ year, position, kind, open, onOpenChange }: 
                     role="menuitem"
                     disabled={disabled}
                     aria-busy={status === 'generating'}
-                    onClick={() => void record(format)}
+                    onClick={() => void record({ position, kind, format })}
                     className={`${ROW} text-left ${
                       status === 'generating'
                         ? 'text-pcnGreen'

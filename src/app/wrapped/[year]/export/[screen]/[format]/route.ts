@@ -6,12 +6,13 @@ import {
   exportFileName,
   type ExportFormat,
 } from '@/lib/wrapped/export';
-import { inDrawingTurn, keptForFrames } from '@/lib/wrapped/export-frames';
+import { inDrawingTurn, keepForFrames, keptForFrames } from '@/lib/wrapped/export-frames';
 import {
   drawWrappedExport,
   prepareWrappedExport,
   renderWrappedExport,
   type ExportFit,
+  type PreparedExport,
 } from '@/lib/wrapped/export-image';
 import { loadExportPicture } from '@/lib/wrapped/export-picture';
 import { loadWrappedScreens } from '@/lib/wrapped/load-screens';
@@ -35,7 +36,16 @@ const timeSchema = z
   .transform(Number)
   .pipe(z.number().max(60_000));
 
+/** `&video=`: which video a frame is of, an id the browser makes up for each one. */
+const videoSchema = z.uuid();
+
 const notFound = () => new Response('No encontrado', { status: 404 });
+/** For a frame whose video has to start again: an error the browser offers to try again after. */
+const startAgain = () =>
+  new Response('Service Unavailable', {
+    status: 503,
+    headers: { 'Cache-Control': 'private, no-store' },
+  });
 
 /** The screen in `position` (from 1) with what its image is drawn from, or null without it. */
 const exportInput = async (year: number, position: number, format: ExportFormat) => {
@@ -91,7 +101,10 @@ type Context = { params: Promise<{ year: string; screen: string; format: string 
 //
 // With `?t=` the answer is one frame of the video of the screen: its entrance that many
 // milliseconds in, with nothing of the screen at 0 and the image itself at the end. The browser
-// asks for the frames and makes the video (src/components/wrapped/export-video.ts).
+// asks for the frames and makes the video (src/components/wrapped/export-video.ts), and says in
+// `&video=` which video each frame is of: the frame at 0 prepares the screen for that video and
+// the rest are drawn from it, so two videos of the same screen never share what they are drawn
+// from. A frame whose video has nothing prepared any more is a 503: that video starts again.
 export async function GET(request: Request, { params }: Context) {
   if (!(await getAdminUser())) return notFound();
 
@@ -111,22 +124,26 @@ export async function GET(request: Request, { params }: Context) {
   }
 
   const time = timeSchema.safeParse(rawTime);
-  if (!time.success) return notFound();
+  const video = videoSchema.safeParse(new URL(request.url).searchParams.get('video'));
+  if (!time.success || !video.success) return notFound();
   // Frames wait for their turn: only a few are drawn at once in the whole server, however many
   // videos are being made. The image, above, is one drawing and doesn't wait.
   const frame = await inDrawingTurn(async () => {
     // The screens, the pictures and the fit are the same for every frame: the first frame works
-    // them out and the rest of the video reuses them.
-    const prepared = await keptForFrames(
-      `${year}/${position}/${format}`,
-      time.data === 0,
-      async () => {
-        const input = await exportInput(year, position, format);
-        return input && prepareWrappedExport(input);
-      },
-    );
+    // them out and the rest of the video reuses them, and only them.
+    const key = `${year}/${position}/${format}/${video.data}`;
+    const kept =
+      time.data === 0
+        ? keepForFrames(key, async () => {
+            const input = await exportInput(year, position, format);
+            return input && prepareWrappedExport(input);
+          })
+        : keptForFrames<PreparedExport>(key);
+    if (!kept) return 'gone' as const;
+    const prepared = await kept;
     return prepared && { prepared, png: await drawWrappedExport(prepared, time.data) };
   });
+  if (frame === 'gone') return startAgain();
   if (!frame) return notFound();
   return pngResponse(
     frame.png,
