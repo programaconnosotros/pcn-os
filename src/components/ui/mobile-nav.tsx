@@ -28,6 +28,7 @@ import { Sheet, SheetClose, SheetContent, SheetTitle } from '@/components/ui/she
 import { useSidebar } from '@/components/ui/sidebar';
 import { NavUser } from '@/components/ui/nav-user';
 import { InstallAppButton } from '@/components/ui/install-app-button';
+import { FeaturedShine } from '@/components/ui/featured-shine';
 import { CountBadge, FreshMarker, type NavItem } from '@/components/ui/nav-main';
 import { cn } from '@/lib/utils';
 import { openGlobalSearch } from '@/components/search/global-search';
@@ -63,7 +64,7 @@ const TabIndicator = () => (
   <span className="absolute inset-x-4 top-0 h-0.5 bg-pcnGreen shadow-[0_0_12px_2px_rgba(4,244,190,0.6)]" />
 );
 
-type MenuEntry = Pick<NavItem, 'title' | 'icon' | 'badge' | 'fresh'> & {
+type MenuEntry = Pick<NavItem, 'title' | 'icon' | 'badge' | 'fresh' | 'featured'> & {
   url: string;
   /** Stable line number across the whole menu, also used to stagger the entrance. */
   line: number;
@@ -87,6 +88,7 @@ const flatten = (items: NavItem[]): Omit<MenuEntry, 'line'>[] =>
               icon: item.icon,
               badge: item.badge,
               fresh: item.fresh,
+              featured: item.featured,
             },
           ]
         : [],
@@ -178,6 +180,7 @@ const MenuRow = ({ item, active }: { item: MenuEntry; active: boolean }) => {
   );
   const content = (
     <>
+      {item.featured && <FeaturedShine />}
       {active && (
         <span className="absolute inset-y-0 left-0 w-0.5 bg-pcnGreen shadow-[0_0_10px_1px_rgba(4,244,190,0.7)]" />
       )}
@@ -190,10 +193,19 @@ const MenuRow = ({ item, active }: { item: MenuEntry; active: boolean }) => {
         {active ? '▸' : pad(item.line)}
       </span>
       <item.icon
-        className={cn('size-[18px] shrink-0', active ? 'text-pcnGreen' : 'text-pcnGreen-600')}
+        className={cn(
+          'size-[18px] shrink-0',
+          active || item.featured ? 'text-pcnGreen' : 'text-pcnGreen-600',
+        )}
         strokeWidth={1.75}
       />
-      <span className={cn('max-w-[65%] shrink-0 truncate', active && 'text-glow')}>
+      <span
+        className={cn(
+          'max-w-[65%] shrink-0 truncate',
+          active && 'text-glow',
+          item.featured && 'featured-text',
+        )}
+      >
         <ScrambleText text={item.title} delay={delay} />
       </span>
       {item.badge ? (

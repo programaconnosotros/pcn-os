@@ -80,6 +80,41 @@ describe('NavMain', () => {
     expect(screen.queryByLabelText(/sin ver/)).not.toBeInTheDocument();
   });
 
+  it('features only the flagged item, on the page itself too', () => {
+    const { container, rerender } = renderNav();
+    expect(container.querySelector('.featured-shine, .featured-text')).not.toBeInTheDocument();
+
+    const featured: NavItem[] = [
+      ...items,
+      { title: 'Wrapped', url: '/wrapped', icon: Home, featured: true },
+    ];
+    const tree = (
+      <SidebarProvider defaultOpen>
+        <NavMain items={featured} />
+      </SidebarProvider>
+    );
+    rerender(tree);
+
+    const wrapped = screen.getByRole('link', { name: 'Wrapped' });
+    expect(wrapped).toHaveClass('text-pcnGreen', '[&>svg]:text-pcnGreen');
+    expect(screen.getByText('Wrapped')).toHaveClass('featured-text');
+    // The light sits next to the link, hidden from assistive tech, and there is only one.
+    const shines = container.querySelectorAll('.featured-shine');
+    expect(shines).toHaveLength(1);
+    expect(shines[0].parentElement).toHaveAttribute('aria-hidden', 'true');
+    expect(shines[0].closest('li')).toBe(wrapped.closest('li'));
+    expect(wrapped).not.toContainElement(shines[0] as HTMLElement);
+
+    const eventos = screen.getByRole('link', { name: 'Eventos' });
+    expect(eventos).not.toHaveClass('text-pcnGreen');
+    expect(screen.getByText('Eventos')).not.toHaveAttribute('class');
+
+    setLocation('/wrapped');
+    rerender(tree);
+    expect(screen.getByText('Wrapped')).toHaveClass('featured-text');
+    expect(container.querySelectorAll('.featured-shine')).toHaveLength(1);
+  });
+
   it('marks Inicio active only on the home page', () => {
     renderNav();
     expect(screen.queryByText('Actividades')).not.toBeInTheDocument();

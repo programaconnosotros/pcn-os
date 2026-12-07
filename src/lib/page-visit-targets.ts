@@ -4,6 +4,7 @@ import { getCourseById } from '@/lib/recommendations';
 import { listForumCategories } from '@/lib/forum';
 import { getGuideMeta } from '@/app/(platform)/entrevistas/guias/guides';
 import { matchSiteRoute } from '@/lib/site-routes';
+import { parseWrappedYear } from '@/lib/wrapped/year';
 
 // Qué tiene que existir para que cuente la visita a cada segmento dinámico de SITE_ROUTES. Sin
 // esto, `/eventos/estafa-reclama-tu-premio` pasaría por una ruta real y llegaría a /metricas.
@@ -43,6 +44,8 @@ export const PARAM_TARGETS: Record<string, (_value: string) => Promise<boolean>>
   '/testimonios/[id]': byId((id) =>
     prisma.testimonial.findUnique({ where: { id }, select: { id: true } }),
   ),
+  // El año es válido por regla, no por una fila: no toca la base.
+  '/wrapped/[year]': async (year) => parseWrappedYear(year, new Date()) !== null,
 };
 
 /**

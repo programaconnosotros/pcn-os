@@ -1,0 +1,285 @@
+'use client';
+
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+} from 'react';
+import Link from 'next/link';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { WrappedScreen } from '@/lib/wrapped/screens';
+import { prepareEntrance, SETTLE_MS } from './terminal-entrance';
+import { WrappedExportMenu } from './wrapped-export-menu';
+import { compactBelow, WrappedScreenBody } from './wrapped-screens';
+
+/** How long each screen stays, once it is in, before the story moves on by itself. */
+export const SCREEN_MS = 8000;
+
+/** Share of the width, from the left, where a tap goes back instead of forward. */
+const BACK_ZONE = 0.3;
+
+/** A press longer than this is a hold (it only pauses); a shorter one is a tap and navigates. */
+const HOLD_MS = 300;
+
+/** The most a single frame adds to the clock, so a tab that slept doesn't skip the screen. */
+const MAX_FRAME_MS = 100;
+
+const isControl = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('a, button, [data-wrapped-export]') !== null;
+
+const prefersReducedMotion = () =>
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * The frame every screen of the wrapped shares: the progress bar, the command line with its
+ * way home, the date note, the navigation and the entrance. Each screen comes in like the
+ * output of a terminal (terminal-entrance.ts); once it is in, the segment of the current screen
+ * fills during SCREEN_MS and then the story moves on by itself; on the last screen it fills and
+ * stays. A tap or click (right 70% forward, left 30% back) and the arrow keys navigate, and the
+ * new screen starts from zero. Holding the pointer down pauses, the space bar pauses and
+ * resumes, and a hidden tab pauses too: the entrance and the time of the screen alike, since
+ * both run on the same clock. Each screen is drawn by WrappedScreenBody and remounted when it
+ * comes in, so its entrance plays again.
+ *
+ * With `exportYear` (only an admin gets it) the command line also has the menu that downloads
+ * the screen as an image; while it is open the story is paused.
+ */
+export function WrappedStory({
+  screens,
+  exportYear,
+}: {
+  screens: WrappedScreen[];
+  exportYear?: number;
+}) {
+  const [index, setIndex] = useState(0);
+  const [exportOpen, setExportOpen] = useState(false);
+  const last = screens.length - 1;
+
+  // What pauses the clock. Refs, not state: the frame loop reads them and nothing re-renders.
+  const held = useRef(false);
+  const stopped = useRef(false);
+  const exporting = useRef(false);
+  const pressedAt = useRef(0);
+  const wasHold = useRef(false);
+  const fill = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+
+  const show = useCallback(
+    (next: (_current: number) => number) => {
+      stopped.current = false;
+      setIndex((current) => Math.min(last, Math.max(0, next(current))));
+    },
+    [last],
+  );
+  const openExport = useCallback((open: boolean) => {
+    exporting.current = open;
+    setExportOpen(open);
+  }, []);
+  const go = useCallback((step: 1 | -1) => show((current) => current + step), [show]);
+
+  // The clock of the current screen: first its entrance, then its time. It restarts whenever
+  // the screen changes. In a layout effect, so the pieces are hidden before the first paint.
+  useLayoutEffect(() => {
+    if (!stage.current || !overlay.current) return;
+    const entrance = prepareEntrance(stage.current, overlay.current, prefersReducedMotion());
+    stage.current.setAttribute('data-entering', '');
+    const startsAt = entrance.total + SETTLE_MS;
+    let elapsed = 0;
+    let previous: number | null = null;
+    let frame = 0;
+    entrance.seek(0);
+    const tick = (now: number) => {
+      const paused =
+        held.current ||
+        stopped.current ||
+        exporting.current ||
+        document.visibilityState === 'hidden';
+      if (previous !== null && !paused) elapsed += Math.min(now - previous, MAX_FRAME_MS);
+      previous = now;
+      entrance.seek(elapsed);
+      const ratio = Math.min(1, Math.max(0, elapsed - startsAt) / SCREEN_MS);
+      if (fill.current) fill.current.style.transform = `scaleX(${ratio})`;
+      if (ratio < 1) frame = requestAnimationFrame(tick);
+      else if (index < last) setIndex(index + 1);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      entrance.finish();
+    };
+  }, [index, last]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      if (event.key === 'Escape' && exporting.current) openExport(false);
+      else if (event.key === 'ArrowRight') go(1);
+      else if (event.key === 'ArrowLeft') go(-1);
+      // On the link or the button the space bar keeps doing what it does there.
+      else if (event.key === ' ' && !isControl(event.target)) {
+        // Holding the bar down repeats the keydown: only the first press toggles the pause.
+        if (!event.repeat) stopped.current = !stopped.current;
+      } else return;
+      // Also keeps the page from scrolling, and VimNavigation (h/l) works through here.
+      event.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [go, openExport]);
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (isControl(event.target)) return;
+    held.current = true;
+    wasHold.current = false;
+    pressedAt.current = event.timeStamp;
+  };
+  const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
+    if (!held.current) return;
+    held.current = false;
+    wasHold.current = event.timeStamp - pressedAt.current >= HOLD_MS;
+  };
+
+  const onClick = (event: MouseEvent<HTMLDivElement>) => {
+    // The link home and the button of the last screen do their own thing.
+    if (isControl(event.target)) return;
+    // With the export menu open, a tap outside it only closes it.
+    if (exportOpen) {
+      openExport(false);
+      return;
+    }
+    // Letting go after a hold only resumes.
+    if (wasHold.current) {
+      wasHold.current = false;
+      return;
+    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    go(event.clientX - rect.left < rect.width * BACK_ZONE ? -1 : 1);
+  };
+
+  const screen = screens[index];
+
+  return (
+    <div
+      onClick={onClick}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onPointerLeave={onPointerUp}
+      onContextMenu={(event) => event.preventDefault()}
+      className="fixed inset-0 touch-manipulation overflow-hidden bg-black font-mono leading-[normal] text-[#e5e5e5] select-none [-webkit-touch-callout:none] [font-variant-ligatures:none]"
+    >
+      {/* The canvas the variants of the wrapped measure (globals.css): the size of the window,
+          except in one under the least size of its design, where it keeps that size and is
+          scaled down to the window. */}
+      <div className="wrapped-canvas">
+        {/* A screen that doesn't fit a short phone tightens up, but only below the command line:
+            the progress bar, the command and the bottom edge stay where they are on every screen.
+            The large design in a low window (`short:`) gives up air around every screen alike. */}
+        <div
+          data-compact={compactBelow(screen)}
+          className="mx-auto flex h-full max-w-[1200px] flex-col gap-4 px-6 pt-5 pb-8 wide:gap-5 wide:pt-9 wide:pb-12 snug:px-10 short:gap-2 short:pt-4 short:pb-5 full:px-[88px]"
+        >
+          <div
+            role="progressbar"
+            aria-label="Progreso del resumen anual"
+            aria-valuemin={1}
+            aria-valuemax={screens.length}
+            aria-valuenow={index + 1}
+            className="flex gap-1"
+          >
+            {screens.map((_, position) => (
+              <div
+                key={position}
+                data-active={position <= index ? '' : undefined}
+                className="h-1 flex-1 overflow-hidden bg-[#333333]"
+              >
+                {/* Remounted with the screen, so the fill of the one that was current starts
+                    clean. */}
+                <div
+                  key={index}
+                  ref={position === index ? fill : undefined}
+                  data-fill
+                  className="h-full origin-left bg-pcnGreen"
+                  style={{ transform: `scaleX(${position < index ? 1 : 0})` }}
+                />
+              </div>
+            ))}
+          </div>
+
+          {/* Remounted with the screen: the entrance rewrites the text of these nodes itself. */}
+          <div
+            key={index}
+            ref={stage}
+            className="wrapped-stage flex min-h-0 grow flex-col gap-4 wide:gap-5 short:gap-2 compact:gap-1.5"
+          >
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-baseline justify-between gap-4 text-[14px] text-[#8a8a8a]">
+                <div>
+                  {screen.command && (
+                    <>
+                      <span className="text-pcnGreen">~/pcn $</span>{' '}
+                      <span data-wrapped-command>{`wrapped --${screen.command}`}</span>
+                      {/* No line height of its own: the glyph may come from another font, and the
+                          row must not grow while it is there. */}
+                      <span data-wrapped-cursor aria-hidden className="leading-[0] text-pcnGreen" />
+                    </>
+                  )}
+                </div>
+                {exportYear === undefined ? (
+                  <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                    cd ~
+                  </Link>
+                ) : (
+                  <div className="flex items-baseline gap-3">
+                    {/* Centred on the text of the link, which keeps giving the row its
+                        baseline. */}
+                    <div className="flex self-center">
+                      <WrappedExportMenu
+                        year={exportYear}
+                        position={index + 1}
+                        kind={screen.kind}
+                        open={exportOpen}
+                        onOpenChange={openExport}
+                      />
+                    </div>
+                    <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                      cd ~
+                    </Link>
+                  </div>
+                )}
+              </div>
+              {screen.note && (
+                <div data-wrapped-note className="text-[12px] text-[#8a8a8a]">
+                  {screen.note}
+                </div>
+              )}
+            </div>
+
+            <div data-wrapped-body className="wrapped-screen flex min-h-0 grow flex-col">
+              <WrappedScreenBody screen={screen} onRestart={() => show(() => 0)} />
+            </div>
+          </div>
+        </div>
+
+        <ChevronLeft
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-5 hidden size-4 -translate-y-1/2 text-[#8a8a8a] wide:block"
+        />
+        <ChevronRight
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 right-5 hidden size-4 -translate-y-1/2 text-[#8a8a8a] wide:block"
+        />
+      </div>
+
+      {/* Where the entrance draws the green line that unveils each chart. Out of the canvas:
+          the entrance places the line by what is on screen. */}
+      <div ref={overlay} aria-hidden className="pointer-events-none absolute inset-0" />
+    </div>
+  );
+}
