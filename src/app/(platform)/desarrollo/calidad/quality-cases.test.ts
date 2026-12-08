@@ -36,7 +36,7 @@ describe('runCommand', () => {
   const seen = (title: string) => title.replaceAll(' › ', ' ');
 
   it.each(titles)(
-    'gives the title of an e2e test with %s to -g as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Playwright sees',
+    'gives the title of an e2e test with %s to -g as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Playwright sees',
     (_name, title, argument) => {
       const command = runCommand({ file: 'tests/e2e/wrapped.spec.ts', layer: 'e2e' }, title);
       expect(argumentsOf(command)).toEqual([
@@ -51,7 +51,7 @@ describe('runCommand', () => {
   );
 
   it.each(titles)(
-    'gives the title of a Jest test with %s to -t as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
+    'gives the title of a Jest test with %s to -t as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
     (_name, title, argument) => {
       const file = 'src/app/(platform)/desarrollo/calidad/quality-cases.test.ts';
       const given = argumentsOf(runCommand({ file, layer: 'component' }, title));

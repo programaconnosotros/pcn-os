@@ -4254,35 +4254,35 @@ export const automatedSuites: AutomatedSuite[] = [
     tests: [
       [
         'TC-PLT-A075',
-        'runCommand › gives the title of an e2e test with double quotes to -g as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Playwright sees',
+        'runCommand › gives the title of an e2e test with double quotes to -g as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Playwright sees',
       ],
       [
         'TC-PLT-A076',
-        'runCommand › gives the title of an e2e test with a single quote to -g as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Playwright sees',
+        'runCommand › gives the title of an e2e test with a single quote to -g as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Playwright sees',
       ],
       [
         'TC-PLT-A077',
-        'runCommand › gives the title of an e2e test with both, a dollar and a backtick to -g as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Playwright sees',
+        'runCommand › gives the title of an e2e test with both, a dollar and a backtick to -g as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Playwright sees',
       ],
       [
         'TC-PLT-A078',
-        'runCommand › gives the title of an e2e test with parentheses, brackets and signs to -g as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Playwright sees',
+        'runCommand › gives the title of an e2e test with parentheses, brackets and signs to -g as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Playwright sees',
       ],
       [
         'TC-PLT-A079',
-        'runCommand › gives the title of a Jest test with double quotes to -t as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
+        'runCommand › gives the title of a Jest test with double quotes to -t as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
       ],
       [
         'TC-PLT-A080',
-        'runCommand › gives the title of a Jest test with a single quote to -t as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
+        'runCommand › gives the title of a Jest test with a single quote to -t as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
       ],
       [
         'TC-PLT-A081',
-        'runCommand › gives the title of a Jest test with both, a dollar and a backtick to -t as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
+        'runCommand › gives the title of a Jest test with both, a dollar and a backtick to -t as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
       ],
       [
         'TC-PLT-A082',
-        'runCommand › gives the title of a Jest test with parentheses, brackets and signs to -t as a single argument, with spaces in place of the › and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
+        'runCommand › gives the title of a Jest test with parentheses, brackets and signs to -t as a single argument, with spaces in place of the separator and escaped, so as a regular expression it matches the title Jest sees, and the file escaped the same way with no -- before it',
       ],
       ['TC-PLT-A083', 'test case repository › gives every case a unique id'],
       [
