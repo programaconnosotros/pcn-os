@@ -528,6 +528,51 @@ describe('WrappedExportMenu', () => {
     });
   });
 
+  describe.each([
+    ['one that trying again may fix', new WrappedVideoError('Frame 33: 500', true), 'reintentar'],
+    ['one for good', new WrappedVideoError('Encoding: failed', false), 'falló'],
+  ])('a failure, %s, that comes in the same render the menu closes in', (_name, error, label) => {
+    /** Lets the failure get from the video to the menu, with nothing drawn yet. */
+    const arrive = async () => {
+      for (let turn = 0; turn < 5; turn++) await Promise.resolve();
+    };
+
+    /** Opened again on that screen it is there, once; closed and opened once more, it is gone. */
+    const shownOnce = async (rerender: (_next: { open?: boolean }) => void) => {
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent(`post${label}`);
+      expect(screen.getByText(label)).toHaveStyle({ color: '#f87171' });
+      await settle(() => rerender({ open: false }));
+      await settle(() => rerender({ open: true }));
+      expect(videoRow('post')).toHaveTextContent('post1080×1350');
+      expect(videoRow('post')).toBeEnabled();
+    };
+
+    it('is shown when the menu is opened again, and gone once that one is closed, when the failure comes first and then the closing', async () => {
+      const { rerender } = await renderMenu(true);
+      await settle(() => fireEvent.click(videoRow('post')));
+      await act(async () => {
+        recordings[0].reject(error);
+        await arrive();
+        rerender({ open: false });
+      });
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      await shownOnce(rerender);
+    });
+
+    it('is shown when the menu is opened again, and gone once that one is closed, when the closing comes first and then the failure', async () => {
+      const { rerender } = await renderMenu(true);
+      await settle(() => fireEvent.click(videoRow('post')));
+      await act(async () => {
+        rerender({ open: false });
+        recordings[0].reject(error);
+        await arrive();
+      });
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      await shownOnce(rerender);
+    });
+  });
+
   it('lets "reintentar" be pressed when the failure came with the menu closed', async () => {
     const { rerender } = await renderMenu(true);
     await settle(() => fireEvent.click(videoRow('story')));

@@ -39,11 +39,12 @@ type VideoAsked = { position: number; kind: WrappedScreen['kind']; format: Expor
  * There is one at a time, whatever screen it is of.
  *
  * A failure is only drawn on the row of the screen its video was of, and it stays until a menu
- * that shows it is closed: one open on that screen (`position` is the screen being shown, from
- * 1). So a video that fails while the menu is closed, or while another screen is shown, is
- * still there when the menu is opened on its screen, and opening and closing the menu on
- * another screen takes nothing away. Asking for a new video puts it in its place. A failure
- * holds nothing: the rows of the other screens can be pressed, and "reintentar" too.
+ * that has shown it is closed: one that was open on that screen (`position` is the screen being
+ * shown, from 1) with the failure already there. So a video that fails while the menu is
+ * closed, as it closes, or while another screen is shown, is still there when the menu is
+ * opened on its screen, and opening and closing the menu on another screen takes nothing away.
+ * Asking for a new video puts it in its place. A failure holds nothing: the rows of the other
+ * screens can be pressed, and "reintentar" too.
  *
  * How long the videos are (`seconds`) is kept here too, so what was chosen on one screen holds
  * on the next ones; a video is as long as was chosen when it was asked for.
@@ -73,14 +74,21 @@ export function useWrappedVideo(year: number | undefined, open: boolean, positio
     shown.current = position;
   }, [position]);
 
-  // Closing the menu clears the failure it was showing: the one of the screen it was open on.
-  // Never the failure of another screen, which nobody has seen, nor the video being made.
+  // The failure an open menu has drawn on its screen: the only one closing the menu clears.
+  const seen = useRef<Job | null>(null);
+  useEffect(() => {
+    if (open && job && job.status !== 'generating' && job.position === position) {
+      seen.current = job;
+    }
+  }, [open, job, position]);
+
+  // Closing the menu clears the failure it was showing: one it drew while open, on the screen
+  // it is closed on. Never a failure that came as the menu closed, nor the one of another
+  // screen, which nobody has seen, nor the video being made.
   useEffect(() => {
     if (open) return;
     setJob((current) =>
-      current && current.status !== 'generating' && current.position === shown.current
-        ? null
-        : current,
+      current && current === seen.current && current.position === shown.current ? null : current,
     );
   }, [open]);
 

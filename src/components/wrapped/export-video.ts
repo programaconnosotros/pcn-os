@@ -140,10 +140,13 @@ export async function recordWrappedVideo(
 
   // The file being written, until it is whole: what a failure has to let go of.
   let unfinished: { cancel: () => Promise<void> } | undefined;
+  // The first frame, decoded before the file is started, until it is drawn: what a failure in
+  // between has to close.
+  let firstBitmap: ImageBitmap | undefined;
   try {
     const { BufferTarget, CanvasSource, Mp4OutputFormat, Output, QUALITY_HIGH } =
       await import('mediabunny');
-    const firstBitmap = await createImageBitmap(blobs[0]);
+    firstBitmap = await createImageBitmap(blobs[0]);
     const { width, height } = firstBitmap;
     const canvas = new OffscreenCanvas(width, height);
     const context = canvas.getContext('2d', { alpha: false })!;
@@ -161,23 +164,32 @@ export async function recordWrappedVideo(
       encoded++;
       report();
     };
-    for (const [index, blob] of blobs.entries()) {
+    for (const blob of blobs) {
       if (stop.signal.aborted) throw new Error('Aborted');
-      const bitmap = index === 0 ? firstBitmap : await createImageBitmap(blob);
-      context.drawImage(bitmap, 0, 0);
-      bitmap.close();
+      const bitmap = firstBitmap ?? (await createImageBitmap(blob));
+      // From here on it is closed as every other frame: once drawn, or when drawing it fails.
+      firstBitmap = undefined;
+      try {
+        context.drawImage(bitmap, 0, 0);
+      } finally {
+        bitmap.close();
+      }
       await write();
     }
     // The canvas keeps the last frame: it is written again, with nothing asked from the server,
     // until the video is as long as it was asked to be.
     for (let written = 0; written < still; written++) await write();
+    // Dropped while the last frame was being written: the file is cancelled, not closed.
+    if (stop.signal.aborted) throw new Error('Aborted');
     await output.finalize();
     unfinished = undefined;
     encoded++;
     report();
     return new Blob([target.buffer!], { type: 'video/mp4' });
   } catch (error) {
-    // Dropped or failed halfway: the encoder is released, whatever it says about that.
+    // Dropped or failed halfway: the first frame is closed if it never got to be drawn, and
+    // the encoder is released, whatever it says about that.
+    firstBitmap?.close();
     await unfinished?.cancel().catch(() => {});
     // The browser could not decode a frame or encode the video: it won't the next time either.
     throw new WrappedVideoError(`Encoding: ${String(error)}`, false);

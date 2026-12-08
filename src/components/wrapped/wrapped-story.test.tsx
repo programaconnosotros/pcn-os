@@ -293,6 +293,33 @@ describe('WrappedStory', () => {
       );
     });
 
+    it('keeps the screen, the menu and the focus when the left or right arrow is pressed with the focus on a duration inside the open menu, and changes the screen again with the focus on the icon, outside the menu', async () => {
+      jest.mocked(canRecordWrappedVideo).mockResolvedValue(true);
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      await act(async () => {});
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      expect(active()).toBe(2);
+      fireEvent.click(icon());
+      const ten = () => screen.getByRole('menuitemradio', { name: '10 s' });
+      act(() => ten().focus());
+      expect(menu()).toContainElement(ten());
+
+      for (const key of ['ArrowRight', 'ArrowLeft']) {
+        fireEvent.keyDown(ten(), { key });
+        expect(active()).toBe(2);
+        expect(menu()).toBeInTheDocument();
+        expect(ten()).toHaveFocus();
+      }
+
+      // On the icon the focus is out of the menu, which is still open: the arrows are the story's.
+      act(() => icon().focus());
+      fireEvent.keyDown(icon(), { key: 'ArrowRight' });
+      expect(active()).toBe(3);
+      fireEvent.keyDown(icon(), { key: 'ArrowLeft' });
+      expect(active()).toBe(2);
+      expect(menu()).toBeInTheDocument();
+    });
+
     describe('with a video being made', () => {
       type Recording = { path: string; fileName: string; signal: AbortSignal; resolve: () => void };
       let recordings: Recording[] = [];

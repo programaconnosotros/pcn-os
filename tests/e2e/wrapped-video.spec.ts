@@ -35,11 +35,28 @@ const duration = (page: Page, seconds: number) =>
 const frameOf = (path: string, time: number | string, video: string) =>
   `${path}?t=${time}&video=${video}`;
 
-/** Va a la pantalla que tiene `heading` y la deja en pausa. */
+/**
+ * Va a la pantalla que muestra `heading` y la deja en pausa. El texto tiene que ser justo ese
+ * y estar visible: uno que solo lo contiene o una copia oculta no cuentan. Recorre las
+ * pantallas una sola vez, de la primera a la última, y si ninguna lo muestra falla diciendo qué
+ * texto buscaba y en cuántas pantallas.
+ */
 const goTo = async (page: Page, heading: string) => {
   await page.goto('/wrapped/2026');
-  while (!(await page.getByText(heading).count())) await page.keyboard.press('ArrowRight');
-  await page.keyboard.press(' ');
+  const screens = Number(await progress(page).getAttribute('aria-valuemax'));
+  const title = page.getByText(heading, { exact: true }).filter({ visible: true });
+  for (let screen = 1; screen <= screens; screen++) {
+    // La pantalla ya cambió antes de mirar si es la que se busca.
+    await expect(activeSegments(page)).toHaveCount(screen);
+    if (await title.count()) {
+      await page.keyboard.press(' ');
+      return;
+    }
+    if (screen < screens) await page.keyboard.press('ArrowRight');
+  }
+  throw new Error(
+    `Ninguna de las ${screens} pantallas de /wrapped/2026 muestra el texto "${heading}"`,
+  );
 };
 
 /** El tamaño, la duración y los cuadros de un MP4, y si su video es H.264. */
@@ -109,6 +126,32 @@ test.describe('as an admin', () => {
     const video = await exportMenu(page).getByText('// video').boundingBox();
     expect(video!.y).toBeGreaterThan(image!.y);
     await expect(videos(page)).toHaveCSS('border-top-width', '1px');
+  });
+
+  test('with the focus on "10 s" inside the open export menu the right and left arrows keep the screen, the menu open and the focus on that button; with the focus on the icon, outside the menu, the right arrow goes on to the next screen', async ({
+    page,
+  }) => {
+    await goTo(page, '// conversaciones');
+    const position = await activeSegments(page).count();
+    await exportIcon(page).click();
+    await duration(page, 10).focus();
+    await expect(duration(page, 10)).toBeFocused();
+
+    for (const arrow of ['ArrowRight', 'ArrowLeft']) {
+      await page.keyboard.press(arrow);
+      // Una pantalla nueva vuelve a montar el menú, y el botón perdería el foco.
+      await expect(duration(page, 10)).toBeFocused();
+      await expect(activeSegments(page)).toHaveCount(position);
+      await expect(
+        page.getByText('// conversaciones', { exact: true }).filter({ visible: true }),
+      ).toHaveCount(1);
+      await expect(exportMenu(page)).toBeVisible();
+    }
+
+    // Con el foco en el ícono, fuera del menú abierto, la flecha es de la historia.
+    await exportIcon(page).focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(activeSegments(page)).toHaveCount(position + 1);
   });
 
   for (const [format, height] of FORMATS) {

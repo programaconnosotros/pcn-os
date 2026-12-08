@@ -31,6 +31,10 @@ const MAX_FRAME_MS = 100;
 const isControl = (target: EventTarget | null) =>
   target instanceof Element && target.closest('a, button, [data-wrapped-export]') !== null;
 
+/** Whether `target` is inside the export menu, open: its rows, not the icon that opens it. */
+const isInExportMenu = (target: EventTarget | null) =>
+  target instanceof Element && target.closest('[data-wrapped-export] [role="menu"]') !== null;
+
 const prefersReducedMotion = () =>
   typeof window.matchMedia === 'function' &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,10 +45,11 @@ const prefersReducedMotion = () =>
  * output of a terminal (terminal-entrance.ts); once it is in, the segment of the current screen
  * fills during SCREEN_MS and then the story moves on by itself; on the last screen it fills and
  * stays. A tap or click (right 70% forward, left 30% back) and the arrow keys navigate, and the
- * new screen starts from zero. Holding the pointer down pauses, the space bar pauses and
- * resumes, and a hidden tab pauses too: the entrance and the time of the screen alike, since
- * both run on the same clock. Each screen is drawn by WrappedScreenBody and remounted when it
- * comes in, so its entrance plays again.
+ * new screen starts from zero; with the focus inside the open export menu the arrows do nothing.
+ * Holding the pointer down pauses, the space bar pauses and resumes, and a hidden tab pauses
+ * too: the entrance and the time of the screen alike, since both run on the same clock. Each
+ * screen is drawn by WrappedScreenBody and remounted when it comes in, so its entrance plays
+ * again.
  *
  * With `exportYear` (only an admin gets it) the command line also has the menu that downloads
  * the screen as an image or as a video; while it is open the story is paused. A video being
@@ -122,8 +127,11 @@ export function WrappedStory({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
       if (event.key === 'Escape' && exporting.current) openExport(false);
-      else if (event.key === 'ArrowRight') go(1);
-      else if (event.key === 'ArrowLeft') go(-1);
+      else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        // With the focus inside the open export menu the arrows are not the story's: the
+        // screen stays, and so does the focus.
+        if (!isInExportMenu(event.target)) go(event.key === 'ArrowRight' ? 1 : -1);
+      }
       // On the link or the button the space bar keeps doing what it does there.
       else if (event.key === ' ' && !isControl(event.target)) {
         // Holding the bar down repeats the keydown: only the first press toggles the pause.

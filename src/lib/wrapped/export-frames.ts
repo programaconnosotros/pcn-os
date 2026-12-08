@@ -4,7 +4,10 @@
 // It is also what makes a video one thing: every frame is drawn from what its first one
 // prepared, so a frame that finds nothing kept is not drawn from something else.
 
-/** Long enough for the slowest video; after it, what is kept is built again. */
+/**
+ * Long enough for the slowest video. After it nothing is built again: the video has to start
+ * again.
+ */
 const KEEP_MS = 5 * 60_000;
 /** Videos being made at once that keep their part; one more drops the oldest. */
 const MOST = 4;
