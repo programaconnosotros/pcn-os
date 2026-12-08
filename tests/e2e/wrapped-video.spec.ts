@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { ALL_FORMATS, BufferSource, Input } from 'mediabunny';
 import sharp from 'sharp';
 import { storageStatePath } from './support/data';
@@ -8,12 +8,13 @@ import { expect, test } from './support/fixtures';
 
 // El video de cada pantalla del wrapped: su entrada, cuadro por cuadro, como un MP4 que arma el
 // navegador con los cuadros que le pide a la ruta de las imágenes (`?t=` milisegundos, y en
-// `&video=` de qué video es cada uno). Solo lo ve y lo baja un admin. Solo lee: no hace falta
-// crear datos.
+// `&video=` de qué video es cada uno). Dura lo que se elige en el menú (5, 10 o 15 segundos, 15
+// si no se elige): la entrada y después su último cuadro quieto. Solo lo ve y lo baja un admin.
+// Solo lee: no hace falta crear datos.
 
 const FPS = 30;
-/** Los cuadros que el último queda quieto al final: dos segundos. */
-const HOLD_FRAMES = 60;
+/** Los segundos que dura el video si no se elige otra cosa. */
+const DEFAULT_SECONDS = 15;
 const FORMATS = [
   ['post', 1350],
   ['story', 1920],
@@ -26,6 +27,9 @@ const exportMenu = (page: Page) => page.getByRole('menu');
 const videos = (page: Page) => exportMenu(page).getByRole('group', { name: '// video' });
 const videoRow = (page: Page, format: string) =>
   videos(page).getByRole('menuitem', { name: new RegExp(`^${format}`) });
+const durations = (page: Page) => videos(page).getByRole('group', { name: 'duración' });
+const duration = (page: Page, seconds: number) =>
+  durations(page).getByRole('menuitemradio', { name: `${seconds} s`, exact: true });
 
 /** La dirección del cuadro `time` del video `video` de la pantalla cuya imagen está en `path`. */
 const frameOf = (path: string, time: number | string, video: string) =>
@@ -54,8 +58,8 @@ const readVideo = async (file: Buffer) => {
   };
 };
 
-/** Cuántos cuadros tiene el video de una entrada de `entranceMs`: los de la entrada y los quietos. */
-const framesOf = (entranceMs: number) => Math.ceil((entranceMs * FPS) / 1000) + 1 + HOLD_FRAMES;
+/** Cuántos cuadros se le piden al servidor para una entrada de `entranceMs`: los quietos no. */
+const entranceFrames = (entranceMs: number) => Math.ceil((entranceMs * FPS) / 1000) + 1;
 
 /** Si no hay nada dibujado entre las filas `from` y `to` de un PNG. */
 const isBlank = async (png: Buffer, from: number, to: number) => {
@@ -87,7 +91,7 @@ const FOOTER_FADE_MS = 333;
 test.describe('as an admin', () => {
   test.use({ storageState: storageStatePath('admin') });
 
-  test('the export menu has the images and the videos, each as a post and a story', async ({
+  test('the export menu has the command, the images and, under a rule, the videos, each as a post and a story with its size', async ({
     page,
   }) => {
     await goTo(page, '// conversaciones');
@@ -108,7 +112,7 @@ test.describe('as an admin', () => {
   });
 
   for (const [format, height] of FORMATS) {
-    test(`downloads the entrance of the screen being shown as an MP4 ${format} of 1080×${height}`, async ({
+    test(`with nothing chosen downloads a 15 second MP4 ${format} of 1080×${height}, named after the screen: only the frames of the entrance are asked for, two at once at most and all with the same id, and the last one stays still; meanwhile the menu shows the percentage with the rest off, and at the end it is at rest and still open`, async ({
       page,
     }) => {
       test.slow();
@@ -141,10 +145,12 @@ test.describe('as an admin', () => {
       const downloading = page.waitForEvent('download', { timeout: 90_000 });
       await videoRow(page, format).click();
 
-      // Mientras se genera: el porcentaje en lugar del tamaño, y el otro video apagado.
+      // Mientras se genera: el porcentaje en lugar del tamaño, y el otro video y las
+      // duraciones apagados.
       await expect(videoRow(page, format)).toHaveText(new RegExp(`^${format}\\d+%$`));
       await expect(videoRow(page, format)).toHaveAttribute('aria-busy', 'true');
       await expect(videoRow(page, other)).toBeDisabled();
+      for (const seconds of [5, 10, 15]) await expect(duration(page, seconds)).toBeDisabled();
 
       const download = await downloading;
       const number = String(position).padStart(2, '0');
@@ -153,13 +159,16 @@ test.describe('as an admin', () => {
       );
       const video = await readVideo(await readFile(await download.path()));
       expect(video).toMatchObject({ mp4: 'MP4', codec: 'avc', width: 1080, height });
-      expect(video.frames).toBe(framesOf(entranceMs));
-      expect(video.duration).toBeCloseTo(framesOf(entranceMs) / FPS, 1);
+      // Sin elegir nada dura 15 segundos justos: la entrada y su último cuadro quieto.
+      expect(video.frames).toBe(DEFAULT_SECONDS * FPS);
+      expect(video.frames).toBe(450);
+      expect(video.duration).toBeCloseTo(DEFAULT_SECONDS, 1);
       expect(video.fps).toBeCloseTo(FPS, 0);
 
+      // Al servidor solo se le piden los cuadros de la entrada.
       expect(mostOpen).toBeLessThanOrEqual(2);
       expect(asked[0]).toBe('?t=0');
-      expect(asked).toHaveLength(framesOf(entranceMs) - HOLD_FRAMES);
+      expect(asked).toHaveLength(entranceFrames(entranceMs));
       expect(asked).toContain(`?t=${entranceMs}`);
       // Todos sus cuadros dicen de qué video son, con un identificador propio.
       expect(ids.size).toBe(1);
@@ -168,9 +177,171 @@ test.describe('as an admin', () => {
       // Terminado, el menú vuelve al reposo y sigue abierto.
       await expect(videoRow(page, format)).toHaveText(`${format}1080×${height}`);
       await expect(videoRow(page, other)).toBeEnabled();
+      await expect(duration(page, 5)).toBeEnabled();
       await expect(exportMenu(page)).toBeVisible();
     });
   }
+
+  test('the durations are three buttons of the same width, at least 24 px high, 6 px apart, in line with the text of the rows, under the row "duración" and above the videos, with 15 s chosen in the green of the icon, the others dim, and text of 11 px centred', async ({
+    page,
+  }) => {
+    await goTo(page, '// conversaciones');
+    await exportIcon(page).click();
+    const options = durations(page).getByRole('menuitemradio');
+    await expect(options).toHaveText(['5 s', '10 s', '15 s']);
+    await expect(duration(page, 15)).toHaveAttribute('aria-checked', 'true');
+    await expect(duration(page, 5)).toHaveAttribute('aria-checked', 'false');
+    await expect(duration(page, 10)).toHaveAttribute('aria-checked', 'false');
+
+    // La historia se dibuja a escala según la ventana: las medidas se llevan a los px del menú.
+    const scale = await exportMenu(page).evaluate(
+      (menu) => menu.getBoundingClientRect().width / (menu as HTMLElement).offsetWidth,
+    );
+    const boxOf = async (locator: Locator) => {
+      const box = (await locator.boundingBox())!;
+      return {
+        x: box.x / scale,
+        y: box.y / scale,
+        width: box.width / scale,
+        height: box.height / scale,
+      };
+    };
+    const [five, ten, fifteen] = await Promise.all(
+      [5, 10, 15].map((seconds) => boxOf(duration(page, seconds))),
+    );
+    const label = await boxOf(durations(page).getByText('duración'));
+    const name = await boxOf(videoRow(page, 'post').locator('span').first());
+    const size = await boxOf(videoRow(page, 'post').locator('span').last());
+    const menu = await boxOf(exportMenu(page));
+
+    // Los tres iguales, en una línea, con 6 px entre uno y otro.
+    for (const box of [five, ten, fifteen]) {
+      expect(box.width).toBeCloseTo(five.width, 1);
+      expect(box.y).toBeCloseTo(five.y, 1);
+    }
+    // El alto es el propio de cada botón, sin la escala de la ventana.
+    for (const seconds of [5, 10, 15]) {
+      const height = await duration(page, seconds).evaluate(
+        (button) => (button as HTMLElement).offsetHeight,
+      );
+      expect(height).toBeGreaterThanOrEqual(24);
+    }
+    expect(ten.x - (five.x + five.width)).toBeCloseTo(6, 1);
+    expect(fifteen.x - (ten.x + ten.width)).toBeCloseTo(6, 1);
+    // Empiezan y terminan donde el texto de las filas: a 12 px de cada borde del menú por dentro.
+    expect(five.x).toBeCloseTo(name.x, 1);
+    // La fila "duración" es una fila más: su caja ocupa el ancho del menú y su texto va a 12 px.
+    expect(label.x).toBeCloseTo(menu.x + 1, 1);
+    await expect(durations(page).getByText('duración')).toHaveCSS('padding-left', '12px');
+    expect(fifteen.x + fifteen.width).toBeCloseTo(size.x + size.width, 1);
+    expect(five.x - (menu.x + 1)).toBeCloseTo(12, 1);
+    expect(menu.x + menu.width - 1 - (fifteen.x + fifteen.width)).toBeCloseTo(12, 1);
+    // La fila "duración" arriba, los botones debajo y después las filas de los videos.
+    expect(five.y).toBeGreaterThanOrEqual(label.y + label.height);
+    expect(name.y).toBeGreaterThanOrEqual(five.y + five.height);
+
+    // El elegido en el verde del ícono; los otros, apagados. Texto de 11 px, centrado.
+    const green = await exportIcon(page).evaluate((icon) => getComputedStyle(icon).color);
+    await expect(duration(page, 15)).toHaveCSS('color', green);
+    await expect(duration(page, 15)).toHaveCSS('border-top-color', green);
+    for (const seconds of [5, 10]) {
+      await expect(duration(page, seconds)).toHaveCSS('color', 'rgb(138, 138, 138)');
+      await expect(duration(page, seconds)).toHaveCSS('border-top-color', 'rgb(38, 38, 38)');
+    }
+    for (const seconds of [5, 10, 15]) {
+      await expect(duration(page, seconds)).toHaveCSS('font-size', '11px');
+      await expect(duration(page, seconds)).toHaveCSS('justify-content', 'center');
+    }
+  });
+
+  test('a duration is chosen with a click, Enter or the space bar, with a green outline on the one focused with the keyboard, without closing the menu or starting a video', async ({
+    page,
+  }) => {
+    await goTo(page, '// conversaciones');
+    let frames = 0;
+    page.on('request', (request) => {
+      if (request.url().includes('/export/')) frames++;
+    });
+    await exportIcon(page).click();
+    await duration(page, 5).click();
+    await expect(duration(page, 5)).toHaveAttribute('aria-checked', 'true');
+    await expect(duration(page, 15)).toHaveAttribute('aria-checked', 'false');
+
+    await duration(page, 10).focus();
+    await page.keyboard.press('Enter');
+    await expect(duration(page, 10)).toHaveAttribute('aria-checked', 'true');
+    await expect(duration(page, 5)).toHaveAttribute('aria-checked', 'false');
+
+    await duration(page, 15).focus();
+    await page.keyboard.press(' ');
+    await expect(duration(page, 15)).toHaveAttribute('aria-checked', 'true');
+    // Con el teclado se ve dónde está el foco: un contorno de 1 px en el verde del ícono, no el
+    // del navegador.
+    const green = await exportIcon(page).evaluate((icon) => getComputedStyle(icon).color);
+    await expect(duration(page, 15)).toHaveCSS('outline-style', 'solid');
+    await expect(duration(page, 15)).toHaveCSS('outline-width', '1px');
+    await expect(duration(page, 15)).toHaveCSS('outline-color', green);
+    await expect(duration(page, 15)).toHaveCSS('outline-offset', '2px');
+
+    await expect(exportMenu(page)).toBeVisible();
+    await expect(videoRow(page, 'post')).toHaveText('post1080×1350');
+    expect(frames).toBe(0);
+  });
+
+  test('with "5 s" chosen the post video, named after the screen, is a 1080×1350 MP4 of 150 frames at 30 a second, 5 seconds long, and only the frames of the entrance are asked for', async ({
+    page,
+  }) => {
+    test.slow();
+    await goTo(page, '// conversaciones');
+    const position = await activeSegments(page).count();
+    const asked: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/export/')) asked.push(request.url());
+    });
+    await exportIcon(page).click();
+    await duration(page, 5).click();
+    const downloading = page.waitForEvent('download', { timeout: 90_000 });
+    await videoRow(page, 'post').click();
+    const download = await downloading;
+    const number = String(position).padStart(2, '0');
+    expect(download.suggestedFilename()).toBe(`wrapped-2026-${number}-conversaciones-post.mp4`);
+    const video = await readVideo(await readFile(await download.path()));
+    expect(video).toMatchObject({ mp4: 'MP4', codec: 'avc', width: 1080, height: 1350 });
+    expect(video.frames).toBe(150);
+    expect(video.duration).toBeCloseTo(5, 1);
+    expect(video.fps).toBeCloseTo(FPS, 0);
+    // Los cuadros pedidos son los de la entrada, dure lo que dure el video.
+    const entranceMs = Number(
+      (
+        await page.request.get(frameOf(`/wrapped/2026/export/${position}/post`, 0, randomUUID()))
+      ).headers()['x-wrapped-entrance-ms'],
+    );
+    expect(asked).toHaveLength(entranceFrames(entranceMs));
+  });
+
+  test('the duration chosen is still chosen on the next screen, when the menu is opened there, with no video asked for', async ({
+    page,
+  }) => {
+    await goTo(page, '// conversaciones');
+    const position = await activeSegments(page).count();
+    let frames = 0;
+    page.on('request', (request) => {
+      if (request.url().includes('/export/')) frames++;
+    });
+    await exportIcon(page).click();
+    await duration(page, 5).click();
+    await expect(duration(page, 5)).toHaveAttribute('aria-checked', 'true');
+    // Se cierra el menú, se pasa a la pantalla siguiente y se lo abre ahí.
+    await exportIcon(page).click();
+    await expect(exportMenu(page)).toHaveCount(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(activeSegments(page)).toHaveCount(position + 1);
+    await exportIcon(page).click();
+    await expect(duration(page, 5)).toHaveAttribute('aria-checked', 'true');
+    await expect(duration(page, 10)).toHaveAttribute('aria-checked', 'false');
+    await expect(duration(page, 15)).toHaveAttribute('aria-checked', 'false');
+    expect(frames).toBe(0);
+  });
 
   test('offers to try again when a frame fails on the server, and makes the video then', async ({
     page,
@@ -194,7 +365,7 @@ test.describe('as an admin', () => {
     expect((await downloading).suggestedFilename()).toMatch(/-conversaciones-post\.mp4$/);
   });
 
-  test('says it failed, with nothing to press, when the route does not answer the frames', async ({
+  test('says it failed, with nothing to press, when the route answers the frames with a 404', async ({
     page,
   }) => {
     await goTo(page, '// conversaciones');
@@ -285,7 +456,7 @@ test.describe('as an admin', () => {
     }
   });
 
-  test('a time that is not one is a 404', async ({ page }) => {
+  test('a time that is not one, or a screen that does not exist, is a 404', async ({ page }) => {
     const video = randomUUID();
     for (const time of ['', 'abc', '-1', '1.5', '60001', '1e3']) {
       const path = frameOf('/wrapped/2026/export/1/post', time, video);
@@ -334,7 +505,7 @@ test.describe('as an admin', () => {
     );
   });
 
-  test('offers to try again when the server no longer has what it prepared for the video', async ({
+  test('offers to try again when the server no longer has what it prepared for the video, and the retry is downloaded as another video with its own id', async ({
     page,
   }) => {
     test.slow();

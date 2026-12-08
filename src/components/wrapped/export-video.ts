@@ -2,16 +2,27 @@ import { EXPORT_FORMAT_NAMES, EXPORT_FORMATS } from '@/lib/wrapped/export';
 
 // The entrance of a screen of the wrapped as a video. The frames are asked from the export route
 // (`?t=` milliseconds in), a few at a time, drawn on a canvas and encoded as an H.264 MP4 here in
-// the browser. The last frame, which is the image of the screen, stays still at the end. Every
-// frame of a video says which video it is of (`&video=`), so the server draws them all from what
-// it prepared for the first one and two videos of the same screen never share it.
+// the browser. The last frame, which is the image of the screen, stays still for the rest of the
+// video: how long the whole video is, entrance included, is chosen among `VIDEO_SECONDS`, and an
+// entrance with more frames than that is kept whole. Every frame of a video says which video it
+// is of (`&video=`), so the server draws them all from what it prepared for the first one and two
+// videos of the same screen never share it.
 
 export const VIDEO_FPS = 30;
-/** How long the last frame stays still. */
-export const HOLD_MS = 2000;
+/**
+ * How long a video can be asked to be, in seconds: the entrance and the last frame still after
+ * it. Three fixed lengths and not any number: each is chosen with one tap and each is tested.
+ */
+export const VIDEO_SECONDS = [5, 10, 15] as const;
+export type VideoSeconds = (typeof VIDEO_SECONDS)[number];
+/** How long it is when nothing else is chosen. */
+export const DEFAULT_VIDEO_SECONDS: VideoSeconds = 15;
 /** How many frames are asked for at once: as many as the server draws at once. */
 const PARALLEL = 2;
-/** How much of the progress is getting the frames; the rest is putting the video together. */
+/**
+ * How much of the progress is getting the frames of the entrance; the rest is putting the video
+ * together, the still frames too.
+ */
 const FETCH_SHARE = 0.9;
 
 /** Why a video could not be made, and whether trying again may make it. */
@@ -71,14 +82,17 @@ const fetchFrame = async (path: string, video: string, at: number, signal: Abort
 };
 
 /**
- * The video of the screen whose image is at `path`. `onProgress` gets how far it is, from 0 to
- * 1: the frames received over the total, then the video being put together. It never goes back
- * and is 1 only when the video is whole.
+ * The video of the screen whose image is at `path`: the entrance, then its last frame still
+ * until the end. It has `seconds` × 30 frames, unless the entrance has more frames than that:
+ * then it has the frames of the entrance, with no still frames. `onProgress` gets how far it is,
+ * from 0 to 1: the frames of the entrance received over their total, then the video being put
+ * together, the still frames counted. It never goes back and is 1 only when the video is whole.
  */
 export async function recordWrappedVideo(
   path: string,
   onProgress: (_fraction: number) => void = () => {},
   signal?: AbortSignal,
+  seconds: VideoSeconds = DEFAULT_VIDEO_SECONDS,
 ): Promise<Blob> {
   const stop = new AbortController();
   signal?.addEventListener('abort', () => stop.abort());
@@ -92,11 +106,17 @@ export async function recordWrappedVideo(
   }
   const times = frameTimes(first.entranceMs);
   const count = times.length;
+  // The video has `seconds` × 30 frames: the ones the entrance does not fill are its last frame
+  // still. An entrance with as many frames leaves none; one with more frames leaves none either,
+  // and the video has the frames of the entrance.
+  const still = Math.max(0, seconds * VIDEO_FPS - count);
   let received = 1;
   let encoded = 0;
-  // Putting it together is a step for each frame and one more to close the file.
+  // Putting it together is a step for each frame, moving or still, and one more to close the file.
   const report = () =>
-    onProgress((received / count) * FETCH_SHARE + (encoded / (count + 1)) * (1 - FETCH_SHARE));
+    onProgress(
+      (received / count) * FETCH_SHARE + (encoded / (count + still + 1)) * (1 - FETCH_SHARE),
+    );
   report();
 
   const blobs = [first.blob, ...new Array<Blob>(count - 1)];
@@ -134,10 +154,12 @@ export async function recordWrappedVideo(
     output.addVideoTrack(source, { frameRate: VIDEO_FPS });
     await output.start();
 
-    let written = 0;
+    // Writes the canvas as the next frame of the video, unless the video was dropped.
     const write = async () => {
-      await source.add(written / VIDEO_FPS, 1 / VIDEO_FPS);
-      written++;
+      if (stop.signal.aborted) throw new Error('Aborted');
+      await source.add(encoded / VIDEO_FPS, 1 / VIDEO_FPS);
+      encoded++;
+      report();
     };
     for (const [index, blob] of blobs.entries()) {
       if (stop.signal.aborted) throw new Error('Aborted');
@@ -145,12 +167,10 @@ export async function recordWrappedVideo(
       context.drawImage(bitmap, 0, 0);
       bitmap.close();
       await write();
-      encoded++;
-      report();
     }
-    // The canvas keeps the last frame: it is written again for as long as it stays still.
-    const hold = Math.round((HOLD_MS * VIDEO_FPS) / 1000);
-    for (let still = 0; still < hold; still++) await write();
+    // The canvas keeps the last frame: it is written again, with nothing asked from the server,
+    // until the video is as long as it was asked to be.
+    for (let written = 0; written < still; written++) await write();
     await output.finalize();
     unfinished = undefined;
     encoded++;
@@ -170,8 +190,9 @@ export async function downloadWrappedVideo(
   fileName: string,
   onProgress?: (_fraction: number) => void,
   signal?: AbortSignal,
+  seconds?: VideoSeconds,
 ) {
-  const blob = await recordWrappedVideo(path, onProgress, signal);
+  const blob = await recordWrappedVideo(path, onProgress, signal, seconds);
   if (signal?.aborted) return;
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');

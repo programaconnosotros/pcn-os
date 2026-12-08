@@ -11,7 +11,14 @@ import {
   type ExportFormat,
 } from '@/lib/wrapped/export';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
-import { canRecordWrappedVideo, downloadWrappedVideo, WrappedVideoError } from './export-video';
+import {
+  canRecordWrappedVideo,
+  DEFAULT_VIDEO_SECONDS,
+  downloadWrappedVideo,
+  VIDEO_SECONDS,
+  WrappedVideoError,
+  type VideoSeconds,
+} from './export-video';
 
 /** The video being made, or the last one that failed: one at a time. */
 type Job = {
@@ -37,10 +44,14 @@ type VideoAsked = { position: number; kind: WrappedScreen['kind']; format: Expor
  * still there when the menu is opened on its screen, and opening and closing the menu on
  * another screen takes nothing away. Asking for a new video puts it in its place. A failure
  * holds nothing: the rows of the other screens can be pressed, and "reintentar" too.
+ *
+ * How long the videos are (`seconds`) is kept here too, so what was chosen on one screen holds
+ * on the next ones; a video is as long as was chosen when it was asked for.
  */
 export function useWrappedVideo(year: number | undefined, open: boolean, position: number) {
   const [canRecord, setCanRecord] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
+  const [seconds, setSeconds] = useState<VideoSeconds>(DEFAULT_VIDEO_SECONDS);
   const recording = useRef<AbortController | null>(null);
 
   // Only whoever has the menu is asked about: finding out loads the encoder.
@@ -88,13 +99,16 @@ export function useWrappedVideo(year: number | undefined, open: boolean, positio
           (fraction) => {
             // Whole only when the video is: until then it stops at 99.
             const percent = fraction >= 1 ? 100 : Math.min(99, Math.floor(fraction * 100));
+            // The same percentage as before, or a lower one, changes nothing: the story is not
+            // drawn again for it.
             setJob((current) =>
-              current?.status === 'generating'
-                ? { ...current, percent: Math.max(current.percent, percent) }
+              current?.status === 'generating' && percent > current.percent
+                ? { ...current, percent }
                 : current,
             );
           },
           control.signal,
+          seconds,
         );
         if (!control.signal.aborted) setJob(null);
       } catch (error) {
@@ -105,10 +119,10 @@ export function useWrappedVideo(year: number | undefined, open: boolean, positio
         if (recording.current === control) recording.current = null;
       }
     },
-    [year],
+    [year, seconds],
   );
 
-  return { canRecord, job, record };
+  return { canRecord, job, record, seconds, setSeconds };
 }
 
 export type WrappedVideo = ReturnType<typeof useWrappedVideo>;
@@ -129,17 +143,21 @@ const RED = STANCE.negativa.color;
 
 const ROW = 'flex items-baseline justify-between gap-4 px-3 py-2';
 const GROUP_TITLE = 'px-3 pt-2 text-[11px] text-[#0a8f73]';
+/** What a row does under the pointer. */
+const ROW_HOVER = 'cursor-pointer hover:bg-pcnGreen/10 hover:text-pcnGreen';
 
 /**
  * What an admin downloads the screen being shown with, for social networks: as an image or as
- * the video of its entrance, each as a post or a story. The video is made in the browser, so
- * the group is only there when the browser can encode it, and it is the story that keeps it
- * (`video`): this menu only shows how it is going and asks for one. The story marks everything
- * inside `data-wrapped-export` as a control: touching it never moves the story.
+ * a video, each as a post or a story. The video is the entrance of the screen and then its last
+ * frame still, as long as the duration chosen here (5, 10 or 15 seconds). It is made in the
+ * browser, so the group is only there when the browser can encode it, and it is the story that
+ * keeps it (`video`), with the duration chosen: this menu only shows how it is going, chooses
+ * the duration and asks for one. The story marks everything inside `data-wrapped-export` as a
+ * control: touching it never moves the story.
  */
 export function WrappedExportMenu({ year, position, kind, open, onOpenChange, video }: Props) {
   const id = useId();
-  const { canRecord, job, record } = video;
+  const { canRecord, job, record, seconds, setSeconds } = video;
 
   const busy = job?.status === 'generating';
 
@@ -174,7 +192,7 @@ export function WrappedExportMenu({ year, position, kind, open, onOpenChange, vi
                 href={exportPath(year, position, format)}
                 download={exportFileName(year, position, kind, format)}
                 onClick={() => onOpenChange(false)}
-                className={`${ROW} text-[#e5e5e5] hover:bg-pcnGreen/10 hover:text-pcnGreen`}
+                className={`${ROW} text-[#e5e5e5] ${ROW_HOVER}`}
               >
                 <span>{format}</span>
                 <span className="text-[#8a8a8a]">{formatSize(format)}</span>
@@ -189,6 +207,34 @@ export function WrappedExportMenu({ year, position, kind, open, onOpenChange, vi
             >
               <div id={`${id}-video`} className={GROUP_TITLE}>
                 {'// video'}
+              </div>
+              {/* How long the videos are: choosing one neither closes the menu nor starts a video. */}
+              <div role="group" aria-labelledby={`${id}-seconds`} className="flex flex-col">
+                <div id={`${id}-seconds`} className={`${ROW} text-[#e5e5e5]`}>
+                  duración
+                </div>
+                <div className="flex gap-1.5 px-3 pb-2">
+                  {VIDEO_SECONDS.map((option) => {
+                    const chosen = option === seconds;
+                    return (
+                      <button
+                        key={option}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={chosen}
+                        disabled={busy}
+                        onClick={() => setSeconds(option)}
+                        className={`flex min-h-6 flex-1 basis-0 items-center justify-center border text-[11px] focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-pcnGreen ${
+                          chosen
+                            ? 'border-pcnGreen bg-pcnGreen/10 text-pcnGreen'
+                            : 'border-[#262626] text-[#8a8a8a]'
+                        } ${busy ? 'opacity-40' : chosen ? 'cursor-pointer' : ROW_HOVER}`}
+                      >
+                        {`${option} s`}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
               {EXPORT_FORMAT_NAMES.map((format) => {
                 const status =
@@ -209,7 +255,7 @@ export function WrappedExportMenu({ year, position, kind, open, onOpenChange, vi
                         ? 'text-pcnGreen'
                         : disabled && status === 'idle'
                           ? 'text-[#e5e5e5] opacity-40'
-                          : `text-[#e5e5e5] ${disabled ? '' : 'cursor-pointer hover:bg-pcnGreen/10 hover:text-pcnGreen'}`
+                          : `text-[#e5e5e5] ${disabled ? '' : ROW_HOVER}`
                     }`}
                   >
                     <span>{format}</span>
