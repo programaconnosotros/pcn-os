@@ -1093,18 +1093,10 @@ test.describe('inside a window of PCN OS', () => {
     await page.setViewportSize({ width: 1470, height: 768 });
     await page.goto('/');
     await expect(osWindow(page, 'Inicio')).toBeVisible();
-    // Desde la cinta de ~/inicio. La cinta solo se muestra el primer diciembre: después, la
-    // ventana va al wrapped igual, como lo haría su enlace.
+    // Desde la cinta de ~/inicio, que está todo el año.
     const window = inWindow(page, 'Inicio');
-    const ribbon = window.getByRole('link', { name: /^Wrapped \d{4}/ });
     await expect(window.locator('html[data-app-ready]')).toBeAttached({ timeout: 30_000 });
-    if (await ribbon.count()) await ribbon.click();
-    else {
-      const frame = await (await osWindow(page, 'Inicio')
-        .locator('iframe')
-        .elementHandle())!.contentFrame();
-      await frame!.goto(new URL('/wrapped', page.url()).href);
-    }
+    await window.getByRole('link', { name: /^Wrapped \d{4}/ }).click();
     await expect(window.getByRole('progressbar')).toBeVisible({ timeout: 30_000 });
     await window.locator('body').press(' ');
   };

@@ -34,10 +34,3 @@ export const defaultWrappedYear = (now: Date) => {
   const lastClosed = monthIndexIn(now) === 11 ? year : year - 1;
   return Math.max(lastClosed, FIRST_WRAPPED_YEAR);
 };
-
-/**
- * Whether the site invites people to the wrapped (the ribbon on the home): only during December of
- * the first year, when it is new. It stops on 1 January and does not come back on later Decembers.
- */
-export const isFirstWrappedDecember = (now: Date) =>
-  yearIn(now) === FIRST_WRAPPED_YEAR && monthIndexIn(now) === 11;
