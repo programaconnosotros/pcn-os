@@ -1,17 +1,17 @@
 import { FeaturedShine } from '@/components/ui/featured-shine';
-import { defaultWrappedYear, isFirstWrappedDecember } from '@/lib/wrapped/year';
+import { defaultWrappedYear } from '@/lib/wrapped/year';
 import { cn } from '@/lib/utils';
 import { Rewind } from 'lucide-react';
 import Link from 'next/link';
 
 /**
- * A slim invitation to the wrapped, shown only while it is new (see `isFirstWrappedDecember`) and
- * to everyone, signed in or not. It reads today's date while rendering, so it belongs on pages
- * rendered per request, like the home; a prerendered page would freeze the date of the build.
+ * A slim invitation to the wrapped, shown all year and to everyone, signed in or not; the year is
+ * the one `/wrapped` opens (`defaultWrappedYear`). It reads today's date while rendering, so it
+ * belongs on pages rendered per request, like the home; a prerendered page would freeze the date
+ * of the build.
  */
 export const WrappedRibbon = ({ className }: { className?: string }) => {
   const now = new Date();
-  if (!isFirstWrappedDecember(now)) return null;
 
   return (
     <Link
