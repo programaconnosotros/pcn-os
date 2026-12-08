@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
 import { prepareEntrance, SETTLE_MS } from './terminal-entrance';
-import { WrappedExportMenu } from './wrapped-export-menu';
+import { useWrappedVideo, WrappedExportMenu } from './wrapped-export-menu';
 import { compactBelow, WrappedScreenBody } from './wrapped-screens';
 
 /** How long each screen stays, once it is in, before the story moves on by itself. */
@@ -47,7 +47,8 @@ const prefersReducedMotion = () =>
  * comes in, so its entrance plays again.
  *
  * With `exportYear` (only an admin gets it) the command line also has the menu that downloads
- * the screen as an image; while it is open the story is paused.
+ * the screen as an image or as a video; while it is open the story is paused. A video being
+ * made goes on with the menu closed and the story moving, until it is downloaded.
  */
 export function WrappedStory({
   screens,
@@ -58,6 +59,8 @@ export function WrappedStory({
 }) {
   const [index, setIndex] = useState(0);
   const [exportOpen, setExportOpen] = useState(false);
+  // Kept here, over the screens: the menu is mounted again with each one, the video is not.
+  const video = useWrappedVideo(exportYear, exportOpen, index + 1);
   const last = screens.length - 1;
 
   // What pauses the clock. Refs, not state: the frame loop reads them and nothing re-renders.
@@ -246,6 +249,7 @@ export function WrappedStory({
                         kind={screen.kind}
                         open={exportOpen}
                         onOpenChange={openExport}
+                        video={video}
                       />
                     </div>
                     <Link href="/" className="text-[12px] hover:text-pcnGreen">

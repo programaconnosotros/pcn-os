@@ -865,8 +865,11 @@ test('the last screen fills up and stays: it neither starts over nor leaves', as
 
 // --- Las imágenes para redes: solo las ve y las baja un admin ---
 
-const exportIcon = (page: Page) => page.getByRole('button', { name: 'Descargar imagen' });
+const exportIcon = (page: Page) => page.getByRole('button', { name: 'Descargar', exact: true });
 const exportMenu = (page: Page) => page.getByRole('menu');
+/** Las filas que bajan la imagen (las del video están en wrapped-video.spec.ts). */
+const imageRows = (page: Page) =>
+  exportMenu(page).getByRole('group', { name: '// imagen' }).getByRole('menuitem');
 
 /** El ancho y el alto de un PNG, leídos de su cabecera. */
 const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) });
@@ -893,10 +896,7 @@ test.describe('as an admin', () => {
     await exportIcon(page).click();
     await expect(exportMenu(page)).toBeVisible();
     await expect(exportMenu(page).getByText('$ wrapped --export')).toBeVisible();
-    await expect(exportMenu(page).getByRole('menuitem')).toHaveText([
-      'post1080×1350',
-      'story1080×1920',
-    ]);
+    await expect(imageRows(page)).toHaveText(['post1080×1350', 'story1080×1920']);
     // Debajo del ícono y alineado a su derecha.
     const menu = await exportMenu(page).boundingBox();
     expect(menu!.y).toBeGreaterThanOrEqual(icon!.y + icon!.height);
@@ -931,7 +931,7 @@ test.describe('as an admin', () => {
       await exportIcon(page).click();
       const [download] = await Promise.all([
         page.waitForEvent('download'),
-        exportMenu(page).getByRole('menuitem', { name: format }).click(),
+        imageRows(page).filter({ hasText: format }).click(),
       ]);
       const number = String(position).padStart(2, '0');
       expect(download.suggestedFilename()).toBe(`wrapped-2026-${number}-opiniones-${format}.png`);
@@ -957,7 +957,7 @@ test.describe('as an admin', () => {
     expect(menu!.x + menu!.width).toBeLessThanOrEqual(864);
     const [download] = await Promise.all([
       page.waitForEvent('download'),
-      exportMenu(page).getByRole('menuitem', { name: 'post' }).click(),
+      imageRows(page).filter({ hasText: 'post' }).click(),
     ]);
     const number = String(position).padStart(2, '0');
     expect(download.suggestedFilename()).toBe(`wrapped-2026-${number}-opiniones-post.png`);
@@ -994,6 +994,20 @@ test.describe('as an admin', () => {
     ]) {
       expect((await page.request.get(path)).status(), path).toBe(404);
     }
+  });
+});
+
+test.describe('as an admin, the fit of the images', () => {
+  test.use({ storageState: storageStatePath('admin') });
+
+  test('the post of Opiniones keeps its three cards', async ({ page }) => {
+    await goTo(page, '// opiniones');
+    const position = await activeSegments(page).count();
+    const cards = ['las más discutidas', 'la mejor recibida', 'la que más dividió'];
+    for (const card of cards) await expect(page.getByText(card)).toBeVisible();
+    const response = await page.request.get(`/wrapped/2026/export/${position}/post`);
+    // Nada perdido: antes de quitar una tarjeta se achica la letra.
+    expect(response.headers()['x-wrapped-fit']).toMatch(/; lost=0; whole$/);
   });
 });
 

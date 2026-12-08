@@ -1,7 +1,14 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
+import { canRecordWrappedVideo, downloadWrappedVideo } from './export-video';
 import { collectPieces, CURSOR } from './terminal-entrance';
 import { SCREEN_MS, WrappedStory } from './wrapped-story';
+
+jest.mock('./export-video', () => ({
+  ...jest.requireActual('./export-video'),
+  canRecordWrappedVideo: jest.fn(),
+  downloadWrappedVideo: jest.fn(),
+}));
 
 const base = { note: null, title: null };
 
@@ -91,6 +98,8 @@ describe('WrappedStory', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     reduceMotion(false);
+    // As in a browser that cannot encode: the menu has only the images, unless a test says so.
+    jest.mocked(canRecordWrappedVideo).mockResolvedValue(false);
   });
   afterEach(() => jest.useRealTimers());
 
@@ -206,13 +215,24 @@ describe('WrappedStory', () => {
   });
 
   describe('the export menu', () => {
-    const icon = () => screen.getByRole('button', { name: 'Descargar imagen' });
+    const icon = () => screen.getByRole('button', { name: 'Descargar' });
     const menu = () => screen.queryByRole('menu');
 
     it('is not there without a year to export: the row is the one of always', () => {
       render(<WrappedStory screens={screens} />);
-      expect(screen.queryByRole('button', { name: 'Descargar imagen' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Descargar' })).not.toBeInTheDocument();
       expect(document.querySelector('[data-wrapped-export]')).toBeNull();
+    });
+
+    it('does not find out whether the browser can make videos for who has no menu', async () => {
+      jest.mocked(canRecordWrappedVideo).mockClear();
+      const { unmount } = render(<WrappedStory screens={screens} />);
+      await act(async () => {});
+      expect(canRecordWrappedVideo).not.toHaveBeenCalled();
+      unmount();
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      await act(async () => {});
+      expect(canRecordWrappedVideo).toHaveBeenCalledTimes(1);
     });
 
     it('sits to the left of the way home', () => {
@@ -271,6 +291,98 @@ describe('WrappedStory', () => {
         'href',
         '/wrapped/2026/export/2/story',
       );
+    });
+
+    describe('with a video being made', () => {
+      type Recording = { path: string; fileName: string; signal: AbortSignal; resolve: () => void };
+      let recordings: Recording[] = [];
+      const videoRow = (format: string) =>
+        within(screen.getByRole('group', { name: '// video' })).getByRole('menuitem', {
+          name: new RegExp(`^${format}`),
+        });
+
+      beforeEach(() => {
+        recordings = [];
+        jest.mocked(canRecordWrappedVideo).mockResolvedValue(true);
+        jest.mocked(downloadWrappedVideo).mockImplementation(
+          (path, fileName, _progress, signal) =>
+            new Promise<void>((resolve) => {
+              recordings.push({ path, fileName, signal: signal!, resolve });
+            }),
+        );
+      });
+
+      /** The story with the video of its first screen started and the menu closed again. */
+      const startVideo = async () => {
+        const view = render(<WrappedStory screens={screens} exportYear={2026} />);
+        await act(async () => {});
+        fireEvent.click(icon());
+        await act(async () => fireEvent.click(videoRow('story')));
+        expect(recordings).toHaveLength(1);
+        fireEvent.click(icon());
+        expect(menu()).not.toBeInTheDocument();
+        return view;
+      };
+
+      it('keeps making it when the story moves on by itself with the menu closed, until it is downloaded', async () => {
+        await startVideo();
+        wait(ENTRANCE_MS + SCREEN_MS + 500);
+        expect(active()).toBe(2);
+        wait(ENTRANCE_MS + SCREEN_MS + 500);
+        expect(active()).toBe(3);
+        expect(recordings[0].signal.aborted).toBe(false);
+
+        // Meanwhile no other can start, on whatever screen the menu is opened.
+        fireEvent.click(icon());
+        expect(videoRow('post')).toBeDisabled();
+        expect(videoRow('story')).toBeDisabled();
+        expect(videoRow('story')).toHaveTextContent('story1080×1920');
+
+        // It ends: the file is the one of the screen it was asked on, and the rows are free.
+        await act(async () => recordings[0].resolve());
+        expect(recordings[0].signal.aborted).toBe(false);
+        expect(recordings[0].path).toBe('/wrapped/2026/export/1/story');
+        expect(recordings[0].fileName).toBe('wrapped-2026-01-portada-story.mp4');
+        expect(videoRow('post')).toBeEnabled();
+        expect(videoRow('story')).toBeEnabled();
+      });
+
+      it('keeps making it when the screen is changed with the arrows, forward and back', async () => {
+        await startVideo();
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        expect(active()).toBe(2);
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        expect(active()).toBe(3);
+        fireEvent.keyDown(window, { key: 'ArrowLeft' });
+        fireEvent.keyDown(window, { key: 'ArrowLeft' });
+        expect(active()).toBe(1);
+        expect(recordings[0].signal.aborted).toBe(false);
+
+        // Back on its screen, the menu still says it is being made.
+        fireEvent.click(icon());
+        expect(videoRow('story')).toHaveAttribute('aria-busy', 'true');
+        expect(videoRow('story')).toHaveTextContent('story0%');
+        await act(async () => recordings[0].resolve());
+        expect(videoRow('story')).toHaveTextContent('story1080×1920');
+        expect(recordings).toHaveLength(1);
+      });
+
+      it('keeps making it when the story starts over from the last screen', async () => {
+        await startVideo();
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        fireEvent.click(screen.getByRole('button', { name: 'verDeNuevo();' }));
+        expect(active()).toBe(1);
+        expect(recordings[0].signal.aborted).toBe(false);
+      });
+
+      it('drops it when the page is left', async () => {
+        const { unmount } = await startVideo();
+        fireEvent.keyDown(window, { key: 'ArrowRight' });
+        expect(recordings[0].signal.aborted).toBe(false);
+        unmount();
+        expect(recordings[0].signal.aborted).toBe(true);
+      });
     });
   });
 

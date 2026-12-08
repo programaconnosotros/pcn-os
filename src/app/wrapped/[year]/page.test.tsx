@@ -236,14 +236,14 @@ describe('/wrapped/[year]', () => {
   it('has no way to download images for whoever is not an admin', async () => {
     await renderPage();
     expect(jest.mocked(WrappedStory).mock.calls[0][0].exportYear).toBeUndefined();
-    expect(screen.queryByRole('button', { name: 'Descargar imagen' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Descargar' })).not.toBeInTheDocument();
   });
 
   it('lets an admin download the screens of that year as images', async () => {
     jest.mocked(getAdminUser).mockResolvedValue({ id: 'admin', role: 'ADMIN' } as never);
     await renderPage();
     expect(jest.mocked(WrappedStory).mock.calls[0][0].exportYear).toBe(2026);
-    expect(screen.getByRole('button', { name: 'Descargar imagen' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descargar' })).toBeInTheDocument();
   });
 
   it('only reads: it counts no visit and writes nothing', async () => {

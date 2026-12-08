@@ -1,6 +1,13 @@
 import { createElement, type CSSProperties, type ReactElement, type ReactNode } from 'react';
 import { ImageResponse } from 'next/og';
 import sharp from 'sharp';
+import {
+  planEntrance,
+  REVEAL_MS,
+  SCAN_MS,
+  type Piece as EntrancePiece,
+  type Step,
+} from '@/components/wrapped/terminal-entrance';
 import { loadFonts } from '@/lib/og/terminal-card';
 import { EXPORT_FORMATS, type ExportFormat } from './export';
 import type {
@@ -26,7 +33,7 @@ import type {
 // mobile screen, enlarged, over a footer with the address. A story has a header too, with the
 // logo, the name of the community and which wrapped it is; a post has none, so the screen starts
 // at the top margin, and says which wrapped it is in the footer, on the right of the address. The
-// screen is drawn as big as it fits, between twice and 1.75 times its size; when it doesn't fit
+// screen is drawn as big as it fits, between twice and 1.7 times its size; when it doesn't fit
 // even at the smallest, it loses lines from the end (rows of a list, a card) until it does. Its
 // height is measured by drawing it, with the same engine that draws the image: a story is
 // measured once, unzoomed, and its height at each zoom worked out from that; a post is drawn at
@@ -35,6 +42,10 @@ import type {
 //
 // Satori (behind next/og) lays out with flexbox only: every box here is a flex container, and a
 // sentence in two colors is made of separate pieces.
+//
+// The same drawing gives the frames of a video: the entrance of the screen, as the page plays it
+// (terminal-entrance.ts). The boxes say which pieces the screen has while they draw it, in
+// reading order, and a frame is the screen with each piece where it is at that instant.
 
 const GREEN = '#04f4be';
 const GREEN_SOFT = 'rgba(4, 244, 190, 0.4)';
@@ -55,7 +66,7 @@ const FOOTER_LINE = 1.2;
 const FOOTER_TOP = 28; // its border and the space under it
 
 /** How much the mobile screen is enlarged, from the biggest to the smallest it may be. */
-export const ZOOMS = [2, 1.9, 1.85, 1.8, 1.75];
+export const ZOOMS = [2, 1.9, 1.85, 1.8, 1.75, 1.7];
 const MEASURE_HEIGHT = 1400;
 
 export type ExportPictures = {
@@ -104,9 +115,222 @@ const LENGTHS = new Set([
 
 type Piece = [text: string, style?: Style];
 
-/** The boxes a screen is built with, every length multiplied by `zoom`. */
-const makeKit = (zoom: number) => {
+// --- The entrance ------------------------------------------------------------------------------
+//
+// A piece is what the page brings in at once: a text, a sentence in several colors, or a graphic
+// (a chart, a photo, a row of squares). The boxes of the kit hand each piece they draw to a
+// stage, in the order they draw them, which is the order they are read in. A stage that plans
+// only keeps them; one that plays a frame answers where each is at that instant.
+
+/** Where a piece is: still to come (null), on its way (0 to 1 of its step) or in (1). */
+type PieceState = { action: Step['action']; progress: number | null };
+
+type Stage = { enter: (_piece: EntrancePiece) => PieceState };
+
+const IN: PieceState = { action: 'show', progress: 1 };
+
+/** The stage that only lists the pieces of a screen. */
+const planStage = () => {
+  const pieces: EntrancePiece[] = [];
+  const stage: Stage = {
+    enter: (piece) => {
+      pieces.push(piece);
+      return IN;
+    },
+  };
+  return { pieces, stage };
+};
+
+/**
+ * The stage of the frame `at` milliseconds into the entrance. A piece is in from the instant
+ * after its turn, so the frame at 0 has none.
+ */
+const frameStage = (steps: Step[], at: number): Stage => {
+  const byPiece = new Map(steps.map((step) => [step.piece, step]));
+  let next = 0;
+  return {
+    enter: () => {
+      const step = byPiece.get(next++);
+      if (!step) return IN;
+      if (at <= step.at) return { action: step.action, progress: null };
+      const progress = step.duration > 0 ? Math.min(1, (at - step.at) / step.duration) : 1;
+      return { action: step.action, progress };
+    },
+  };
+};
+
+const easeOutCubic = (progress: number) => 1 - (1 - progress) ** 3;
+
+/**
+ * How long the footer takes to fade in, once the last piece of the screen is in: ten frames of
+ * the video, which has 30 a second (`VIDEO_FPS` in export-video.ts), a third of a second.
+ */
+export const FOOTER_FADE_MS = Math.round((10 * 1000) / 30);
+
+/** What stands for the footer on a stage: it has the turn after the last piece of the screen. */
+const FOOTER_PIECE: EntrancePiece = { kind: 'graphic' };
+
+/** How much of the footer is seen in a frame; nothing to say once it is whole, as in the image. */
+const footerOpacity = ({ progress }: PieceState) =>
+  progress === null ? 0 : progress < 1 ? progress : undefined;
+
+/**
+ * What is typed of `text` when `shown` characters are: the words that are whole, the one being
+ * typed (`partial`) with how many characters the whole one has, and how far into that last word
+ * the cursor is, in characters.
+ */
+export const typedWords = (text: string, shown: number) => {
+  const typed = text.slice(0, shown);
+  const words = typed.split(/\s+/).filter(Boolean);
+  const all = text.split(/\s+/).filter(Boolean);
+  const last = words.length - 1;
+  return {
+    words: words.map((word, index) => ({ word, length: all[index].length })),
+    // After a space the cursor is one further than the end of the last word.
+    cursor: last < 0 ? 0 : words[last].length + (/\s$/.test(typed) ? 1 : 0),
+  };
+};
+
+const DRAWN = ['border', 'borderTop', 'borderBottom', 'borderLeft', 'backgroundColor'];
+
+/**
+ * The boxes a screen is built with, every length multiplied by `zoom`. With a `stage`, they hand
+ * it the pieces they draw and draw each where the stage says it is.
+ */
+const makeKit = (zoom: number, stage?: Stage) => {
   const s = (length: number) => length * zoom;
+
+  /** Over 0 while a piece draws what it is made of: nothing in it is a piece of its own. */
+  let inside = 0;
+  /** For a box with pieces in it, whether the first of them is still to come. */
+  const waits = new WeakMap<object, boolean>();
+  const unseen = (style: Record<string, unknown>) => ({ ...style, opacity: 0 });
+  const div = (style: Record<string, unknown>, ...children: ReactNode[]) =>
+    createElement('div', { style }, ...children);
+
+  /**
+   * What is typed of a text so far, to go over the text itself: word by word, each with the
+   * room of the whole word, so the lines break where those of the text do (the font has every
+   * character as wide as the next). The cursor is drawn, out of the flow: the font of the image
+   * doesn't have the one of the page.
+   */
+  const typedOver = (
+    out: Record<string, unknown>,
+    content: string,
+    fontSize: number,
+    shown: number,
+  ) => {
+    const cell = s(fontSize * CHAR);
+    const { words, cursor } = typedWords(content, shown);
+    const caret = div({
+      display: 'flex',
+      position: 'absolute',
+      left: cursor * cell,
+      top: '50%',
+      marginTop: -s(fontSize) / 2,
+      width: cell / 2,
+      height: s(fontSize),
+      backgroundColor: out.color ?? TEXT,
+    });
+    return div(
+      {
+        ...out,
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        width: '100%',
+        flexWrap: 'wrap',
+        columnGap: cell,
+      },
+      ...(words.length === 0 ? [div({ display: 'flex', position: 'relative' }, caret)] : []),
+      ...words.map(({ word, length }, index) =>
+        div(
+          { display: 'flex', position: 'relative', minWidth: length * cell },
+          word,
+          index === words.length - 1 && caret,
+        ),
+      ),
+    );
+  };
+
+  /** A text as the piece it is: hidden, counting, being typed or in. */
+  const textPiece = (out: Record<string, unknown>, content: string, fontSize: number) => {
+    const { action, progress } = stage!.enter({
+      kind: 'text',
+      text: content,
+      fontSize,
+      plain: true,
+    });
+    let element = div(out, content);
+    if (progress === null) {
+      element = div(unseen(out), content);
+    } else if (progress < 1 && action === 'count') {
+      const current = Math.round(parseInt(content.replace(/\./g, ''), 10) * easeOutCubic(progress));
+      // Keeps the room of the final number, so its neighbors don't move while it grows.
+      const room = s(content.length * fontSize * CHAR);
+      const least = typeof out.minWidth === 'number' ? out.minWidth : 0;
+      element = div(
+        { ...out, minWidth: Math.max(least, room) },
+        content.includes('.') ? current.toLocaleString('es-AR') : String(current),
+      );
+    } else if (progress < 1 && action === 'type') {
+      // The whole text keeps its place, unseen, and what is typed goes over it.
+      element = div(
+        { display: 'flex', flexDirection: 'column', position: 'relative' },
+        div({ ...out, color: 'transparent' }, content),
+        typedOver(out, content, fontSize, Math.floor(progress * content.length)),
+      );
+    }
+    waits.set(element, progress === null);
+    return element;
+  };
+
+  /** What `draw` draws, as one piece: nothing inside it is a piece of its own. */
+  const whole = (piece: EntrancePiece, draw: () => ReactElement): ReactElement => {
+    if (!stage || inside > 0) return draw();
+    inside++;
+    const drawn = draw();
+    inside--;
+    const { progress } = stage.enter(piece);
+    let element = drawn;
+    if (progress === null) {
+      const props = drawn.props as { style?: Record<string, unknown> };
+      element = createElement(drawn.type, { ...props, style: unseen(props.style ?? {}) });
+    } else if (progress < 1 && piece.kind === 'graphic') {
+      // Unveiled top to bottom behind the green line, as the page does: the step lasts SCAN_MS,
+      // the graphic is fully out at REVEAL_MS of it, and the line goes down in the first half
+      // and fades at the bottom in the second.
+      const unveiled = Math.min(1, (progress * SCAN_MS) / REVEAL_MS);
+      const down = Math.min(1, progress * 2);
+      element = div(
+        { display: 'flex', flexDirection: 'column', position: 'relative' },
+        drawn,
+        unveiled < 1 &&
+          div({
+            display: 'flex',
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            // A little past the end, so a row cut in half by the rounding doesn't show.
+            bottom: -s(1),
+            top: `${unveiled * 100}%`,
+            backgroundColor: '#000000',
+          }),
+        div({
+          display: 'flex',
+          position: 'absolute',
+          left: 0,
+          width: '100%',
+          top: `${down * 100}%`,
+          height: s(2),
+          backgroundColor: GREEN,
+          opacity: progress < 0.5 ? 1 : 2 * (1 - progress),
+        }),
+      );
+    }
+    waits.set(element, progress === null);
+    return element;
+  };
 
   const box = (style: Style, ...children: ReactNode[]): ReactElement => {
     const { bt, bb, bl, ba, blw, px, py, clamp, ellipsis, bold, ...rest } = style;
@@ -130,12 +354,40 @@ const makeKit = (zoom: number) => {
         textOverflow: 'ellipsis',
       });
     }
-    return createElement(
-      'div',
-      { style: out },
-      ...children.filter((child) => child !== null && child !== false && child !== undefined),
+    const kids = children.filter(
+      (child) => child !== null && child !== false && child !== undefined,
     );
+    if (!stage || inside > 0) return div(out, ...kids);
+
+    const hasBox = DRAWN.some((key) => out[key] !== undefined);
+    if (kids.length === 0) {
+      // A line or a block of color by itself comes in at its turn, like a piece.
+      if (!hasBox) return div(out);
+      const { progress } = stage.enter({ kind: 'text', text: '', fontSize: 0, plain: true });
+      const element = div(progress === null ? unseen(out) : out);
+      waits.set(element, progress === null);
+      return element;
+    }
+    if (kids.every((kid) => typeof kid === 'string' || typeof kid === 'number')) {
+      const content = kids.join('');
+      // A blank that only keeps a place is no piece: there is nothing to show.
+      if (!content.trim()) return div(out, ...kids);
+      return textPiece(out, content, typeof rest.fontSize === 'number' ? rest.fontSize : 0);
+    }
+    // A box with a border or a background comes in with the first piece inside it, never empty.
+    const first = kids.find((kid) => typeof kid === 'object' && waits.has(kid));
+    const waiting = first === undefined ? undefined : waits.get(first as object);
+    const element = div(waiting && hasBox ? unseen(out) : out, ...kids);
+    if (waiting !== undefined) waits.set(element, waiting);
+    return element;
   };
+
+  /** A line that comes in at once, whatever it is made of: a sentence in colors, a legend. */
+  const piece = (style: Style, parts: () => ReactNode[]) =>
+    whole({ kind: 'text', text: '', fontSize: 0, plain: false }, () => box(style, ...parts()));
+
+  /** A chart, a photo or a row of squares: unveiled top to bottom when it comes in. */
+  const graphic = (draw: () => ReactElement) => whole({ kind: 'graphic' }, draw);
 
   const col = (style: Style, ...children: ReactNode[]) =>
     box({ flexDirection: 'column', ...style }, ...children);
@@ -143,16 +395,15 @@ const makeKit = (zoom: number) => {
   const text = (style: Style, content: string | number) => box(style, String(content));
 
   /** A sentence of pieces in different colors, word by word so it wraps like one text. */
-  const words = (style: Style & { fontSize: number }, ...pieces: (Piece | null | false)[]) =>
-    box(
-      { flexWrap: 'wrap', columnGap: style.fontSize * CHAR, ...style },
-      ...pieces.flatMap((piece) => {
-        if (!piece) return [];
-        const [content, pieceStyle = {}] = piece;
+  const words = (style: Style & { fontSize: number }, ...parts: (Piece | null | false)[]) =>
+    piece({ flexWrap: 'wrap', columnGap: style.fontSize * CHAR, ...style }, () =>
+      parts.flatMap((part) => {
+        if (!part) return [];
+        const [content, partStyle = {}] = part;
         return content
           .split(/\s+/)
           .filter(Boolean)
-          .map((word) => text(pieceStyle, word));
+          .map((word) => text(partStyle, word));
       }),
     );
 
@@ -179,53 +430,70 @@ const makeKit = (zoom: number) => {
     box({ alignItems: 'flex-end', gap: 28 }, stat(hero, size), ...others.map((o) => stat(o, 32)));
 
   const squares = (colors: string[], size: number, gap: number, wrap = false) =>
-    box(
-      { gap, ...(wrap && { flexWrap: 'wrap' }) },
-      ...colors.map((color) => box({ width: size, height: size, backgroundColor: color })),
+    graphic(() =>
+      box(
+        { gap, ...(wrap && { flexWrap: 'wrap' }) },
+        ...colors.map((color) => box({ width: size, height: size, backgroundColor: color })),
+      ),
     );
 
   /** Horizontal bars, the first in solid green, each as long as its share of the first. */
   const rankBars = (bars: RankedBar[], variant: 'topics' | 'sites') => {
     const max = Math.max(1, ...bars.map(({ value }) => value));
     const topics = variant === 'topics';
-    return col(
-      { gap: topics ? 9 : 18 },
-      ...bars.map(({ label, value }, index) =>
-        box(
-          { alignItems: 'center', gap: 12, fontSize: topics ? 13 : 12 },
+    const rows = () =>
+      col(
+        { gap: topics ? 9 : 18 },
+        ...bars.map(({ label, value }, index) =>
           box(
-            {
-              width: topics ? 104 : 172,
-              flexShrink: 0,
-              color: index === 0 ? TEXT : SOFT,
-              ellipsis: true,
-            },
-            label,
-          ),
-          box(
-            { flex: 1, height: 14 },
-            box({
-              width: `${(value / max) * 100}%`,
-              height: '100%',
-              backgroundColor: index === 0 ? GREEN : GREEN_SOFT,
-            }),
-          ),
-          box(
-            {
-              width: topics ? 32 : 28,
-              flexShrink: 0,
-              justifyContent: 'flex-end',
-              color: index === 0 ? TEXT : DIM,
-              bold: index === 0,
-            },
-            String(value),
+            { alignItems: 'center', gap: 12, fontSize: topics ? 13 : 12 },
+            box(
+              {
+                width: topics ? 104 : 172,
+                flexShrink: 0,
+                color: index === 0 ? TEXT : SOFT,
+                ellipsis: true,
+              },
+              label,
+            ),
+            box(
+              { flex: 1, height: 14 },
+              box({
+                width: `${(value / max) * 100}%`,
+                height: '100%',
+                backgroundColor: index === 0 ? GREEN : GREEN_SOFT,
+              }),
+            ),
+            box(
+              {
+                width: topics ? 32 : 28,
+                flexShrink: 0,
+                justifyContent: 'flex-end',
+                color: index === 0 ? TEXT : DIM,
+                bold: index === 0,
+              },
+              String(value),
+            ),
           ),
         ),
-      ),
-    );
+      );
+    return graphic(rows);
   };
 
-  return { s, box, col, text, words, title, stat, statGroup, squares, rankBars };
+  return {
+    s,
+    box,
+    col,
+    text,
+    words,
+    piece,
+    graphic,
+    title,
+    stat,
+    statGroup,
+    squares,
+    rankBars,
+  };
 };
 
 type Kit = ReturnType<typeof makeKit>;
@@ -241,7 +509,7 @@ type Draw = {
 
 // --- The twelve screens ------------------------------------------------------------------------
 
-const portada = (screen: PortadaScreen, { kit: { col, box, text, title } }: Draw) =>
+const portada = (screen: PortadaScreen, { kit: { col, text, piece, title } }: Draw) =>
   col(
     { gap: 32 },
     col(
@@ -253,11 +521,10 @@ const portada = (screen: PortadaScreen, { kit: { col, box, text, title } }: Draw
     col(
       { gap: 6 },
       ...screen.branches.map((branch, index) =>
-        box(
-          { fontSize: 14, gap: 14 * CHAR },
+        piece({ fontSize: 14, gap: 14 * CHAR }, () => [
           text({ color: DIM }, index === screen.branches.length - 1 ? '└──' : '├──'),
           text({}, branch),
-        ),
+        ]),
       ),
     ),
   );
@@ -309,7 +576,7 @@ const PICTURE_STEPS = 7;
 
 const convocante = (
   screen: ConvocanteScreen,
-  { kit: { s, col, box, text, title, stat }, width, level, pictures }: Draw,
+  { kit: { s, col, box, text, graphic, title, stat }, width, level, pictures }: Draw,
 ) =>
   col(
     { gap: 22, paddingTop: 8 },
@@ -323,12 +590,14 @@ const convocante = (
     ),
     // The photo fills its place; the flyer is shown whole, whatever its shape.
     pictures.picture &&
-      createElement('img', {
-        src: pictures.picture.src,
-        width: s(width),
-        height: s(PICTURE_HEIGHT - level * PICTURE_STEP),
-        style: { objectFit: pictures.picture.kind === 'photo' ? 'cover' : 'contain' },
-      }),
+      graphic(() =>
+        createElement('img', {
+          src: pictures.picture!.src,
+          width: s(width),
+          height: s(PICTURE_HEIGHT - level * PICTURE_STEP),
+          style: { objectFit: pictures.picture!.kind === 'photo' ? 'cover' : 'contain' },
+        }),
+      ),
   );
 
 const charlas = (
@@ -379,7 +648,7 @@ const BAR_HEIGHT = 110;
 
 const conversaciones = (
   screen: ConversacionesScreen,
-  { kit: { col, box, text, words, title, statGroup }, level }: Draw,
+  { kit: { col, box, text, words, graphic, title, statGroup }, level }: Draw,
 ) => {
   const busiest = screen.busiest.slice(0, Math.max(0, screen.busiest.length - level));
   const max = Math.max(1, ...(screen.chart?.bars ?? []).map(({ value }) => value));
@@ -396,25 +665,27 @@ const conversaciones = (
       screen.chart &&
         col(
           { gap: 16 },
-          box(
-            { alignItems: 'flex-end', gap: 6, height: 160, fontSize: 11 },
-            ...screen.chart.bars.map(({ label, value, peak }) =>
-              col(
-                {
-                  flex: 1,
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  gap: 6,
-                  height: '100%',
-                },
-                value > 0 && text({ color: peak ? TEXT : DIM, bold: peak }, value),
-                value > 0 &&
-                  box({
-                    width: '100%',
-                    height: (value / max) * BAR_HEIGHT,
-                    backgroundColor: peak ? GREEN : GREEN_SOFT,
-                  }),
-                text({ color: DIM }, label),
+          graphic(() =>
+            box(
+              { alignItems: 'flex-end', gap: 6, height: 160, fontSize: 11 },
+              ...screen.chart!.bars.map(({ label, value, peak }) =>
+                col(
+                  {
+                    flex: 1,
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    gap: 6,
+                    height: '100%',
+                  },
+                  value > 0 && text({ color: peak ? TEXT : DIM, bold: peak }, value),
+                  value > 0 &&
+                    box({
+                      width: '100%',
+                      height: (value / max) * BAR_HEIGHT,
+                      backgroundColor: peak ? GREEN : GREEN_SOFT,
+                    }),
+                  text({ color: DIM }, label),
+                ),
               ),
             ),
           ),
@@ -509,7 +780,7 @@ const temas = (
 
 const opiniones = (
   screen: OpinionesScreen,
-  { kit: { col, box, text, words, title, statGroup, squares }, level }: Draw,
+  { kit: { col, box, text, words, piece, graphic, title, statGroup, squares }, level }: Draw,
 ) => {
   const cards = screen.cards.slice(0, Math.max(1, screen.cards.length - level));
   const card = ({ heading, name, detail, rows }: OpinionCardData) =>
@@ -538,20 +809,21 @@ const opiniones = (
       screen.stance &&
         col(
           { gap: 8 },
-          box(
-            { height: 12, gap: 2 },
-            ...screen.stance.parts.map(({ value, color }) =>
-              box({ flexGrow: value, flexShrink: 1, flexBasis: 0, backgroundColor: color }),
+          graphic(() =>
+            box(
+              { height: 12, gap: 2 },
+              ...screen.stance!.parts.map(({ value, color }) =>
+                box({ flexGrow: value, flexShrink: 1, flexBasis: 0, backgroundColor: color }),
+              ),
             ),
           ),
           box(
             { gap: 20, fontSize: 12, color: SOFT },
             ...screen.stance.parts.map(({ value, label }) =>
-              box(
-                { gap: 12 * CHAR, flexShrink: 0, whiteSpace: 'nowrap' },
+              piece({ gap: 12 * CHAR, flexShrink: 0, whiteSpace: 'nowrap' }, () => [
                 text({ color: TEXT, bold: true }, value),
                 text({}, label),
-              ),
+              ]),
             ),
           ),
         ),
@@ -570,11 +842,10 @@ const opiniones = (
           box(
             { gap: 16, fontSize: 11, color: SOFT },
             ...screen.legend.map(({ label, color }) =>
-              box(
-                { alignItems: 'center', gap: 6 },
+              piece({ alignItems: 'center', gap: 6 }, () => [
                 box({ width: 10, height: 10, backgroundColor: color }),
                 text({}, label),
-              ),
+              ]),
             ),
           ),
       ),
@@ -587,7 +858,7 @@ const LINE_WIDTH = 500;
 const monthLine = (
   { values, labels, peakIndex }: NonNullable<LinksScreen['monthly']>,
   height: number,
-  { kit: { s, col, box, text }, width }: Draw,
+  { kit: { s, col, box, text, graphic }, width }: Draw,
 ) => {
   const max = Math.max(1, ...values);
   const step = Math.max(1, values.length - 1);
@@ -604,54 +875,57 @@ const monthLine = (
   const scale = (width - EDGE * 2) / LINE_WIDTH;
   const margin = EDGE / scale;
   const LABEL = 60;
-  return col(
-    {},
-    box(
-      { position: 'relative' },
-      createElement(
-        'svg',
-        {
-          viewBox: `${-margin} -18 ${LINE_WIDTH + margin * 2} ${height + 18 + margin}`,
-          width: s(width),
-          height: s((height + 18 + margin) * scale),
-        },
-        createElement('polygon', {
-          points: `0,${height} ${line} ${LINE_WIDTH},${height}`,
-          fill: 'rgba(4, 244, 190, 0.12)',
-        }),
-        createElement('polyline', { points: line, fill: 'none', stroke: GREEN, strokeWidth: 2 }),
-        ...points.map(({ x, y }, index) =>
-          createElement('circle', {
-            key: index,
-            cx: x,
-            cy: y,
-            r: index === peakIndex ? 5 : 3,
-            fill: index === peakIndex ? GREEN : '#0a8f73',
+  // The line, the figure of its peak and the months under it are one graphic.
+  return graphic(() =>
+    col(
+      {},
+      box(
+        { position: 'relative' },
+        createElement(
+          'svg',
+          {
+            viewBox: `${-margin} -18 ${LINE_WIDTH + margin * 2} ${height + 18 + margin}`,
+            width: s(width),
+            height: s((height + 18 + margin) * scale),
+          },
+          createElement('polygon', {
+            points: `0,${height} ${line} ${LINE_WIDTH},${height}`,
+            fill: 'rgba(4, 244, 190, 0.12)',
           }),
+          createElement('polyline', { points: line, fill: 'none', stroke: GREEN, strokeWidth: 2 }),
+          ...points.map(({ x, y }, index) =>
+            createElement('circle', {
+              key: index,
+              cx: x,
+              cy: y,
+              r: index === peakIndex ? 5 : 3,
+              fill: index === peakIndex ? GREEN : '#0a8f73',
+            }),
+          ),
+        ),
+        // The figure of the peak, over it (satori draws no text inside an svg).
+        box(
+          {
+            position: 'absolute',
+            top: 0,
+            left: EDGE + peak.x * scale - LABEL / 2,
+            width: LABEL,
+            justifyContent: 'center',
+            fontSize: 12 * scale,
+            lineHeight: 1,
+            bold: true,
+            color: GREEN,
+          },
+          String(peak.value),
         ),
       ),
-      // The figure of the peak, over it (satori draws no text inside an svg).
       box(
-        {
-          position: 'absolute',
-          top: 0,
-          left: EDGE + peak.x * scale - LABEL / 2,
-          width: LABEL,
-          justifyContent: 'center',
-          fontSize: 12 * scale,
-          lineHeight: 1,
-          bold: true,
-          color: GREEN,
-        },
-        String(peak.value),
-      ),
-    ),
-    box(
-      { justifyContent: 'space-between', px: 6, paddingTop: 2, fontSize: 11 },
-      ...labels.map((label, index) =>
-        box(
-          { width: 12, justifyContent: 'center', color: index === peakIndex ? TEXT : DIM },
-          text({}, label),
+        { justifyContent: 'space-between', px: 6, paddingTop: 2, fontSize: 11 },
+        ...labels.map((label, index) =>
+          box(
+            { width: 12, justifyContent: 'center', color: index === peakIndex ? TEXT : DIM },
+            text({}, label),
+          ),
         ),
       ),
     ),
@@ -691,7 +965,7 @@ const links = (screen: LinksScreen, draw: Draw) => {
 
 const consejos = (
   screen: ConsejosScreen,
-  { kit: { col, box, text, words, title, statGroup, squares }, level }: Draw,
+  { kit: { col, box, text, words, piece, title, statGroup, squares }, level }: Draw,
 ) => {
   const { ofTen } = screen;
   const fortunes = screen.fortunes.slice(0, Math.max(0, screen.fortunes.length - level));
@@ -749,11 +1023,10 @@ const consejos = (
                   backgroundColor: 'rgba(4, 244, 190, 0.04)',
                   padding: 12,
                 },
-                box(
-                  { justifyContent: 'space-between', fontSize: 11 },
+                piece({ justifyContent: 'space-between', fontSize: 11 }, () => [
                   text({ color: '#0a8f73' }, '$ fortune --consejos'),
                   text({ color: 'rgba(4, 244, 190, 0.7)' }, `#${hash}`),
-                ),
+                ]),
                 box({ fontSize: 12, lineHeight: 1.5, color: TEXT, clamp: 5 }, `“${content}”`),
                 words(
                   { fontSize: 11, color: DIM },
@@ -812,7 +1085,7 @@ const comunidad = (
 
 const WEEK_HEIGHT = 110;
 
-const repo = (screen: RepoScreen, { kit: { col, box, text, title, statGroup } }: Draw) => {
+const repo = (screen: RepoScreen, { kit: { col, box, text, graphic, title, statGroup } }: Draw) => {
   const max = Math.max(1, ...(screen.weekly?.values ?? []));
   return col(
     { gap: 28, paddingTop: 8 },
@@ -821,14 +1094,16 @@ const repo = (screen: RepoScreen, { kit: { col, box, text, title, statGroup } }:
       { gap: 14 },
       screen.weekly && text({ fontSize: 12, color: SOFT }, screen.weekly.heading),
       screen.weekly &&
-        box(
-          { alignItems: 'flex-end', gap: 2, height: WEEK_HEIGHT },
-          ...screen.weekly.values.map((value) =>
-            box({
-              flex: 1,
-              height: Math.max(1, (value / max) * WEEK_HEIGHT),
-              backgroundColor: value > 0 ? GREEN : LINE,
-            }),
+        graphic(() =>
+          box(
+            { alignItems: 'flex-end', gap: 2, height: WEEK_HEIGHT },
+            ...screen.weekly!.values.map((value) =>
+              box({
+                flex: 1,
+                height: Math.max(1, (value / max) * WEEK_HEIGHT),
+                backgroundColor: value > 0 ? GREEN : LINE,
+              }),
+            ),
           ),
         ),
       col(
@@ -1008,8 +1283,18 @@ export const roomFor = (frame: Frame) => {
   return height - PADDING_Y[frame.format] * 2 - top - FRAME_GAP - footer;
 };
 
-/** The image: the screen in its frame, `top` pixels down from the start of its room. */
-export const drawFrame = (frame: Frame, logo: string | null, body: ReactElement, top = 0) => {
+/**
+ * The image: the screen in its frame, `top` pixels down from the start of its room. In a frame of
+ * the video the footer may be on its way in: `fade` is how much of it is seen, all of it (its
+ * line, the address, the note and which wrapped it is) at once and in its place.
+ */
+export const drawFrame = (
+  frame: Frame,
+  logo: string | null,
+  body: ReactElement,
+  top = 0,
+  fade?: number,
+) => {
   const { box, col, text } = makeKit(1);
   const { width, height, header } = EXPORT_FORMATS[frame.format];
   const footer: Style = {
@@ -1019,6 +1304,7 @@ export const drawFrame = (frame: Frame, logo: string | null, body: ReactElement,
     fontSize: FOOTER_FONT,
     lineHeight: FOOTER_LINE,
     color: DIM,
+    ...(fade !== undefined && { opacity: fade }),
   };
   const notes = noteLines(frame).map((line) => text({ whiteSpace: 'nowrap' }, line));
   return col(
@@ -1226,37 +1512,106 @@ export const chooseDrawnFit = async (
   return { zoom: ZOOMS[ZOOMS.length - 1], level: levels, fits: false };
 };
 
-/** The image of `screen` in `format`, as a PNG, and how the screen was fitted into it. */
-export async function renderWrappedExport({
-  screen,
-  pictures,
-  ...frame
-}: Frame & { screen: WrappedScreen; pictures: ExportPictures }): Promise<{
-  png: Buffer;
+type ExportInput = Frame & { screen: WrappedScreen; pictures: ExportPictures };
+
+/**
+ * The pieces of a screen in the order they are drawn, which is the order they come in: what
+ * the plan of its entrance is worked out from.
+ */
+export const entrancePieces = (
+  screen: WrappedScreen,
+  draw: Omit<Draw, 'kit'> & { zoom: number },
+): EntrancePiece[] => {
+  const { pieces, stage } = planStage();
+  drawScreen(screen, { ...draw, kit: makeKit(draw.zoom, stage) });
+  return pieces;
+};
+
+/** A screen ready to be drawn: fitted into its image, with the plan of its entrance. */
+export type PreparedExport = ExportInput & {
   fit: ExportFit;
-}> {
+  /** How far down the screen starts in its room. */
+  top: number;
+  /**
+   * When each piece comes in, as on the page; the image has no command or note of its own. The
+   * last step is the footer fading in, once every piece is in.
+   */
+  steps: Step[];
+  /** How long the entrance takes, the footer included: the frame at this instant is the image. */
+  entranceMs: number;
+};
+
+/**
+ * Fits `screen` into the image of `format` and plans its entrance. This is the costly part (the
+ * screen is drawn several times to be measured), done once for an image and once for all the
+ * frames of a video.
+ */
+export async function prepareWrappedExport(input: ExportInput): Promise<PreparedExport> {
+  const { screen, pictures, ...frame } = input;
   const { format } = frame;
   const room = roomFor(frame);
-  const { width, height, header } = EXPORT_FORMATS[format];
   // A story keeps the fit worked out from its unzoomed height; a post is drawn at each zoom.
-  const fit = header
+  const fit = EXPORT_FORMATS[format].header
     ? await chooseFit(room, dropLevels(screen), (zoom, level) =>
         measure(screen, { format, width: contentWidth / zoom, level, pictures }),
       )
     : await chooseDrawnFit(dropLevels(screen), (zoom, level) =>
         fitsDrawn(screen, room, { format, zoom, level, pictures }),
       );
-  const body = drawScreen(screen, {
-    kit: makeKit(fit.zoom),
-    format,
-    width: contentWidth / fit.zoom,
-    level: fit.level,
-    pictures,
-  });
   // The closing of a post is short and has the room to itself: centered, instead of at the top.
   const top =
     format === 'post' && screen.kind === 'cierre'
       ? await centeredTop(screen, room, { format, zoom: fit.zoom, level: fit.level, pictures })
       : 0;
-  return { png: await toPng(drawFrame(frame, pictures.logo, body, top), width, height), fit };
+  const pieces = entrancePieces(screen, {
+    format,
+    zoom: fit.zoom,
+    width: contentWidth / fit.zoom,
+    level: fit.level,
+    pictures,
+  });
+  const { steps, total } = planEntrance({ command: null, note: false, pieces });
+  // Until the last piece has had its turn and the last number or graphic has finished.
+  const piecesMs = Math.ceil(Math.max(total, ...steps.map((step) => step.at + step.duration)));
+  // Then the footer, as one more piece after the last of the screen.
+  const footer: Step = {
+    at: piecesMs,
+    duration: FOOTER_FADE_MS,
+    action: 'show',
+    piece: pieces.length,
+  };
+  return { ...input, fit, top, steps: [...steps, footer], entranceMs: piecesMs + FOOTER_FADE_MS };
+}
+
+/** What the engine draws for a prepared screen: the image, or its entrance `at` milliseconds in. */
+export const exportElement = (prepared: PreparedExport, at?: number) => {
+  const { screen, pictures, fit, top, steps, entranceMs, ...frame } = prepared;
+  const stage = at === undefined ? undefined : frameStage(steps, Math.min(at, entranceMs));
+  const body = drawScreen(screen, {
+    kit: makeKit(fit.zoom, stage),
+    format: frame.format,
+    width: contentWidth / fit.zoom,
+    level: fit.level,
+    pictures,
+  });
+  // The screen has handed the stage its pieces by now: the next turn is the one of the footer.
+  const footer = stage?.enter(FOOTER_PIECE);
+  return drawFrame(frame, pictures.logo, body, top, footer && footerOpacity(footer));
+};
+
+/**
+ * A prepared screen as a PNG. With `at`, the frame of its entrance that many milliseconds in:
+ * none of its pieces and no footer at 0, and the same picture as the image from `entranceMs` on.
+ */
+export const drawWrappedExport = (prepared: PreparedExport, at?: number) => {
+  const { width, height } = EXPORT_FORMATS[prepared.format];
+  return toPng(exportElement(prepared, at), width, height);
+};
+
+/** The image of `screen` in `format`, as a PNG, and how the screen was fitted into it. */
+export async function renderWrappedExport(
+  input: ExportInput,
+): Promise<{ png: Buffer; fit: ExportFit }> {
+  const prepared = await prepareWrappedExport(input);
+  return { png: await drawWrappedExport(prepared), fit: prepared.fit };
 }
