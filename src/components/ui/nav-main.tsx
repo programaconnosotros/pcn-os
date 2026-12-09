@@ -17,6 +17,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from '@/components/ui/sidebar';
+import { FeaturedShine } from '@/components/ui/featured-shine';
 import { cn } from '@/lib/utils';
 
 export interface NavItem {
@@ -26,6 +27,8 @@ export interface NavItem {
   badge?: number;
   /** Things added since the visitor last looked (the feed's unseen headlines). */
   fresh?: number;
+  /** Stands out from the rest of the menu: green, with a pulsing label and a light sweep. */
+  featured?: boolean;
   items?: {
     title: string;
     url: string;
@@ -133,7 +136,12 @@ export function NavMain({ items, label }: { items: NavItem[]; label?: string }) 
                   asChild
                   tooltip={item.title}
                   isActive={isActive}
-                  className={cn(menuButtonClassName, hasActiveSubItem && 'text-sidebar-foreground')}
+                  className={cn(
+                    menuButtonClassName,
+                    hasActiveSubItem && 'text-sidebar-foreground',
+                    item.featured &&
+                      'text-pcnGreen [&>svg]:text-pcnGreen [&>svg]:hover:text-pcnGreen',
+                  )}
                 >
                   {isToggleOnly ? (
                     <CollapsibleTrigger>
@@ -143,7 +151,9 @@ export function NavMain({ items, label }: { items: NavItem[]; label?: string }) 
                   ) : (
                     <NavLink href={item.url!} className="flex items-center gap-2.5">
                       <item.icon strokeWidth={1.75} />
-                      <span>{item.title}</span>
+                      <span className={item.featured ? 'featured-text' : undefined}>
+                        {item.title}
+                      </span>
                       {!!item.fresh && !isActive && <FreshMarker count={item.fresh} />}
                       {isActive && !(item.badge && item.badge > 0) && (
                         // "You are here": a pulsing marker at the end of the row.
@@ -161,6 +171,10 @@ export function NavMain({ items, label }: { items: NavItem[]; label?: string }) 
                     </NavLink>
                   )}
                 </SidebarMenuButton>
+
+                {/* Next to the button, not inside it: `nav-hack` owns its pseudo-elements, and its
+                    spans are styled by position. */}
+                {item.featured && <FeaturedShine className="bottom-auto h-9 rounded-sm" />}
 
                 {item.items?.length ? (
                   <>

@@ -10,35 +10,35 @@ export type CoverageMetrics = {
 
 export type CoverageGroup = CoverageMetrics & { folder: string; detail: string; files: number };
 
-export const COVERAGE_UPDATED_AT = '2026-10-22';
+export const COVERAGE_UPDATED_AT = '2026-12-08';
 
 export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
-  total: { lines: 93.4, statements: 92.2, functions: 92.2, branches: 87.4 },
+  total: { lines: 96.4, statements: 95.4, functions: 94.9, branches: 91.1 },
   groups: [
     {
       folder: 'src/lib',
       detail: 'lógica compartida, seguridad, cache, S3',
-      files: 144,
-      lines: 82.8,
-      statements: 81.8,
-      functions: 78.7,
-      branches: 71.7,
+      files: 133,
+      lines: 95.5,
+      statements: 94.2,
+      functions: 92.7,
+      branches: 89.3,
     },
     {
       folder: 'src/actions',
       detail: 'server actions',
-      files: 127,
-      lines: 90.3,
-      statements: 89.4,
-      functions: 92.2,
-      branches: 84.7,
+      files: 125,
+      lines: 92,
+      statements: 91.2,
+      functions: 92.9,
+      branches: 85.7,
     },
     {
       folder: 'src/schemas',
       detail: 'validaciones con zod',
       files: 14,
       lines: 99.7,
-      statements: 98.4,
+      statements: 98.5,
       functions: 99.1,
       branches: 96.4,
     },
@@ -54,20 +54,20 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
     {
       folder: 'src/components',
       detail: 'componentes',
-      files: 383,
-      lines: 97.2,
-      statements: 96.5,
-      functions: 95.2,
-      branches: 92.1,
+      files: 392,
+      lines: 97.1,
+      statements: 96.3,
+      functions: 95.1,
+      branches: 92.3,
     },
     {
       folder: 'src/app',
       detail: 'páginas, layouts y route handlers',
-      files: 360,
-      lines: 94,
-      statements: 92.6,
-      functions: 94.8,
-      branches: 88.3,
+      files: 353,
+      lines: 98,
+      statements: 96.7,
+      functions: 96.7,
+      branches: 92.3,
     },
   ],
 };

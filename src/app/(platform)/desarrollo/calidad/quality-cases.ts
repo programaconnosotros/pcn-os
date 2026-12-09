@@ -84,11 +84,24 @@ const expectedByLayer: Record<AutomatedLayer, string> = {
   e2e: 'El test pasa en Chromium (desktop, y Pixel 7 en los specs mobile). Corre en la regresión semanal.',
 };
 
-// Jest matches -t against the describe and test titles joined by spaces.
-const runCommand = (suite: AutomatedSuite, name: string) =>
-  suite.layer === 'e2e'
-    ? `pnpm test:e2e ${suite.file} -g "${name}"`
-    : `pnpm ${suite.layer === 'integration' ? 'test:db' : 'test'} -- "${suite.file}" -t "${name.replaceAll(' › ', ' ')}"`;
+/** `text` as a single argument of a shell command: in single quotes, with its own escaped. */
+const shellArgument = (text: string) => `'${text.replaceAll("'", "'\\''")}'`;
+
+/** `text` as it is written, for a regular expression: -t and -g take the title as one. */
+const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The command that runs one test. Its title goes as a single argument, whatever quotes it has,
+ * and escaped for the regular expression -t and -g take it as. Jest and Playwright both match
+ * it against the describe and test titles joined by spaces. Jest takes the file as a regular
+ * expression too, and after a `--` it would take -t and the title as two more files.
+ */
+export const runCommand = (suite: Pick<AutomatedSuite, 'file' | 'layer'>, name: string) => {
+  const title = shellArgument(literal(name.replaceAll(' › ', ' ')));
+  return suite.layer === 'e2e'
+    ? `pnpm test:e2e ${suite.file} -g ${title}`
+    : `pnpm ${suite.layer === 'integration' ? 'test:db' : 'test'} ${shellArgument(literal(suite.file))} -t ${title}`;
+};
 
 export const automatedCases: TestCase[] = automatedSuites.flatMap((suite) =>
   suite.tests.map(([id, name]) => ({

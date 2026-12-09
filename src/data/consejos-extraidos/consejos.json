@@ -1,5 +1,1013 @@
 [
   {
+    "id": "auto-0005af0-salvador-juarez",
+    "member": "Salvador Juárez",
+    "date": "2026-12-03",
+    "title": "Cuánto rinde el plan de 100 USD de Claude y cuándo usar Opus 5.5 o Fable 5.2",
+    "content": "Fable consume mucho pero da buenos resultados: usá Opus para el código, salvo arquitecturas muy complejas, y Fable para diseño, incluso íconos. Así trabajamos en mi equipo.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-0005af0-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-12-03",
+    "title": "Cuánto rinde el plan de 100 USD de Claude y cuándo usar Opus 5.5 o Fable 5.2",
+    "content": "Con el plan de Claude, andá sin trucos de ahorro: Opus 5.5 en esfuerzo medio y Fable 5.2 en medio para las interfaces. Y no compares planes por tokens: la cantidad y calidad de trabajo por token cambia entre modelos.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-0005af0-leonel-perez",
+    "member": "Leonel Pérez",
+    "date": "2026-12-03",
+    "title": "Cuánto rinde el plan de 100 USD de Claude y cuándo usar Opus 5.5 o Fable 5.2",
+    "content": "Para que te alcance el plan de 100 USD de Claude, no pases del 20% del límite semanal por día: yo me manejo bien así. Y no confundas el límite de sesión con el semanal.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-0783136-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-12-03",
+    "title": "Por qué no redactar con Claude un contrato en el que uno es el proveedor",
+    "content": "No redactes con Claude un contrato en el que sos el proveedor: tiende a ponerse del lado del consumidor y puede debilitar tus cláusulas de manera muy sutil. Yo se lo pediría a Grok y usaría PandaDoc para gestionar la firma del cliente.",
+    "tags": ["freelance", "ia"]
+  },
+  {
+    "id": "auto-ee6ca80-leandro-contrera",
+    "member": "Leandro Contrera",
+    "date": "2026-12-02",
+    "title": "Prompts con palabras clave, hablarle al agente y entender el software usándolo",
+    "content": "Probá escribir los prompts como una búsqueda de Google, solo con palabras clave: los modelos ya interpretan bien lo que necesitás y vengo teniendo buenos resultados.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-ee6ca80-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-12-02",
+    "title": "Prompts con palabras clave, hablarle al agente y entender el software usándolo",
+    "content": "La mejor forma que encontré de entender un software sin leer el código es usarlo y forzarlo hasta que falle: si solo entregás sin probar, terminás sin conocer tu propio producto.",
+    "tags": ["ia", "testing"]
+  },
+  {
+    "id": "auto-60a228b-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-12-02",
+    "title": "Behavior review con Claude Artifacts: revisar qué hace el cambio en lugar del diff",
+    "content": "Probá el behavior review: en vez de mirar el diff, empujá al modelo a explicar planes, arquitectura y decisiones con analogías y diagramas, verificá con grabaciones de pantalla de los flujos como lo haría un QA, e interrogalo hasta comprender el sistema.",
+    "tags": ["ia", "productividad", "testing"]
+  },
+  {
+    "id": "auto-d7f6cd8-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-12-01",
+    "title": "Neon de Google frente a Claude y Codex: velocidad, modo orquestador y miedo a los baneos",
+    "content": "Antes de apostar por Neon, pensá en el riesgo: veo tantas publicaciones de cuentas de Google suspendidas por motivos menores como elogios al modelo. Mientras eso no se resuelva no me parece que valga la pena: perder la cuenta personal es perder demasiado.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-96b8816-leandro-contrera",
+    "member": "Leandro Contrera",
+    "date": "2026-11-30",
+    "title": "Cambiar de modelo a mitad de sesión invalida la caché y dispara el consumo",
+    "content": "Evitá cambiar de modelo dentro de una misma sesión, sobre todo con la ventana de contexto casi llena: toda la conversación se vuelve a cargar en el modelo nuevo y se invalida la caché. Yo lo hacía para ahorrar cuota y vi bajar un 10% de mi uso solo por el cambio.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-943dba5-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-28",
+    "title": "Dónde conseguir microcontroladores desde Tucumán",
+    "content": "Para comprar electrónica no te limites a lo local: Mercado Libre, AliExpress y Alibaba son mis tres primeras opciones.",
+    "tags": ["herramientas"]
+  },
+  {
+    "id": "auto-943dba5-franco-perez",
+    "member": "Franco Perez",
+    "date": "2026-11-28",
+    "title": "Dónde conseguir microcontroladores desde Tucumán",
+    "content": "Para conseguir microcontroladores, probá la compra internacional de Mercado Libre: compré placas ESP32-S3 así y llegaron perfectas.",
+    "tags": ["herramientas"]
+  },
+  {
+    "id": "auto-4ea412b-salvador-juarez",
+    "member": "Salvador Juárez",
+    "date": "2026-11-27",
+    "title": "Recursos para mejorar el UX/UI de una app y \"des-vibecodear\" una interfaz",
+    "content": "Si estás creando una app, usá 60fps.design como fuente de inspiración. Y para mejorar la UI con un modelo, combinalo con una skill de ejemplos.",
+    "tags": ["frontend", "herramientas"]
+  },
+  {
+    "id": "auto-4ea412b-ale-bardin",
+    "member": "Ale Bardin",
+    "date": "2026-11-27",
+    "title": "Recursos para mejorar el UX/UI de una app y \"des-vibecodear\" una interfaz",
+    "content": "Adaptar una interfaz hecha con IA a un diseño específico es fácil si tenés ejemplos para mostrar: armá diseños en otras apps o pedile al modelo que busque referencias.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-4ea412b-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-27",
+    "title": "Recursos para mejorar el UX/UI de una app y \"des-vibecodear\" una interfaz",
+    "content": "Para iterar el UX/UI de tu sistema, usá Fable: vale pagar 20 dólares al mes solo para la UI.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-449d6f3-salvador-juarez",
+    "member": "Salvador Juárez",
+    "date": "2026-11-25",
+    "title": "Pasar de React Native a apps nativas ahora que la IA abarata mantenerlas",
+    "content": "Si venís diseñando tu app con React Native, evaluá pasar a nativo: en la era de la IA ya es más fácil mantener apps nativas. Nosotros pasamos todo.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-449d6f3-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-25",
+    "title": "Pasar de React Native a apps nativas ahora que la IA abarata mantenerlas",
+    "content": "Ir a apps nativas te da contacto directo con el metal, es decir, más velocidad, y con IA el costo es el mismo: con un monorepo, un solo prompt a Claude modifica todas las plataformas a la vez.",
+    "tags": ["frontend", "ia", "arquitectura"]
+  },
+  {
+    "id": "auto-c631fae-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-11-25",
+    "title": "Agentes especializados con memoria propia: los equipos y bots de Orca",
+    "content": "Evitá los agentes generalistas: yo separo las responsabilidades entre agentes especializados, de modo que ninguno puede hacer el trabajo del otro. Así cada agente tiene reglas y contexto bien definidos.",
+    "tags": ["ia", "devops", "seguridad"]
+  },
+  {
+    "id": "auto-1f94c02-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-24",
+    "title": "Evitar useEffect en React y cuándo conviene una PWA en lugar de React Native",
+    "content": "Si te preocupan los costos de desplegar en Vercel, mirá Cloudflare Workers: pago 5 dólares por mes por todo el frontend de mi producto.",
+    "tags": ["devops", "frontend"]
+  },
+  {
+    "id": "auto-12041e2-german-kreibohm-acotto",
+    "member": "German Kreibohm Acotto",
+    "date": "2026-11-23",
+    "title": "Frameworks como gentle-ai frente a Claude sin agregados: el riesgo de ensuciar el contexto",
+    "content": "Si buscás un framework para trabajar con agentes, mirá gentle-ai: Engram recuerda conversaciones y decisiones importantes, tiene subagentes para explorar, verificar e implementar con modelos específicos, y su flujo deja registros y listas de tareas.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-12041e2-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-23",
+    "title": "Frameworks como gentle-ai frente a Claude sin agregados: el riesgo de ensuciar el contexto",
+    "content": "Cuidá el contexto, que es lo más importante en agentic engineering: usá Claude sin frameworks agregados, mantené corto el AGENTS.md y sacá del alcance del agente el código viejo que no querés que copie, porque no puede dejar de mirarlo y repite los mismos errores.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-4e7711b-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-23",
+    "title": "El nuevo /ship de Claude Code: arreglar una PR desde los comentarios del reviewer",
+    "content": "El nuevo /ship de Claude Code aplica solo los arreglos que el reviewer comenta en la PR, pero consume créditos de uso aparte y saltea el intercambio de feedback dentro de la PR: por ahora, seguí de largo.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-76a5ca6-josue-goyret",
+    "member": "Josué Goyret",
+    "date": "2026-11-19",
+    "title": "Mover los agentes a un VPS y el CI/CD como nuevo cuello de botella",
+    "content": "Si el CI/CD te demora, reducí tests: apuntá a tener menos e2e, de calidad y enfocados en lo importante. Yo uso una skill, /prune-tests, y dejé corriendo de noche un prompt para acelerarlo.",
+    "tags": ["testing", "devops"]
+  },
+  {
+    "id": "auto-76a5ca6-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-11-19",
+    "title": "Mover los agentes a un VPS y el CI/CD como nuevo cuello de botella",
+    "content": "Si tu app no maneja dinero, alcanza con tests de integración: no hace falta cubrir todo con e2e.",
+    "tags": ["testing"]
+  },
+  {
+    "id": "auto-76a5ca6-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-11-19",
+    "title": "Mover los agentes a un VPS y el CI/CD como nuevo cuello de botella",
+    "content": "Para acelerar el CI/CD: escalá verticalmente, paralelizá al máximo, recortá tests redundantes y esperas, y cacheá imágenes. Y si movés el desarrollo con agentes a un VPS, vigilá el disco: los agentes dejan worktrees sueltos y se llena rápido.",
+    "tags": ["devops", "testing", "ia"]
+  },
+  {
+    "id": "auto-efd7130-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-11-17",
+    "title": "Cómo validar que un refactor grande no rompa nada visualmente en el frontend",
+    "content": "Para validar que un refactor grande no rompa nada visualmente en el frontend: tests e2e. Y como skill, la de Playwright.",
+    "tags": ["testing", "frontend"]
+  },
+  {
+    "id": "auto-c06f7f7-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-11-17",
+    "title": "Cuánto cobrar una landing freelance y cómo definir el alcance",
+    "content": "Al presupuestar una landing, mirá el alcance: si tiene base de datos ya no es una simple landing. El precio depende del cliente y de qué tan diferencial quiera el trabajo: de 500 dólares para arriba, o varios miles si el cliente es de Estados Unidos.",
+    "tags": ["freelance"]
+  },
+  {
+    "id": "auto-494d56b-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-11-16",
+    "title": "Orquestadores con relevo, Code Mode de Claude y la comparación entre Orca, paseo.sh y Herdr",
+    "content": "Cuando el orquestador o un subagente lleguen a los 300 mil tokens de contexto, hacé que creen un reemplazo y le deleguen las tareas: mejora un poco el consumo y el resultado, aunque tarda algo más. Y que el orquestador siempre revise lo que hacen los worktrees.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-f8360c0-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-11-16",
+    "title": "GPT 6.2 Astra y Sol: primeras impresiones y cómo elegir modelo en Codex",
+    "content": "Probá mezclar proveedores: hace unas semanas uso modelos de Claude para orquestar y de OpenAI como subagentes. Se puede con la CLI y tmux, o con herramientas como T3 Code, Orca o Herdr.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-6b9891a-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-11-12",
+    "title": "Runners de CI/CD más baratos: de Depot a Ubicloud, Blacksmith y Jog",
+    "content": "Si los runners de CI te salen caros, compará: migré de Depot a Ubicloud porque es más barato, la migración fue muy fácil y ofrecen 100 GB de caché. Blacksmith tiene 3.000 minutos gratis y también es algo más barato que Depot.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-014f159-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-11-12",
+    "title": "Por qué un proveedor limita un VPS: el \"CPU steal\" explicado y alternativas de hosting",
+    "content": "Si tu proveedor te limita el VPS, mirá tu uso de CPU: compartís un equipo físico con muchos otros y, si te excedés de tu plan de forma sostenida, te ponen un freno. Construir imágenes Docker en esa misma máquina es de lo más pesado.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-022b38c-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-12",
+    "title": "Sentry para detectar errores en producción y GlitchTip como alternativa self-hosted",
+    "content": "Si trabajás a ciegas con los errores de tu sistema, usá Sentry para detectarlos en producción y aprovechá sus integraciones con Slack y con el monitoreo de AWS o GCP: se integra directamente con casi todo, sin poner nada en el medio.",
+    "tags": ["devops", "herramientas"]
+  },
+  {
+    "id": "auto-58753e2-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-11",
+    "title": "El costo de usar Fable 5.2 con subagentes y las opiniones divididas sobre Ultracode",
+    "content": "Cuidado con usar Ultracode directamente con Fable: por defecto lanza subagentes que también son Fable y se come la cuota (gasté un 30% en un minuto). Pedile que elija con cuidado el modelo y el nivel de razonamiento de cada subagente: Fable orquesta y modelos más chicos hacen el resto.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-a370cd2-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-11",
+    "title": "Hasta dónde llenar la ventana de contexto antes de compactar o cambiar de sesión",
+    "content": "No corras /compact a mano: dejá que la sesión se compacte sola y delegá en subagentes para mantener el contexto fresco. Tuve sesiones con cinco o seis compactaciones sin problemas; solo una vez, cerca de las diez, el modelo olvidó cosas ya vistas.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-a370cd2-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-11-11",
+    "title": "Hasta dónde llenar la ventana de contexto antes de compactar o cambiar de sesión",
+    "content": "Como regla general, compactá antes del 60 o 70% de la ventana de contexto. El consejo de no pasar de 150 mil tokens ya tiene unos meses: a medida que mejoran los modelos y crecen las ventanas, también crece el tramo en que son útiles.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-c24d34a-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-11-11",
+    "title": "Dejar de revisar código y armar un sistema de delivery automatizado",
+    "content": "Para empezar con un sistema de delivery automatizado, creá un sitio que orqueste todo, con webhooks desde Jira o Linear o con un tablero propio, y que dispare sesiones de agentes para refinar y desarrollar tickets. Puede correr incluso en local.",
+    "tags": ["ia", "productividad", "arquitectura"]
+  },
+  {
+    "id": "auto-c24d34a-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-11-11",
+    "title": "Dejar de revisar código y armar un sistema de delivery automatizado",
+    "content": "Si dejás de revisar el código que escriben los agentes, apoyate de lleno en tests e2e y seguí pensando el harness.",
+    "tags": ["ia", "testing"]
+  },
+  {
+    "id": "auto-47cf3a5-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-09",
+    "title": "Pydantic AI para agentes en Python y la migración de Discord de React Native a Rust",
+    "content": "Si desarrollás agentes con Python, usá Pydantic AI: es una de las mejores librerías disponibles porque resuelve casi todo el código repetitivo.",
+    "tags": ["ia", "backend"]
+  },
+  {
+    "id": "auto-db2c33b-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-07",
+    "title": "Edición de video con agentes: skills propias, un MCP en Rust y trailers hechos con Fable",
+    "content": "Para videos de demostración uso Opus 5.5 en esfuerzo medio con una skill propia de mi equipo, y ElevenLabs para la voz.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-db2c33b-francisco-perez",
+    "member": "Francisco Perez",
+    "date": "2026-11-07",
+    "title": "Edición de video con agentes: skills propias, un MCP en Rust y trailers hechos con Fable",
+    "content": "Para editar video con agentes, exportá primero en 360p para corregir rápido y recién después en HD. Y si tenés placa de video, dejá el proceso corriendo en un worker.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-d7da5af-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-04",
+    "title": "Claudino: un relay open source entre Slack y Claude Code en un VPS propio",
+    "content": "Conectá tus alertas de producción a un agente: armé un relay entre Slack y Claude Code, y cada alerta de Sentry abre un hilo con una propuesta de arreglo para revisar. Funciona con el plan gratuito de Slack.",
+    "tags": ["ia", "devops", "productividad"]
+  },
+  {
+    "id": "auto-d7da5af-benjamin-cortes",
+    "member": "Benjamin Cortes",
+    "date": "2026-11-04",
+    "title": "Claudino: un relay open source entre Slack y Claude Code en un VPS propio",
+    "content": "Hacé que los errores de Sentry te lleguen por Telegram ya procesados por un agente, con un resumen y una posible solución: fue mi primer caso de uso para un relay de ese tipo.",
+    "tags": ["ia", "devops"]
+  },
+  {
+    "id": "auto-8e751a3-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-11-04",
+    "title": "Cómo saber quién hizo una transferencia a una billetera virtual: CVU efímeros",
+    "content": "Si necesitás saber quién te hizo una transferencia, mirá los CVU efímeros que usan los marketplaces: le emitís un CVU por un rato a quien quiere comprar y, al recibir el dinero, se genera una notificación programática para disparar tus eventos internos.",
+    "tags": ["backend"]
+  },
+  {
+    "id": "auto-bec16f2-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-11-04",
+    "title": "Emil Kowalski como referente de \"taste\" para diseñar interfaces con agentes",
+    "content": "Si diseñás interfaces con agentes, seguí a Emil Kowalski: es de los ingenieros que vale la pena escuchar para hacer mejor agentic engineering, y lo suyo es específicamente el criterio de diseño. Tiene su propio set de skills y un curso.",
+    "tags": ["frontend", "ia", "aprendizaje"]
+  },
+  {
+    "id": "auto-bec16f2-josue-goyret",
+    "member": "Josué Goyret",
+    "date": "2026-11-04",
+    "title": "Emil Kowalski como referente de \"taste\" para diseñar interfaces con agentes",
+    "content": "Para diseñar interfaces con agentes sumá la skill /emil-design-eng, de Emil Kowalski: para mí es clave.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-607a933-salvador-juarez",
+    "member": "Salvador Juárez",
+    "date": "2026-11-03",
+    "title": "Herdr frente a Orca: reseña de Salvador Juárez tras probar la nueva app de escritorio",
+    "content": "Si manejás varios agentes de código, probá Herdr: interfaz limpia que ofrece lo justo, temas y casi todo personalizable, y un code review parecido al de Codex que te deja revisar cambios sin saltar entre herramientas.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-992098b-leonel-perez",
+    "member": "Leonel Pérez",
+    "date": "2026-11-03",
+    "title": "Herramientas para code review con IA y para simular carga de usuarios",
+    "content": "Para simular qué pasaría con 100 o 300 usuarios en tu web o app, usá k6, de Grafana.",
+    "tags": ["testing", "herramientas"]
+  },
+  {
+    "id": "auto-f802a20-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-11-03",
+    "title": "Qué configurar primero en un VPS nuevo: la guía de seguridad de Iñaki Fernando Lozano",
+    "content": "En un VPS nuevo, creá un usuario aparte de root para vos y otro para los agentes, y conectate por SSH a través de Tailscale.",
+    "tags": ["seguridad", "devops"]
+  },
+  {
+    "id": "auto-f802a20-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-11-03",
+    "title": "Qué configurar primero en un VPS nuevo: la guía de seguridad de Iñaki Fernando Lozano",
+    "content": "En un VPS nuevo: deshabilitá el acceso de root por SSH, exigí clave en vez de contraseña y cambiá el puerto 22; abrí solo HTTP y HTTPS detrás de un proxy inverso, activá un firewall con ufw, aislá los servicios en contenedores y programá backups propios hacia otro lugar.",
+    "tags": ["seguridad", "devops"]
+  },
+  {
+    "id": "auto-5ba8585-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-30",
+    "title": "Slack o Discord para trabajar en equipo",
+    "content": "Para una startup chica, Slack es un gran negocio: vista de actividad para estar al tanto, tareas pendientes generadas a partir de los mensajes e integraciones con todo por 5 dólares por usuario. Si la mayoría son usuarios no técnicos que apenas usan mensajería, es excesivo.",
+    "tags": ["herramientas", "productividad"]
+  },
+  {
+    "id": "auto-5ba8585-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-30",
+    "title": "Slack o Discord para trabajar en equipo",
+    "content": "Antes de pagar Slack, evaluá Discord: con un servidor exclusivo para trabajo y sus webhooks lográs lo mismo gratis, sin límite práctico de usuarios y con app para celular. Con 400 personas, la cuenta de Slack es alta.",
+    "tags": ["herramientas"]
+  },
+  {
+    "id": "auto-b2a4030-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-29",
+    "title": "Arrancar un proyecto con agentes: un AGENTS.md mínimo que crece con los errores",
+    "content": "No arranques un proyecto llenando el AGENTS.md: lo general ya está en el modelo. Reservalo para los errores que se repiten y lo que aprendés en el camino, y usá /retro al cerrar cada sesión para ir afinándolo. Y llamalo AGENTS.md, que es el estándar.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-b2a4030-josue-goyret",
+    "member": "Josué Goyret",
+    "date": "2026-10-29",
+    "title": "Arrancar un proyecto con agentes: un AGENTS.md mínimo que crece con los errores",
+    "content": "Usá siempre /grill-with-docs, del conjunto de skills de Matt Pocock: mantiene un glosario y ADRs actualizados, y eso reduce la ambigüedad cada vez que empezás una sesión nueva.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-51f0723-salvador-juarez",
+    "member": "Salvador Juárez",
+    "date": "2026-10-28",
+    "title": "NEX: construir un sistema operativo propio sobre el kernel de Linux",
+    "content": "Si querés construir un sistema operativo, no reinventes la rueda: aprovechá el kernel de Linux y armá tu entorno encima, por ejemplo con Buildroot. Antes de experimentar, entendé cómo funciona Linux por dentro, del arranque al espacio de usuario.",
+    "tags": ["aprendizaje"]
+  },
+  {
+    "id": "auto-45744d4-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-28",
+    "title": "App de escritorio de Claude o CLI: cuestión de uso",
+    "content": "Elegí según la tarea: para product engineering y todo lo que involucre documentos, la app de escritorio de Claude está muy bien; para desarrollar uso la CLI, que me parece más ágil, sobre todo con worktrees.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-45744d4-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-28",
+    "title": "App de escritorio de Claude o CLI: cuestión de uso",
+    "content": "No descartes la app de escritorio de Claude: gran parte del trabajo es leer la salida del modelo, y ver las herramientas colapsadas y el texto en una tipografía decente reduce la carga cognitiva frente a leer todo crudo en monoespaciada.",
+    "tags": ["ia", "herramientas", "productividad"]
+  },
+  {
+    "id": "auto-51dec63-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-28",
+    "title": "Repartir el trabajo entre Opus, Fable y niveles de effort para que rinda el plan",
+    "content": "Cuando un modelo caro como Fable encuentre en la revisión esos detalles sutiles que valorás, convertilos en una skill o documentalos en un archivo referenciado desde el CLAUDE.md: así no dependés de esa revisión.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-51dec63-mateo-antenucci",
+    "member": "Mateo Antenucci",
+    "date": "2026-10-28",
+    "title": "Repartir el trabajo entre Opus, Fable y niveles de effort para que rinda el plan",
+    "content": "Para que rinda el plan de 100 de Claude, implementá todo con Opus en medium, usá low para preguntas laterales y subí a high solo para una duda o una revisión puntual.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-51dec63-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-28",
+    "title": "Repartir el trabajo entre Opus, Fable y niveles de effort para que rinda el plan",
+    "content": "Si sentís lento al modelo, revisá el effort: xhigh rara vez hace falta. En mi equipo probamos a fondo que medium alcanza para casi todo.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-277eaea-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-26",
+    "title": "Dónde comprar dominios y dónde desplegar un sitio estático",
+    "content": "Para comprar un dominio: DonWeb si pagás en pesos y con poco presupuesto, Porkbun si es en dólares. Y para desplegar una página estática comercial, Cloudflare.",
+    "tags": ["devops", "herramientas"]
+  },
+  {
+    "id": "auto-277eaea-adrian-gamarra",
+    "member": "Adrian Gamarra",
+    "date": "2026-10-26",
+    "title": "Dónde comprar dominios y dónde desplegar un sitio estático",
+    "content": "Porkbun te deja vincular un Gmail a una dirección profesional sin costo extra. Para despliegues más pesados con backend uso Render: el plan gratuito funciona a demanda, y pagando me parece que vale la pena para producción.",
+    "tags": ["devops", "herramientas"]
+  },
+  {
+    "id": "auto-277eaea-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-26",
+    "title": "Dónde comprar dominios y dónde desplegar un sitio estático",
+    "content": "Compará precios antes de comprar un dominio: últimamente compro en Route 53 de AWS, donde los mismos dominios me salen más baratos que en otros registradores.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-c97c9cb-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-22",
+    "title": "Servicios administrados o infraestructura propia, ahora que la IA maneja la complejidad",
+    "content": "Hoy no le veo sentido a pagar plataformas que administran la infraestructura: andá a un VPS o a una nube grande, porque la complejidad la maneja la IA. Moví mis mails de Resend a Amazon SES y el mismo volumen me cuesta centavos; para proyectos chicos, el plan gratuito de Resend sigue siendo la opción.",
+    "tags": ["devops", "ia"]
+  },
+  {
+    "id": "auto-c97c9cb-marcelo-nunez",
+    "member": "Marcelo Nuñez",
+    "date": "2026-10-22",
+    "title": "Servicios administrados o infraestructura propia, ahora que la IA maneja la complejidad",
+    "content": "Para un cliente chico prefiero un servicio administrado: que pague pocos dólares por mes y no se preocupe por la infraestructura, sobre todo cuando el dueño de la cuenta es el cliente.",
+    "tags": ["devops", "freelance"]
+  },
+  {
+    "id": "auto-c97c9cb-leandro-andriani",
+    "member": "Leandro Andriani",
+    "date": "2026-10-22",
+    "title": "Servicios administrados o infraestructura propia, ahora que la IA maneja la complejidad",
+    "content": "Ahora que la IA maneja la complejidad técnica, el valor está en comprender a la gente no técnica y traducir lo que pide en lo que realmente necesita.",
+    "tags": ["carrera", "freelance"]
+  },
+  {
+    "id": "auto-d44d8c8-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-10-20",
+    "title": "Una semana de alertas de seguridad: PHP, certificados comprometidos y Railway",
+    "content": "Cuando un proveedor tiene un incidente de seguridad, avisales a tus clientes aunque ya esté resuelto: así saben que es un problema nuevo y global. Y estate atento a las actualizaciones de seguridad de lo que usás.",
+    "tags": ["seguridad", "freelance"]
+  },
+  {
+    "id": "auto-428c613-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-19",
+    "title": "Modelos chicos y baratos para agentes de atención al cliente",
+    "content": "Para abaratar un agente de atención al cliente, probá GPT-5-mini a través del AI Gateway de Vercel: es muchísimo más barato y da buenos resultados.",
+    "tags": ["ia", "backend"]
+  },
+  {
+    "id": "auto-428c613-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-19",
+    "title": "Modelos chicos y baratos para agentes de atención al cliente",
+    "content": "Para agentes de atención al cliente, Haiku es un punto dulce suficientemente bueno y barato, pero mi salsa secreta es Gemini 3.1 Flash Lite: Gemini es excelente en modelos chicos.",
+    "tags": ["ia", "backend"]
+  },
+  {
+    "id": "auto-428c613-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-10-19",
+    "title": "Modelos chicos y baratos para agentes de atención al cliente",
+    "content": "Al elegir un modelo chico mirá también el precio por contexto largo: en Claude empieza a contarse a los 100.000 tokens y en OpenAI a los 272.000. Por precio y calidad, el modelo Luna de OpenAI es una buena opción.",
+    "tags": ["ia", "backend"]
+  },
+  {
+    "id": "auto-b96c2bd-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-19",
+    "title": "Un año de skills, el hackeo a OpenCode y la urgencia del hardening",
+    "content": "Vienen tiempos de mucho hacking: hacé hardening a fondo, sobre todo si tu aplicación mueve dinero, y entrená a las personas contra la ingeniería social.",
+    "tags": ["seguridad"]
+  },
+  {
+    "id": "auto-65bee85-maxi-rebolo",
+    "member": "Maxi Rebolo",
+    "date": "2026-10-19",
+    "title": "El ritmo 7/7/7 y el equilibrio entre la pasión por el software y el resto de la vida",
+    "content": "Buscá un equilibrio, aunque sea difícil: cuidá lo mental y lo personal sin dejar de mantenerte actualizado, porque el ritmo actual, con novedades cada semana, lo exige.",
+    "tags": ["carrera"]
+  },
+  {
+    "id": "auto-65bee85-ignacio-caram",
+    "member": "Ignacio Caram",
+    "date": "2026-10-19",
+    "title": "El ritmo 7/7/7 y el equilibrio entre la pasión por el software y el resto de la vida",
+    "content": "Que te apasione el software no justifica entrar en espirales de trabajo: se descuida todo lo demás, igual que quien ama correr se perjudicaría corriendo ocho horas por día. Aceptalo solo como un período corto, por el entusiasmo de algo nuevo.",
+    "tags": ["carrera"]
+  },
+  {
+    "id": "auto-286b31a-adrian-gamarra",
+    "member": "Adrian Gamarra",
+    "date": "2026-10-18",
+    "title": "Conectar agentes de IA a WhatsApp con proveedores oficiales de Meta",
+    "content": "Para conectar agentes de IA a WhatsApp sin exponerte a bloqueos, usá proveedores que son partners de Meta, como Zernio, Kapso o YCloud: tienen un límite gratuito generoso y cobran recién al conectar más canales. Fuera del cupo gratuito de mensajes, cobra Meta igual.",
+    "tags": ["ia", "herramientas", "backend"]
+  },
+  {
+    "id": "auto-585993f-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-16",
+    "title": "Qué proveedor de VPS elegir y una caída que puso a todos a revisar",
+    "content": "Para producción seria usá solo grandes proveedores (GCP, Azure, AWS) y dejá los VPS económicos para cosas secundarias. Depende del uso y de tu aversión al riesgo.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-585993f-facundo-fernandez-sidan",
+    "member": "Facundo Fernández Sidán",
+    "date": "2026-10-16",
+    "title": "Qué proveedor de VPS elegir y una caída que puso a todos a revisar",
+    "content": "Después de probar Oracle, EC2, Lightsail y Hetzner, me quedo con Oracle por la capa gratuita en ARM. Y cuando el dueño de la infraestructura es el cliente, elegí Lightsail: conviene un precio fijo mensual.",
+    "tags": ["devops", "freelance"]
+  },
+  {
+    "id": "auto-585993f-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-10-16",
+    "title": "Qué proveedor de VPS elegir y una caída que puso a todos a revisar",
+    "content": "Revisá la política de reinicio en tus compose: cuando se cae un datacenter del proveedor, querés que tus servicios vuelvan a levantar solos.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-ff8bc8f-lucas-juarez",
+    "member": "Lucas Juárez",
+    "date": "2026-10-16",
+    "title": "Cobrar trabajos freelance del exterior y pasarelas de pago locales",
+    "content": "Para cobrar trabajos freelance del exterior, mirá Deel: es la plataforma que menos comisiones se queda.",
+    "tags": ["freelance"]
+  },
+  {
+    "id": "auto-df8a0b2-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-15",
+    "title": "Dónde guardar logs sin pagar de más y cómo auditar los costos de AWS con un agente",
+    "content": "Para guardar logs sin pagar, mirá Logfire: ofrece diez millones de logs por mes sin costo para tres proyectos. Y si vas a migrar a AWS, probá todo antes con LocalStack.",
+    "tags": ["devops", "herramientas"]
+  },
+  {
+    "id": "auto-df8a0b2-lucas-juarez",
+    "member": "Lucas Juárez",
+    "date": "2026-10-15",
+    "title": "Dónde guardar logs sin pagar de más y cómo auditar los costos de AWS con un agente",
+    "content": "Para saber si tu gasto en AWS es razonable, conectá la CLI de AWS a Claude con un rol de IAM de solo lectura y pedile que busque qué optimizar: a mí me reveló datos que desconocía.",
+    "tags": ["devops", "ia"]
+  },
+  {
+    "id": "auto-df8a0b2-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-15",
+    "title": "Dónde guardar logs sin pagar de más y cómo auditar los costos de AWS con un agente",
+    "content": "Para encarar una migración a AWS usá infraestructura como código con Terraform. Y si le pasaste claves al agente, expirá las que hayan quedado en el chat.",
+    "tags": ["devops", "seguridad"]
+  },
+  {
+    "id": "auto-b2d2591-fabio-ramos",
+    "member": "Fabio Ramos",
+    "date": "2026-10-15",
+    "title": "Design systems y skills para que la IA mantenga consistencia en el front",
+    "content": "Para aplicar un design system a una app vieja con agentes, avanzá por grupos de páginas relacionadas y hacé que otro agente simule el flujo de usuario en el navegador y deje anotaciones para la siguiente iteración. Da muy buen resultado, pero gasta mucho usage.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-b2d2591-tomas-fernandez-murga",
+    "member": "Tomas Fernandez Murga",
+    "date": "2026-10-15",
+    "title": "Design systems y skills para que la IA mantenga consistencia en el front",
+    "content": "Para que la IA mantenga consistencia entre pantallas, definí un design system con fuentes, tamaños, radios y sombras, indicale que reutilice componentes y dejalo en el harness del repo.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-b2d2591-leonel-perez",
+    "member": "Leonel Pérez",
+    "date": "2026-10-15",
+    "title": "Design systems y skills para que la IA mantenga consistencia en el front",
+    "content": "Para mantener la consistencia visual entre pantallas, diseñá primero en el lienzo de Claude y convertí ese diseño en un design system.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-b2d2591-german-kreibohm-acotto",
+    "member": "German Kreibohm Acotto",
+    "date": "2026-10-15",
+    "title": "Design systems y skills para que la IA mantenga consistencia en el front",
+    "content": "Para que las pantallas queden consistentes, diseñá en Google Stitch y pasale el export al agente.",
+    "tags": ["frontend", "ia"]
+  },
+  {
+    "id": "auto-a028ad3-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-14",
+    "title": "Depot para acelerar el CI: de 16 a 4 minutos",
+    "content": "Si tu CI es lento, probá Depot: mis 2065 tests corren en 4 minutos contra 16 en el runner de GitHub, con máquinas de 16 CPU y 32 GB de RAM.",
+    "tags": ["devops", "testing"]
+  },
+  {
+    "id": "auto-a028ad3-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-14",
+    "title": "Depot para acelerar el CI: de 16 a 4 minutos",
+    "content": "Depot es un proveedor de CI cuyos runners se usan igual que los de GitHub Actions, delegando el cómputo a sus servidores. Quise reemplazarlo por AWS CodeBuild para ahorrar y el equivalente me costaba unos 150 dólares por mes: me quedé con Depot.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-4529d9f-sebastian-soraire",
+    "member": "Sebastián Soraire",
+    "date": "2026-10-13",
+    "title": "Consejos para quien empieza con IA y ve que cada funcionalidad nueva rompe otra",
+    "content": "Si cada funcionalidad nueva que hacés con IA rompe otra, organizá el código por funcionalidades para que una no afecte a las otras. Y si el proyecto ya está en marcha, exploralo completo una sola vez y dejá ese relevamiento en un archivo que los agentes lean al empezar.",
+    "tags": ["ia", "arquitectura"]
+  },
+  {
+    "id": "auto-e9be92e-geronimo-rios",
+    "member": "Geronimo Rios",
+    "date": "2026-10-12",
+    "title": "Cursor pierde terreno: planes que se agotan y Grok Bot como único motivo para quedarse",
+    "content": "Si el plan de Cursor se te agota enseguida, mirá el de 100 dólares de Claude: rara vez lo agoto.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-e9be92e-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-12",
+    "title": "Cursor pierde terreno: planes que se agotan y Grok Bot como único motivo para quedarse",
+    "content": "Entre el plan de 100 de Claude y el de Codex no hay un ganador claro, ambos funcionan muy bien: elegí Claude si tu trabajo tiene mucha interfaz y Codex para uso general intensivo.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-e9be92e-leonel-perez",
+    "member": "Leonel Pérez",
+    "date": "2026-10-12",
+    "title": "Cursor pierde terreno: planes que se agotan y Grok Bot como único motivo para quedarse",
+    "content": "Si Cursor ya no te rinde, probá el plan de 20 dólares de Claude: a mí me rinde más que el de 60 de Cursor.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-4ed26ac-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-10-09",
+    "title": "Autocompact, context rot y la smart zone de los modelos",
+    "content": "No lleves un modelo más allá del 50 o 60% de su ventana de contexto: se vuelve menos preciso a medida que se llena y, como en cada request vuelve a procesar toda la conversación, las sesiones largas gastan cada vez más tokens.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-1d3bedd-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-09",
+    "title": "Primeras semanas con Muse Code: usage generoso y un modelo todavía verde",
+    "content": "Si buscás una opción de bajo costo para programar con agentes, probá Muse Code: para mí es la mejor, y el plan de 15 dólares se siente como uno de 100 de la competencia.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-3d9f814-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-08",
+    "title": "Qué exigirle al agente: linters, análisis estático, coverage total y mocks profundos",
+    "content": "Pedile al agente que mockee lo más abajo posible: llamadas a APIs externas y la base de datos (con SQLite en memoria), no funciones, clases o métodos propios, porque tiende a mockear de forma superficial. Y exigile 100% de coverage: para una IA no es un dolor.",
+    "tags": ["testing", "ia"]
+  },
+  {
+    "id": "auto-c644158-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-08",
+    "title": "¿Tiene sentido mantener los tests unitarios con agentes?",
+    "content": "No borres los tests unitarios y de integración por tener agentes: lo ideal es correr siempre los e2e, pero demoran mucho más, y cuando querés avanzar rápido chequear contra los tests rápidos te da velocidad.",
+    "tags": ["testing", "ia"]
+  },
+  {
+    "id": "auto-c644158-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-08",
+    "title": "¿Tiene sentido mantener los tests unitarios con agentes?",
+    "content": "No te quedes solo con los tests unitarios que escribe un agente: buscan la forma de esquivarlos o falsearlos. Los e2e son la única forma de confiar en que algo realmente funciona.",
+    "tags": ["testing", "ia"]
+  },
+  {
+    "id": "auto-0b687be-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-08",
+    "title": "Por qué el sitio de la comunidad corre en un EC2 y no en Vercel",
+    "content": "Para un sitio de comunidad se puede armar un stack sin costo: hosting en Render, mails por Resend, archivos estáticos en Cloudinary, base de datos en Neon y Cloudflare por delante.",
+    "tags": ["devops", "comunidad"]
+  },
+  {
+    "id": "auto-42b93ba-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-07",
+    "title": "Estrategias de ramas: dev, staging, producción, hotfixes y worktrees",
+    "content": "Simplificá tu estrategia de ramas: una rama de producción y ramas efímeras con cualquier nombre, ya que las herramientas de worktrees les ponen nombres al azar, más una automatización que las borre al mergear.",
+    "tags": ["devops", "productividad"]
+  },
+  {
+    "id": "auto-42b93ba-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-07",
+    "title": "Estrategias de ramas: dev, staging, producción, hotfixes y worktrees",
+    "content": "Un esquema con dev, staging y producción es correcto; yo suelo prescindir de dev en remoto y usar staging directamente. Y aprendé a hacer cherry-picks para llevar cambios puntuales de una rama a otra.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-42b93ba-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-07",
+    "title": "Estrategias de ramas: dev, staging, producción, hotfixes y worktrees",
+    "content": "Usá versionado semántico: facilita el rollback. Yo trabajo con ramas feature, dev, staging y producción, hotfixes directo a producción, datos semilla en dev y un cron que apaga los entornos de dev y staging.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-42b93ba-leandro-contrera",
+    "member": "Leandro Contrera",
+    "date": "2026-10-07",
+    "title": "Estrategias de ramas: dev, staging, producción, hotfixes y worktrees",
+    "content": "Si corrés agentes en paralelo con worktrees, dales una base de datos por rama: evitás conflictos de migraciones entre agentes.",
+    "tags": ["devops", "bases-de-datos", "ia"]
+  },
+  {
+    "id": "auto-d4036a8-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-07",
+    "title": "Revisar diffs en la era agéntica: ranking de herramientas y el debate por Linear",
+    "content": "Si gran parte de tu día es revisar código, probá Linear Diffs y su función Guide: divide la PR en secciones lógicas, ordena los archivos, sugiere cuáles no revisar y saca el ruido de las descripciones. A mí me disparó la productividad.",
+    "tags": ["herramientas", "productividad"]
+  },
+  {
+    "id": "auto-60b5248-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-07",
+    "title": "Loop engineering y cientos de contribuciones diarias en el sitio de la comunidad",
+    "content": "Con loop engineering hacé un commit por cada funcionalidad o cambio e integrá las PRs con squash. Y con Opus 5.5 podés refinar menos los issues y usar menos el plan mode: dejá varias rondas de code review solo para los proyectos más complejos.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-873d24b-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-07",
+    "title": "Programas para startups de Claude, Sentry y AWS",
+    "content": "Si tenés una startup, postulá a todos los programas para startups: nosotros entramos al de Claude, al de Sentry y al de AWS, que nos aprobaron en 24 horas.",
+    "tags": ["herramientas"]
+  },
+  {
+    "id": "auto-873d24b-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-07",
+    "title": "Programas para startups de Claude, Sentry y AWS",
+    "content": "Al postular a programas para startups usá un mail con dominio propio: creo que me ayudó a recibir rápido créditos de API y un año de suscripción de equipo. Y pedí un plan grande de entrada: yo lamenté no haberlo hecho.",
+    "tags": ["herramientas"]
+  },
+  {
+    "id": "auto-cd4ffe2-marcelo-alvarez",
+    "member": "Marcelo Álvarez",
+    "date": "2026-10-06",
+    "title": "Devin y el modelo SWE-2: créditos, límites y subagentes",
+    "content": "Si usás Devin, dale tareas concretas, porque consume bastante. Así a mí me rinde mucho y hace un trabajo honesto.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-cd4ffe2-facundo-fernandez-sidan",
+    "member": "Facundo Fernández Sidán",
+    "date": "2026-10-06",
+    "title": "Devin y el modelo SWE-2: créditos, límites y subagentes",
+    "content": "Con Devin, pedile expresamente en la misma sesión que cree agentes para las subtareas, con un plan previo acorde: así trabaja muy bien, pero no lo hace por iniciativa propia ni planifica tan bien como Claude antes de empezar.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-3b2d94d-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-06",
+    "title": "El FOMO como parte de la profesión y la necesidad de adaptarse a la IA",
+    "content": "No te duermas en los laureles con la IA. Yo decía que no servía para código y cambié de opinión cuando entendí lo que complementa al modelo: mi primera skill grande me dejó resolver en quince minutos, y de forma repetible, tareas que llevaban un día o más.",
+    "tags": ["ia", "carrera", "aprendizaje"]
+  },
+  {
+    "id": "auto-3b2d94d-jeremias-alvarez",
+    "member": "Jeremias Alvarez",
+    "date": "2026-10-06",
+    "title": "El FOMO como parte de la profesión y la necesidad de adaptarse a la IA",
+    "content": "Mantenete al día: quedarse con lo que uno ya sabe fue históricamente una sentencia de muerte en este rubro, y hoy quien no está actualizado queda afuera.",
+    "tags": ["carrera", "aprendizaje"]
+  },
+  {
+    "id": "auto-3b2d94d-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-06",
+    "title": "El FOMO como parte de la profesión y la necesidad de adaptarse a la IA",
+    "content": "No esquives las noticias, la experimentación ni las comunidades para no sentir FOMO: quien lo hace se perjudica solo.",
+    "tags": ["carrera", "aprendizaje", "comunidad"]
+  },
+  {
+    "id": "auto-912f1f1-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-06",
+    "title": "Cómo se generan los resúmenes de las conversaciones y cómo automatizarlos",
+    "content": "Antes de volver a preguntar algo recurrente, como recomendaciones de VPS, buscalo en la sección de conversaciones del sitio de la comunidad: ahí queda resumido lo que ya se charló.",
+    "tags": ["comunidad"]
+  },
+  {
+    "id": "auto-e30bde6-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-06",
+    "title": "Skills propias: cómo probarlas y cuáles vale la pena escribir",
+    "content": "Probá tus skills con modelos que no sean de frontera: si esos pueden ejecutarla bien, la skill está bien.",
+    "tags": ["ia", "testing"]
+  },
+  {
+    "id": "auto-e30bde6-fabio-ramos",
+    "member": "Fabio Ramos",
+    "date": "2026-10-06",
+    "title": "Skills propias: cómo probarlas y cuáles vale la pena escribir",
+    "content": "Invertí en skills propias de tu producto o de comportamiento antes que en genéricas: hoy son las que más valor tienen.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-e30bde6-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-06",
+    "title": "Skills propias: cómo probarlas y cuáles vale la pena escribir",
+    "content": "Aprendé a escribir y mantener buenas skills: es una habilidad para las próximas décadas. Frente a archivos sueltos tienen la ventaja de ser un estándar, con autodescubrimiento e invocación por comando.",
+    "tags": ["ia", "carrera", "aprendizaje"]
+  },
+  {
+    "id": "auto-ba9bff2-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-05",
+    "title": "Con qué modelo planificar y con cuál implementar cuando el usage es limitado",
+    "content": "Con usage limitado, planificá con GPT y ejecutá con Opus: los planes de Claude me resultan demasiado técnicos en español y lo noto lento para el ida y vuelta de preguntas previo, que hago incluso con el plan gratuito de GPT.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-ba9bff2-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-05",
+    "title": "Con qué modelo planificar y con cuál implementar cuando el usage es limitado",
+    "content": "Si te sobran tokens, hacé todo con Opus 5.5, por su velocidad e inteligencia. Si no, usá Opus para planificar y Sonnet u otro modelo para implementar.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-ba9bff2-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-05",
+    "title": "Con qué modelo planificar y con cuál implementar cuando el usage es limitado",
+    "content": "Si el usage es limitado, planificá y ejecutá con GPT 6.1 Sol en high: es extremadamente económico.",
+    "tags": ["ia"]
+  },
+  {
+    "id": "auto-013dd9c-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-10-05",
+    "title": "Cuánto rinden los planes de 20 dólares de Claude, Codex y Muse",
+    "content": "No te cases con ningún plan ni herramienta de IA: nunca fue tan bajo el costo de cambiar de uno a otro.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-e79ed4b-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-05",
+    "title": "Promptear en español o en inglés: ya no hay diferencia",
+    "content": "Promptear en inglés es un buen ejercicio de escritura si querés practicar el idioma, más con herramientas como Grammarly y con el modelo respondiéndote en inglés. Por resultados ya no hace falta: los tokens dejaron de ser el cuello de botella.",
+    "tags": ["ingles", "ia"]
+  },
+  {
+    "id": "auto-e79ed4b-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-05",
+    "title": "Promptear en español o en inglés: ya no hay diferencia",
+    "content": "Prompteá en español sin culpa: últimamente escribo directamente en español y ya no noto diferencia en los resultados, incluso cuando escribo con errores.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-e79ed4b-inaki-fernando-lozano",
+    "member": "Iñaki Fernando Lozano",
+    "date": "2026-10-05",
+    "title": "Promptear en español o en inglés: ya no hay diferencia",
+    "content": "Elegí el idioma del prompt por tu carga cognitiva, no por los tokens: los tokenizers mejoraron y hoy pesa más el esfuerzo de expresarte en un idioma que no es el tuyo. Yo alterno según la tarea.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-cf187e7-facundo-garcia-martoni",
+    "member": "Facundo García Martoni",
+    "date": "2026-10-05",
+    "title": "Prompt review: incluir los prompts de la sesión en cada PR",
+    "content": "Sumá prompt review a tus PRs: una regla en el AGENTS.md para que toda PR incluya los inputs del desarrollador, citados en orden cronológico y sin secretos. No es para espiar, sino para aprender de cómo trabaja el otro, como antes pasaba con el code review.",
+    "tags": ["ia", "productividad", "aprendizaje"]
+  },
+  {
+    "id": "auto-cf187e7-francisco-perez",
+    "member": "Francisco Perez",
+    "date": "2026-10-05",
+    "title": "Prompt review: incluir los prompts de la sesión en cada PR",
+    "content": "Si querés que cada PR incluya los prompts de la sesión, ponelo en una skill separada que el AGENTS.md invoque al abrir una PR, en lugar de dejar toda la regla en el AGENTS.md.",
+    "tags": ["ia", "productividad"]
+  },
+  {
+    "id": "auto-9b9975e-nacho-albarracin",
+    "member": "Nacho Albarracin",
+    "date": "2026-10-05",
+    "title": "La capa gratuita de Oracle Cloud y si la región más cercana es siempre la más rápida",
+    "content": "Para alojar proyectos chicos sin pagar, probá la capa gratuita de Oracle Cloud: la uso hace meses para proyectos de desarrollo. Te pide tarjeta de crédito y hace un cobro temporal que después se reintegra.",
+    "tags": ["devops"]
+  },
+  {
+    "id": "auto-ccf02ce-fabio-ramos",
+    "member": "Fabio Ramos",
+    "date": "2026-10-03",
+    "title": "Mantener las skills sincronizadas entre varios repositorios",
+    "content": "Para que las skills no se desincronicen entre proyectos, tené un solo repositorio con las que hiciste o usás seguido, actualizalas solo ahí y en cada proyecto dependé de una skill que sincronice con ese repo. Yo trabajo así.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-ccf02ce-facundo-padilla",
+    "member": "Facundo Padilla",
+    "date": "2026-10-03",
+    "title": "Mantener las skills sincronizadas entre varios repositorios",
+    "content": "Si compartís skills entre varios repositorios, armá un instalador en un repo aparte, al estilo de cookiecutter, o directamente un registry de skills: así dejás de mantener copias a mano.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-ccf02ce-mateo-antenucci",
+    "member": "Mateo Antenucci",
+    "date": "2026-10-03",
+    "title": "Mantener las skills sincronizadas entre varios repositorios",
+    "content": "Para compartir skills entre repos, armá un marketplace y agregalas como plugin en el harness: algunos permiten actualización automática, así que no tenés que sincronizar nada a mano.",
+    "tags": ["ia", "herramientas"]
+  },
+  {
+    "id": "auto-ccf02ce-agustin-sanchez",
+    "member": "Agustín Sánchez",
+    "date": "2026-10-03",
+    "title": "Mantener las skills sincronizadas entre varios repositorios",
+    "content": "Publicá tus skills y subagentes como plugins en un marketplace privado de Claude: yo subo ahí cada actualización y queda disponible en todos mis proyectos, sin copiar nada entre repos.",
+    "tags": ["ia", "herramientas", "productividad"]
+  },
+  {
     "id": "auto-05d48f8-leo-apaza",
     "member": "Leo Apaza",
     "date": "2026-10-02",

@@ -34,6 +34,7 @@ import {
   Music,
   Podcast,
   Quote,
+  Rewind,
   Rss,
   Rocket,
   ScrollText,
@@ -65,6 +66,8 @@ export interface OsProgram {
   adminOnly?: boolean;
   /** Hidden programs never show in the dock or launcher; they only name windows. */
   hidden?: boolean;
+  /** Featured programs stand out in the dock and the launcher: a pulsing tile with a light sweep. */
+  featured?: boolean;
 }
 
 export const OS_PROGRAMS: OsProgram[] = [
@@ -295,6 +298,15 @@ export const OS_PROGRAMS: OsProgram[] = [
     icon: MonitorSmartphone,
     color: 'from-sky-300 to-indigo-600',
     group: 'Comunidad',
+  },
+  {
+    id: 'wrapped',
+    name: 'Wrapped',
+    url: '/wrapped',
+    icon: Rewind,
+    color: 'from-emerald-300 to-cyan-700',
+    group: 'Comunidad',
+    featured: true,
   },
   {
     id: 'empleos',

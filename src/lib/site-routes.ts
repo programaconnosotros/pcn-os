@@ -91,6 +91,8 @@ export const SITE_ROUTES = [
   '/videos',
   '/vinculos',
   '/visitas',
+  '/wrapped',
+  '/wrapped/[year]',
 ] as const;
 
 /** Un segmento dinámico de la ruta: `route` es el patrón hasta él (`/eventos/[id]`). */

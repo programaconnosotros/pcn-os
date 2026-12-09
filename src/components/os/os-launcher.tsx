@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Search, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { ProgramIcon } from './program-icon';
 import { OS_PROGRAM_GROUPS, type OsProgram } from './programs';
 
@@ -109,7 +110,14 @@ export function OsLauncher({ open, programs, onOpenProgram, onClose }: OsLaunche
                         className="flex group flex-col items-center gap-2 rounded-md p-2 outline-hidden focus-visible:ring-1 focus-visible:ring-pcnGreen"
                       >
                         <ProgramIcon program={program} className="size-16" />
-                        <span className="text-center text-xs text-pcnGreen-700 lowercase transition-colors group-hover:text-pcnGreen">
+                        <span
+                          className={cn(
+                            'text-center text-xs lowercase',
+                            program.featured
+                              ? 'featured-text'
+                              : 'text-pcnGreen-700 transition-colors group-hover:text-pcnGreen',
+                          )}
+                        >
                           {program.name}
                         </span>
                       </button>

@@ -7,7 +7,6 @@ export interface MusicSet {
 
 // The community's own live radios.
 export const radios: MusicSet[] = [
-  { id: '1vsUPluzAWo', title: 'Chill synthwave radio', channel: 'programaConNosotros' },
   { id: 'SpNIOu8LAFo', title: 'Dark synthwave radio', channel: 'programaConNosotros' },
   {
     id: 'sd9AbVNlgi4',

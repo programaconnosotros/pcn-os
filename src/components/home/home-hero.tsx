@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { CountUp } from '@/components/home/count-up';
+import { WrappedRibbon } from '@/components/home/wrapped-ribbon';
 import { HeroInstallButton } from '@/components/ui/install-app-button';
 import { cn } from '@/lib/utils';
 import { GeistMono } from 'geist/font/mono';
@@ -161,10 +162,13 @@ export const HomeHero = ({ userName, title }: HomeHeroProps) => {
             )}
           </div>
 
+          {/* The ribbon comes first in the DOM and sits above the panel while the hero is a single
+              column; from `lg` up, when the hero becomes two columns, CSS moves it below the panel. */}
           <div
             style={delay(200)}
-            className="duration-700 ease-out animate-in fade-in fill-mode-both slide-in-from-bottom-6 zoom-in-[0.98]"
+            className="flex flex-col gap-2 duration-700 ease-out animate-in fade-in fill-mode-both slide-in-from-bottom-6 zoom-in-[0.98]"
           >
+            <WrappedRibbon className="lg:order-last" />
             <StatsPanel />
           </div>
         </div>

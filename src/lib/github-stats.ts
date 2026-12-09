@@ -24,6 +24,17 @@ export type ContributorPull = { number: number; title: string; mergedAt: string 
 
 export type LanguageShare = { name: string; percent: number };
 
+/** One calendar year (UTC) of the repo's activity; each week counts in the year it starts. */
+export type YearlyStat = {
+  year: number;
+  commits: number;
+  mergedPrs: number;
+  /** People who made at least one commit that year. */
+  contributors: number;
+  /** Commits per week, oldest first. */
+  weeklyCommits: number[];
+};
+
 export type CollaborationStats = {
   /** When the snapshot was taken (ISO). */
   updatedAt: string;
@@ -44,6 +55,8 @@ export type CollaborationStats = {
   /** Lines currently in the repo: every line ever added minus every line deleted. */
   linesOfCode: number | null;
   topContributors: ContributorStat[];
+  /** Activity per calendar year, oldest first (missing in snapshots taken before it was collected). */
+  yearly?: YearlyStat[];
 };
 
 const stats = snapshot as CollaborationStats;

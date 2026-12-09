@@ -31,6 +31,8 @@ import m202607 from './2026-07.json';
 import m202608 from './2026-08.json';
 import m202609 from './2026-09.json';
 import m202610 from './2026-10.json';
+import m202611 from './2026-11.json';
+import m202612 from './2026-12.json';
 
 // Lowercase without accents, so `Nuñez` matches `Nunez` and `Pérez` matches `Perez`.
 const normalize = (text: string) =>
@@ -78,6 +80,8 @@ const rawConversations: Omit<Conversation, 'participants'>[] = [
   ...m202608,
   ...m202609,
   ...m202610,
+  ...m202611,
+  ...m202612,
 ];
 
 export const conversations: Conversation[] = rawConversations.map((conversation) => ({
