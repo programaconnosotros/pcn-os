@@ -131,8 +131,11 @@ jobs:
       - name: Reboot kamal-proxy if Kamal needs a newer one
         run: |
           set -o pipefail
-          if ! kamal proxy boot 2>&1 | tee proxy-boot.log; then
-            grep -q "too old" proxy-boot.log || exit 1
+          # The log goes outside the checkout: a new file there makes Kamal tag the image
+          # `_uncommitted_…`, so the deploy below would look for an image that was never pushed.
+          log="$RUNNER_TEMP/proxy-boot.log"
+          if ! kamal proxy boot 2>&1 | tee "$log"; then
+            grep -q "too old" "$log" || exit 1
             kamal proxy reboot -y
           fi
 
