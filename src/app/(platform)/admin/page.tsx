@@ -1,14 +1,14 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AlertTriangle, ChevronRight } from 'lucide-react';
 import prisma from '@/lib/prisma';
 import { requireAdminPage } from '@/lib/admin';
 import { nonAdminVisit, nonAdminVisitSql } from '@/lib/page-visit-filters';
 import { OS_PROGRAMS } from '@/components/os/programs';
 import { DailyBars, type DailyCount } from '@/components/admin/daily-bars';
+import { Kpi, Panel, timeAgo } from '@/components/admin/dashboard';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
-import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
+import { RuledGrid } from '@/components/ui/ruled-grid';
 import {
   Table,
   TableBody,
@@ -32,7 +32,6 @@ const DAY_MS = 86_400_000;
 const CHART_DAYS = 30;
 const TZ = 'America/Argentina/Buenos_Aires';
 
-const relativeFormat = new Intl.RelativeTimeFormat('es', { numeric: 'auto', style: 'short' });
 const dateFormat = new Intl.DateTimeFormat('es-AR', {
   weekday: 'short',
   day: 'numeric',
@@ -45,14 +44,6 @@ const timeFormat = new Intl.DateTimeFormat('es-AR', {
   hour12: false,
   timeZone: TZ,
 });
-
-const timeAgo = (date: Date) => {
-  const minutes = Math.round((date.getTime() - Date.now()) / 60_000);
-  if (Math.abs(minutes) < 60) return relativeFormat.format(minutes, 'minute');
-  const hours = Math.round(minutes / 60);
-  if (Math.abs(hours) < 48) return relativeFormat.format(hours, 'hour');
-  return relativeFormat.format(Math.round(hours / 24), 'day');
-};
 
 // Counts per local day for the last CHART_DAYS days, filling the days without rows with 0.
 const dailyCounts = async (table: 'PageVisit' | 'User', since: Date): Promise<DailyCount[]> => {
@@ -73,78 +64,6 @@ const dailyCounts = async (table: 'PageVisit' | 'User', since: Date): Promise<Da
     return { day, count: byDay.get(localDay.format(day)) ?? 0 };
   });
 };
-
-const Kpi = ({
-  label,
-  value,
-  hint,
-  href,
-  alert,
-}: {
-  label: string;
-  value: string | number;
-  hint: string;
-  href: string;
-  alert?: boolean;
-}) => (
-  <Link
-    href={href}
-    className={cn(
-      ruledCellClassName,
-      'relative block group px-3 py-2.5 hover:shadow-[inset_2px_0_0_#04f4be]',
-      alert && 'bg-red-500/6 hover:shadow-[inset_2px_0_0_#f87171]',
-    )}
-  >
-    <p className="flex items-center gap-1.5 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-      {alert && <AlertTriangle className="size-3 text-red-400" aria-label="Requiere atención" />}
-      {label}
-    </p>
-    <p
-      className={cn(
-        'font-mono text-2xl font-semibold tabular-nums',
-        alert ? 'text-red-400' : 'text-pcnGreen text-glow',
-      )}
-    >
-      {value}
-    </p>
-    <p className="truncate font-mono text-[10px] text-muted-foreground/70">{hint}</p>
-    <ChevronRight className="absolute top-2.5 right-2 size-3.5 text-muted-foreground/40 transition-transform group-hover:translate-x-0.5 group-hover:text-pcnGreen" />
-  </Link>
-);
-
-const Panel = ({
-  title,
-  command,
-  href,
-  children,
-  className,
-}: {
-  title: string;
-  command: string;
-  href?: string;
-  children: React.ReactNode;
-  className?: string;
-}) => (
-  <section className={cn('min-w-0 border border-pcnGreen-200', className)}>
-    <header className="flex items-center gap-3 border-b border-pcnGreen-200 bg-pcnGreen/[0.03] px-3 py-1.5 font-mono text-[11px]">
-      <h2 className="font-semibold tracking-widest text-pcnGreen uppercase">{title}</h2>
-      <span className="min-w-0 truncate text-muted-foreground">
-        <span className="text-pcnGreen-600">$ </span>
-        {command}
-      </span>
-      {href && (
-        <Link
-          href={href}
-          className="ml-auto flex shrink-0 items-center gap-0.5 text-pcnGreen-700 hover:text-pcnGreen"
-        >
-          abrir
-          <ChevronRight className="size-3" />
-        </Link>
-      )}
-    </header>
-    <div className="p-3">{children}</div>
-  </section>
-);
 
 export default async function AdminPanelPage() {
   await requireAdminPage();

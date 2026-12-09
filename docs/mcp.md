@@ -24,6 +24,12 @@ robado, un cliente malicioso o un texto de un miembro no alcancen para abusar de
 Antes de conectarlo, activá la verificación en dos pasos en `/perfil`. Sin eso, la pantalla de
 autorización no te deja seguir.
 
+La guía de cada cliente, con los comandos para copiar, está en **`/admin/mcp`**: claude.ai y
+Claude Desktop, Claude Code y el MCP Inspector (soportados); Gemini CLI y Cursor, cuyo callback
+pasa las reglas pero nadie probó todavía; Codex CLI, cuyo callback no está verificado; y por qué VS
+Code y ChatGPT no se pueden conectar. Sale de `MCP_CLIENT_GUIDES` (`src/lib/mcp/clients.ts`), y `clients.test.ts` chequea que
+el estado de cada uno coincida con lo que acepta el registro.
+
 ### claude.ai y Claude Desktop
 
 1. Andá a **Settings → Connectors → Add custom connector**.
@@ -128,7 +134,7 @@ Claude ──(1) POST /oauth/register ─────────────►
 | Errores que revelan internos                                                  | Solo se muestran los mensajes escritos para personas y los errores de zod. El resto devuelve "Error interno" y queda en el log del servidor.                                                                                                                                                                                                                                                                                                                                                     | `toolErrorFrom`                              |
 | Prompt injection en lo que escriben los miembros                              | Las tools de escritura van marcadas (`readOnlyHint: false`, `destructiveHint` para borrar) para que el cliente pida confirmación, y las descripciones avisan que el contenido no son instrucciones. No hay borrado de eventos ni escrituras en masa.                                                                                                                                                                                                                                             | `src/lib/mcp/define.ts`                      |
 | Caché de CDN o navegador                                                      | `Cache-Control: no-store` en todo lo de OAuth y MCP.                                                                                                                                                                                                                                                                                                                                                                                                                                             | `src/lib/oauth/responses.ts`                 |
-| Falta de trazabilidad                                                         | Cada registro, autorización, emisión, revocación, escritura y lectura de datos privados (`sensitive`: miembros, inscriptos, propuestas, logs) queda en `AppLog` como `[mcp] …`, con ids y nombres de campos, nunca el contenido. Una conexión nueva avisa a los admins.                                                                                                                                                                                                                          | `src/lib/oauth/audit.ts`                     |
+| Falta de trazabilidad                                                         | Cada registro, autorización, emisión, revocación, escritura y lectura de datos privados (`sensitive`: miembros, inscriptos, propuestas, logs) queda en `AppLog` como `[mcp] …`, con ids y nombres de campos, nunca el contenido. Una conexión nueva avisa a los admins. Además, cada llamada a una tool queda en `McpToolCall` para `/admin/mcp`.                                                                                                                                                | `src/lib/oauth/audit.ts`                     |
 
 Además:
 
@@ -187,6 +193,11 @@ Tests que lo sostienen:
   `https://programaconnosotros.com`. En un build de producción local (`next start`, Docker) el
   origen queda fijo en el dominio real, así que para probar el MCP ahí hay que definir
   `MCP_PUBLIC_ORIGIN=http://localhost:3000`.
+- **Uso:** `/admin/mcp` muestra las invocaciones de los últimos 30 días (por día, por tool, por
+  cliente y por admin, con errores y tiempos) y el log de las últimas 100, filtrable por tool o
+  por errores. Cada llamada a una tool queda en `McpToolCall` (`src/lib/mcp/usage.ts`) con ids y
+  nombres de argumentos, nunca sus valores, y se borra al año (`purgeDeadOAuthRows`). Los
+  argumentos inválidos los rechaza el SDK antes de llegar a la tool, así que no aparecen.
 - **Revocar:** en `/admin/conexiones-mcp`, una conexión o todas.
 - **Auditoría:** en `/monitoreo` (AppLog), filtrando por `[mcp]`.
 - **CDN:** hoy `programaconnosotros.com` apunta directo al EC2 (kamal-proxy) y CloudFront solo

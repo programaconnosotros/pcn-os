@@ -125,6 +125,7 @@ model User {
   twoFactorChallenges    TwoFactorChallenge[]
   oauthCodes             OAuthAuthorizationCode[]
   oauthTokens            OAuthToken[]
+  mcpToolCalls           McpToolCall[]
 }
 
 // Puestos laborales actuales: una persona puede trabajar en más de un lugar a la vez.
@@ -747,6 +748,33 @@ model OAuthToken {
   @@index([familyId])
   @@index([userId])
   @@index([refreshExpiresAt])
+}
+
+/// One call to a tool of the MCP server, for the usage stats and log on /admin/mcp. Keeps ids and
+/// argument names, never what was read or written (the content stays in its own tables).
+model McpToolCall {
+  id         String   @id @default(cuid())
+  tool       String
+  /// read | write, as the tool was defined when it ran.
+  kind       String
+  ok         Boolean
+  /// The message the client got when the call failed: already written for people, no internals.
+  error      String?
+  durationMs Int
+  /// Ids and argument names of the call (`{ id, kind, fields }`), never their values.
+  args       Json?
+  userId     String?
+  /// The connection (OAuth token family) that made the call.
+  familyId   String
+  /// The client's name when the call was made ("Claude", "Claude Code"…): clients get deleted.
+  clientName String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([tool, createdAt])
+  @@index([userId])
 }
 
 model PushSubscription {

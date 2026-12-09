@@ -62,7 +62,9 @@ throwaway local Postgres database.
 docs in `docs/mcp.md`). Tools select fields explicitly (`src/lib/mcp/selects.ts`, never
 `include: { user: true }`), write only through the site's own server actions (they run as the
 token's admin via `runAsUser`, so actions must read the session with `getCurrentSession()`), and
-`pnpm test:db -- src/lib/mcp` (the secret-canary test) must pass.
+`pnpm test:db -- src/lib/mcp` (the secret-canary test) must pass. Every tool call lands in
+`McpToolCall` (ids and argument names, never values) for the stats and log on `/admin/mcp`, whose
+per-client setup guide (`src/lib/mcp/clients.ts`) is tested against the redirect allowlist.
 
 ## Testing
 

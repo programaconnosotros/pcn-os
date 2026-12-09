@@ -6,6 +6,7 @@ import { hashSecret, newSecret } from '@/lib/oauth/crypto';
 import { OAUTH_TTL } from '@/lib/oauth/config';
 import { handleMcpRequest } from './handler';
 import { MCP_TOOLS } from './registry';
+import { getMcpUsage } from './usage';
 
 // The MCP endpoint end to end against real Postgres: authentication, the Origin check, every read
 // tool (with secrets planted in the database that must never come out) and the writes.
@@ -436,5 +437,67 @@ describe('tools', () => {
     for (let i = 0; i < 301 && status === 200; i++)
       status = (await rpc('tools/list', {}, { token })).status;
     expect(status).toBe(429);
+  });
+});
+
+describe('usage log', () => {
+  it('records every call with its client, ids and argument names, never their values', async () => {
+    const admin = await mcpAdmin();
+    const token = await connect(admin.id);
+    const secretQuery = `consulta-${uid()}`;
+    await callTool(token, 'search_members', { query: secretQuery });
+    await callTool(token, 'get_event', { id: 'no-such-event' });
+
+    const calls = await prisma.mcpToolCall.findMany({
+      where: { userId: admin.id },
+      orderBy: { createdAt: 'asc' },
+    });
+    expect(calls).toEqual([
+      expect.objectContaining({
+        tool: 'search_members',
+        kind: 'read',
+        ok: true,
+        error: null,
+        clientName: 'Claude',
+        // Defaults filled in by the input schema count as arguments too.
+        args: { fields: expect.arrayContaining(['query']) },
+      }),
+      expect.objectContaining({
+        tool: 'get_event',
+        ok: false,
+        error: 'Evento no encontrado',
+        args: { id: 'no-such-event', fields: [] },
+      }),
+    ]);
+    expect(JSON.stringify(calls)).not.toContain(secretQuery);
+    expect(calls.every((call) => call.durationMs >= 0)).toBe(true);
+  });
+
+  it('adds up the calls per tool, client and admin, with the latest first in the log', async () => {
+    const admin = await mcpAdmin();
+    const token = await connect(admin.id);
+    const before = await getMcpUsage();
+    await callTool(token, 'get_faqs');
+    await callTool(token, 'get_faqs');
+    await callTool(token, 'get_event', { id: 'no-such-event' });
+
+    const usage = await getMcpUsage();
+    expect(usage.total - before.total).toBe(3);
+    expect(usage.failed - before.failed).toBe(1);
+    const faqs = (data: typeof usage) => data.tools.find((row) => row.tool === 'get_faqs');
+    expect((faqs(usage)?.count ?? 0) - (faqs(before)?.count ?? 0)).toBe(2);
+    expect(usage.admins.find((row) => row.userId === admin.id)).toMatchObject({
+      name: admin.name,
+      count: 3,
+    });
+    const sum = (data: typeof usage) => data.daily.reduce((total, day) => total + day.count, 0);
+    expect(sum(usage) - sum(before)).toBe(3);
+    expect(usage.log[0]).toMatchObject({ tool: 'get_event', ok: false });
+
+    const failedOnly = await getMcpUsage({ failed: true });
+    expect(failedOnly.log.every((entry) => !entry.ok)).toBe(true);
+    const oneTool = await getMcpUsage({ tool: 'get_faqs' });
+    expect(oneTool.log.length).toBeGreaterThanOrEqual(2);
+    expect(oneTool.log.every((entry) => entry.tool === 'get_faqs')).toBe(true);
   });
 });

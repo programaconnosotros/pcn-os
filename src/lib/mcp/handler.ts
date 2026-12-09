@@ -50,6 +50,7 @@ const verifyBearer = async (request: Request, bearer?: string): Promise<AuthInfo
     tokenId: access.tokenId,
     familyId: access.familyId,
     expiresAt: access.expiresAt.toISOString(),
+    clientName: access.clientName,
   };
   return {
     token: bearer!,

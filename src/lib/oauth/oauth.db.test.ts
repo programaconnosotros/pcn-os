@@ -518,7 +518,7 @@ describe('cleanup and revocation of pending codes', () => {
     expect((await response.json()).error).toBe('invalid_grant');
   });
 
-  it('purges dead rows at most once an hour', async () => {
+  it('purges dead rows and year-old tool calls at most once an hour', async () => {
     const admin = await mcpAdmin();
     const client = await prisma.oAuthClient.create({
       data: {
@@ -539,10 +539,25 @@ describe('cleanup and revocation of pending codes', () => {
         refreshExpiresAt: new Date(Date.now() - 1000),
       },
     });
+    const call = (daysAgo: number) =>
+      prisma.mcpToolCall.create({
+        data: {
+          tool: 'get_faqs',
+          kind: 'read',
+          ok: true,
+          durationMs: 5,
+          userId: admin.id,
+          familyId: dead.familyId,
+          createdAt: new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000),
+        },
+      });
+    const [yearOld, recent] = [await call(366), await call(300)];
     resetOAuthPurge();
     expect(await purgeDeadOAuthRows()).toBe(true);
     expect(await prisma.oAuthToken.findUnique({ where: { id: dead.id } })).toBeNull();
     expect(await prisma.oAuthClient.findUnique({ where: { id: client.id } })).toBeNull();
+    expect(await prisma.mcpToolCall.findUnique({ where: { id: yearOld.id } })).toBeNull();
+    expect(await prisma.mcpToolCall.findUnique({ where: { id: recent.id } })).not.toBeNull();
     expect(await purgeDeadOAuthRows()).toBe(false);
   });
 });

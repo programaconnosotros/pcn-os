@@ -1,5 +1,6 @@
 import {
   Plug,
+  Bot,
   Activity,
   Coffee,
   MousePointerClick,
@@ -437,6 +438,15 @@ export const OS_PROGRAMS: OsProgram[] = [
     url: '/admin/feed',
     icon: EyeOff,
     color: 'from-slate-300 to-zinc-700',
+    group: 'Administración',
+    adminOnly: true,
+  },
+  {
+    id: 'admin-mcp-panel',
+    name: 'MCP',
+    url: '/admin/mcp',
+    icon: Bot,
+    color: 'from-emerald-300 to-teal-700',
     group: 'Administración',
     adminOnly: true,
   },

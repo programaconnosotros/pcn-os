@@ -49,7 +49,7 @@ export default async function McpConnectionsPage() {
 
         <p className="mb-4 text-sm text-muted-foreground">
           Apps conectadas al{' '}
-          <Link href="/desarrollo#mcp" className="underline hover:text-pcnGreen">
+          <Link href="/admin/mcp" className="underline hover:text-pcnGreen">
             servidor MCP
           </Link>
           : cada una actúa como el admin que la autorizó, con acceso a todos los datos. Revocá la

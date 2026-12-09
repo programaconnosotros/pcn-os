@@ -1,8 +1,7 @@
 // What /desarrollo tells about the MCP server (docs/mcp.md has the long version). The tool
 // catalog is checked against the registry (src/lib/mcp/registry.test.ts).
 import { MCP_TOOL_CATALOG, type McpToolSummary } from '@/lib/mcp/catalog';
-
-export const MCP_URL = 'https://programaconnosotros.com/api/mcp';
+import { MCP_URL } from '@/lib/mcp/clients';
 
 export const mcpConnect = [
   {
@@ -16,7 +15,7 @@ export const mcpConnect = [
   {
     term: 'Quién puede',
     detail:
-      'Solo admins con la verificación en dos pasos activada, que además escriben un código de su app al aprobar: da acceso a todos los datos, privados incluidos. Las conexiones activas se ven y se revocan en /admin/conexiones-mcp.',
+      'Solo admins con la verificación en dos pasos activada, que además escriben un código de su app al aprobar: da acceso a todos los datos, privados incluidos. Las conexiones activas se ven y se revocan en /admin/conexiones-mcp, y cómo conectar cada cliente y el uso de cada tool están en /admin/mcp.',
   },
 ];
 

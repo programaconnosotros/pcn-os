@@ -1560,6 +1560,63 @@ export const dbModels: DbModel[] = [
     uniques: [],
   },
   {
+    name: 'McpToolCall',
+    domain: 'sistema',
+    fields: [
+      {
+        name: 'id',
+        type: 'String',
+        pk: true,
+      },
+      {
+        name: 'tool',
+        type: 'String',
+      },
+      {
+        name: 'kind',
+        type: 'String',
+      },
+      {
+        name: 'ok',
+        type: 'Boolean',
+      },
+      {
+        name: 'error',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'durationMs',
+        type: 'Int',
+      },
+      {
+        name: 'args',
+        type: 'Json',
+        optional: true,
+      },
+      {
+        name: 'userId',
+        type: 'String',
+        fk: true,
+        optional: true,
+      },
+      {
+        name: 'familyId',
+        type: 'String',
+      },
+      {
+        name: 'clientName',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'createdAt',
+        type: 'DateTime',
+      },
+    ],
+    uniques: [],
+  },
+  {
     name: 'PushSubscription',
     domain: 'comunidad',
     fields: [
@@ -3310,6 +3367,14 @@ export const dbRelations: DbRelation[] = [
     optional: false,
     many: true,
     onDelete: 'Cascade',
+  },
+  {
+    from: 'McpToolCall',
+    to: 'User',
+    label: 'user',
+    optional: true,
+    many: true,
+    onDelete: 'SetNull',
   },
   {
     from: 'PushSubscription',

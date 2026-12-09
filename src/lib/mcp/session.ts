@@ -3,7 +3,13 @@ import type { SessionWithUser } from '@/lib/session';
 import { canUseMcp } from '@/lib/oauth/eligibility';
 
 /** What `verifyBearer` attaches to the request once the OAuth token checks out. */
-export type McpAuthExtra = { userId: string; tokenId: string; familyId: string; expiresAt: string };
+export type McpAuthExtra = {
+  userId: string;
+  tokenId: string;
+  familyId: string;
+  expiresAt: string;
+  clientName: string;
+};
 
 export const isMcpAuthExtra = (value: unknown): value is McpAuthExtra =>
   !!value &&

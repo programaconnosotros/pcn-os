@@ -11,6 +11,7 @@ export const SITE_ROUTES = [
   '/admin/moderacion',
   '/admin/feed',
   '/admin/conexiones-mcp',
+  '/admin/mcp',
   '/agents',
   '/analiticas',
   '/anuncios',

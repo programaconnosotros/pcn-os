@@ -5,6 +5,7 @@ import { auditMcp } from '@/lib/oauth/audit';
 import type { McpTool } from './define';
 import { toolError, toolErrorFrom, toolJson, type ToolResult } from './output';
 import { isMcpAuthExtra, mcpSession } from './session';
+import { auditArgs, recordToolCall } from './usage';
 import { adminTools } from './tools/admin';
 import { announcementTools } from './tools/announcements';
 import { contentTools } from './tools/content';
@@ -24,18 +25,11 @@ export const MCP_TOOLS: McpTool[] = [
   ...adminTools,
 ];
 
-/** Ids and field names of a write, for the audit log: never the content itself. */
-const auditArgs = (args: Record<string, unknown>) => ({
-  ...(typeof args.id === 'string' && { id: args.id }),
-  ...(typeof args.kind === 'string' && { kind: args.kind }),
-  fields: Object.keys(args).filter((key) => key !== 'id'),
-});
-
 /**
  * Runs one tool call: as the token's admin (so server actions see their session), with errors
  * turned into safe messages, every result scrubbed of secrets and every write audited.
  */
-export const runTool = async (
+const executeTool = async (
   tool: McpTool,
   args: Record<string, unknown>,
   extra: unknown,
@@ -80,6 +74,20 @@ export const runTool = async (
     }
     return toolErrorFrom(error, tool.name);
   }
+};
+
+/** Runs one tool call (`executeTool`) and saves it to the usage log of /admin/mcp. */
+export const runTool = async (
+  tool: McpTool,
+  args: Record<string, unknown>,
+  extra: unknown,
+): Promise<ToolResult> => {
+  const started = performance.now();
+  const result = await executeTool(tool, args, extra);
+  if (isMcpAuthExtra(extra)) {
+    await recordToolCall(tool, args, extra, result, performance.now() - started);
+  }
+  return result;
 };
 
 export const registerMcpTools = (server: McpServer) => {

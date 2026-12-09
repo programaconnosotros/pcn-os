@@ -52,6 +52,7 @@ const DOMAINS = {
     'PageVisit',
     'ErrorLog',
     'AppLog',
+    'McpToolCall',
     'SystemAlert',
     'ContentReport',
     'HiddenFeedItem',

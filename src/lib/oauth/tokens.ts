@@ -259,6 +259,8 @@ export type VerifiedAccess = {
   tokenId: string;
   familyId: string;
   clientId: string;
+  /** The client's registered name ("Claude", "Claude Code"…), for the MCP usage log. */
+  clientName: string;
   userId: string;
   expiresAt: Date;
 };
@@ -276,7 +278,7 @@ export const verifyAccessToken = async (
   if (typeof token !== 'string' || token.length < 20 || token.length > 200) return null;
   const row = await prisma.oAuthToken.findUnique({
     where: { accessTokenHash: hashSecret(token) },
-    include: { user: { select: MCP_USER_SELECT } },
+    include: { user: { select: MCP_USER_SELECT }, client: { select: { name: true } } },
   });
   const now = new Date();
   if (!row || row.revokedAt || row.accessExpiresAt <= now || row.resource !== resource) return null;
@@ -289,6 +291,7 @@ export const verifyAccessToken = async (
     tokenId: row.id,
     familyId: row.familyId,
     clientId: row.clientId,
+    clientName: row.client.name,
     userId: row.userId,
     expiresAt: row.accessExpiresAt,
   };
@@ -296,12 +299,15 @@ export const verifyAccessToken = async (
 
 const PURGE_INTERVAL_MS = 60 * 60 * 1000;
 const KEEP_DEAD_ROWS_MS = 30 * 24 * 60 * 60 * 1000;
+/** How long /admin/mcp keeps each tool call: a year of usage stats and log. */
+export const KEEP_TOOL_CALLS_MS = 365 * 24 * 60 * 60 * 1000;
 let lastPurge = 0;
 
 /**
  * Deletes what can never be used again: tokens whose refresh expired or that were revoked a month
- * ago, codes that expired a day ago and registrations nobody approved within an hour. Runs at
- * most once an hour, from the OAuth endpoints (the site has no job scheduler).
+ * ago, codes that expired a day ago and registrations nobody approved within an hour. Also drops
+ * the tool calls of /admin/mcp older than a year. Runs at most once an hour, from the OAuth
+ * endpoints (the site has no job scheduler; clients refresh their token every hour).
  */
 export const purgeDeadOAuthRows = async (now = Date.now()) => {
   if (now - lastPurge < PURGE_INTERVAL_MS) return false;
@@ -323,6 +329,9 @@ export const purgeDeadOAuthRows = async (now = Date.now()) => {
           tokens: { none: {} },
           codes: { none: {} },
         },
+      }),
+      prisma.mcpToolCall.deleteMany({
+        where: { createdAt: { lt: new Date(now - KEEP_TOOL_CALLS_MS) } },
       }),
     ]);
   } catch (error) {
