@@ -272,7 +272,7 @@ describe('HistoriaPerson', () => {
   it.each([
     [new Error('No autorizado'), 'No autorizado'],
     ['raro', 'No se pudo guardar la etiqueta'],
-  ])('restores the tag when saving fails (%s)', async (error, message) => {
+  ])('restores the tag when saving fails (%p)', async (error, message) => {
     setLinkMock.mockRejectedValue(error);
     const user = userEvent.setup();
     renderStory(true, { 'Agustín Sánchez': agus });
