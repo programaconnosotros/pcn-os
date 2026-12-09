@@ -8,7 +8,8 @@ argument-hint: <ruta al export de WhatsApp .txt o .zip>
 
 The user only hands over the export file. Everything else — which days are new, what's worth
 keeping, how to write it, where it goes — is decided here. Don't ask questions the steps below
-already answer; ask only if the file isn't a WhatsApp export or nothing in it is new.
+already answer; ask only if the file isn't a WhatsApp export, if nothing in it is new, or where a
+step says to (the extraction offer at the end).
 
 Data lives in `src/data/whatsapp-conversations/`:
 
@@ -152,3 +153,22 @@ Cover the WhatsApp group from <first day> to <last day>. <New month files / memb
 Don't push. Report to the user: entries per month, new members added, how many new conversations
 with _muchos participantes_, and the judgment calls (conversations skipped for privacy, ambiguous names) in
 general terms without quoting private content.
+
+## 8. Offer the extraction
+
+Skip this step when no conversation was added.
+
+After the report, ask the user, in these words: "¿Extraigo los consejos y opiniones de estas
+conversaciones?" Ask with `AskUserQuestion` when the agent has it, with two options, "Sí" and "No";
+otherwise ask it as text.
+
+- If yes: read `.claude/skills/extraer-consejos-y-opiniones/SKILL.md` and follow it from its step 1
+  to the end, as if the user had asked for it. Run its listing as it is first. Only if step 1 of
+  this skill was rerun with `--since <day>` and the listing prints an `último consejo` date on or
+  after `<day>`, run it again with that same `--since <day>`, even when the first listing said
+  there was nothing pending, and go by this second listing: without it, the conversations added
+  to that day are not listed. Never pass `--since` otherwise: it would leave out older
+  conversations still waiting. It works only on the summaries now in the repo, never on the
+  export, and it makes its own commit: the run leaves two commits, one per skill.
+- If no: finish here, and tell the user the extraction can be run later with the
+  `extraer-consejos-y-opiniones` skill.
