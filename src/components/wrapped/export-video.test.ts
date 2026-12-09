@@ -15,6 +15,10 @@ const added: number[] = [];
 let failEncoding = false;
 /** The frame, by its place, that the browser cannot decode. */
 let failDecodingAt = -1;
+/** Whether the file cannot be started, once the first frame is decoded. */
+let failStart = false;
+/** Every frame decoded, in order, with whether it was closed. */
+const bitmaps: { close: jest.Mock }[] = [];
 /** Every file started, with what was done to it at the end. */
 const outputs: { finalize: jest.Mock; cancel: jest.Mock }[] = [];
 let failCancel = false;
@@ -30,7 +34,9 @@ jest.mock('mediabunny', () => ({
   Mp4OutputFormat: class {},
   Output: class {
     addVideoTrack = jest.fn();
-    start = jest.fn(async () => {});
+    start = jest.fn(async () => {
+      if (failStart) throw new Error('cannot start');
+    });
     finalize = jest.fn(async () => {});
     cancel = jest.fn(async () => {
       if (failCancel) throw new Error('already closed');
@@ -70,6 +76,8 @@ beforeEach(() => {
   added.length = 0;
   failEncoding = false;
   failDecodingAt = -1;
+  failStart = false;
+  bitmaps.length = 0;
   outputs.length = 0;
   failCancel = false;
   onAdd = () => {};
@@ -80,7 +88,7 @@ beforeEach(() => {
   openBefore = [];
   answer = () => 200;
   entranceMs = 1000;
-  drawImage.mockClear();
+  drawImage.mockReset();
   global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     expect(url.startsWith(`${PATH}?t=`)).toBe(true);
@@ -109,7 +117,9 @@ beforeEach(() => {
     createImageBitmap: jest.fn(async () => {
       const place = jest.mocked(createImageBitmap).mock.calls.length - 1;
       if (place === failDecodingAt) throw new Error('not a picture');
-      return { width: 1080, height: 1920, close: jest.fn() };
+      const bitmap = { width: 1080, height: 1920, close: jest.fn() };
+      bitmaps.push(bitmap);
+      return bitmap;
     }),
     OffscreenCanvas: class {
       getContext() {
@@ -263,7 +273,10 @@ describe('recordWrappedVideo', () => {
 
   it.each([
     ['a frame answers with an error of the server', (at: number) => (at === 100 ? 500 : 200)],
-    ['a frame answers that the server is busy', (at: number) => (at === 100 ? 503 : 200)],
+    [
+      'a frame answers that the server no longer has what it prepared for the video, which has to start again',
+      (at: number) => (at === 100 ? 503 : 200),
+    ],
     ['the connection is cut', (at: number) => (at === 100 ? ('cut' as const) : 200)],
     ['the connection is cut on the first frame', () => 'cut' as const],
   ])(
@@ -348,6 +361,62 @@ describe('recordWrappedVideo', () => {
     );
     // It stops right there: not one more frame is written.
     expect(added).toHaveLength(frames + 10);
+    expect(outputs[0].cancel).toHaveBeenCalledTimes(1);
+    expect(outputs[0].finalize).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['the last still frame of a video of 15 s', 1000, 15, 15 * VIDEO_FPS],
+    ['the last frame of an entrance that leaves no still frames in 5 s', 4950, 5, 150],
+  ] as const)(
+    'fails and lets the encoder go when the video is dropped while its last frame is written, %s: every frame written, the file cancelled and not closed',
+    async (_name, entrance, seconds, frames) => {
+      entranceMs = entrance;
+      const control = new AbortController();
+      onAdd = () => added.length === frames && control.abort();
+      await expect(
+        recordWrappedVideo(PATH, undefined, control.signal, seconds),
+      ).rejects.toBeInstanceOf(WrappedVideoError);
+      expect(added).toHaveLength(frames);
+      expect(outputs[0].cancel).toHaveBeenCalledTimes(1);
+      expect(outputs[0].finalize).not.toHaveBeenCalled();
+    },
+  );
+
+  it('closes every frame decoded once, the first too, when the video is whole', async () => {
+    await recordWrappedVideo(PATH);
+    expect(bitmaps).toHaveLength(frameTimes(1000).length);
+    for (const bitmap of bitmaps) expect(bitmap.close).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the first', 0],
+    ['the fourth', 3],
+  ])(
+    'closes once the frame that cannot be drawn, %s, and the ones before it: it fails for good with only those decoded and written and the file cancelled, not closed',
+    async (_name, place) => {
+      drawImage.mockImplementation(() => {
+        if (drawImage.mock.calls.length === place + 1) throw new Error('cannot draw');
+      });
+      const error = await failure();
+      expect(error.retryable).toBe(false);
+      expect(error.message).toContain('cannot draw');
+      expect(bitmaps).toHaveLength(place + 1);
+      for (const bitmap of bitmaps) expect(bitmap.close).toHaveBeenCalledTimes(1);
+      expect(added).toHaveLength(place);
+      expect(outputs[0].cancel).toHaveBeenCalledTimes(1);
+      expect(outputs[0].finalize).not.toHaveBeenCalled();
+    },
+  );
+
+  it('closes the first frame, decoded and never drawn, when the file cannot be started: it fails for good with the file cancelled', async () => {
+    failStart = true;
+    const error = await failure();
+    expect(error.retryable).toBe(false);
+    expect(error.message).toContain('cannot start');
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(bitmaps).toHaveLength(1);
+    expect(bitmaps[0].close).toHaveBeenCalledTimes(1);
     expect(outputs[0].cancel).toHaveBeenCalledTimes(1);
     expect(outputs[0].finalize).not.toHaveBeenCalled();
   });

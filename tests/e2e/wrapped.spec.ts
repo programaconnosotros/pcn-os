@@ -1091,7 +1091,9 @@ test.describe('inside a window of PCN OS', () => {
   /** Cambia el tamaño de la ventana desde su esquina de abajo a la derecha: su página queda de `width` x `height`. */
   const resizeTo = async (page: Page, name: string, width: number, height: number) => {
     const box = (await osWindow(page, name).boundingBox())!;
-    const inner = (await osWindow(page, name).locator('iframe').boundingBox())!;
+    // El tamaño de ahora, medido en la página de la ventana, que es donde se comprueba al final:
+    // la caja del iframe en la pantalla llegó a medir un píxel distinto (quedó de 621x641).
+    const inner = (await layout(page, name)).window;
     const corner = { x: box.x + box.width - 3, y: box.y + box.height - 3 };
     await page.mouse.move(corner.x, corner.y);
     await page.mouse.down();
