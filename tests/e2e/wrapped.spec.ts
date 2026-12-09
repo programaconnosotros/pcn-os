@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { storageStatePath } from './support/data';
 import { expect, test } from './support/fixtures';
 
@@ -194,6 +194,70 @@ test('the last screen starts over and cd ~ goes home', async ({ page }) => {
   await expect(activeSegments(page)).toHaveCount(1);
 
   await page.getByRole('link', { name: 'cd ~' }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+/** Lo que tarda el inicio en los tests de Escape, para que una salida ya pedida siga en camino. */
+const HOME_DELAY_MS = 1500;
+
+/**
+ * Registra, desde que se la llama, los pedidos con los que la página sale al inicio, y hace que
+ * cada uno tarde HOME_DELAY_MS. Una salida es el pedido de datos del router (`GET /?_rsc=…` con
+ * la cabecera `rsc`) o la carga entera del documento. Las precargas del link `cd ~` son el mismo
+ * GET con la cabecera `next-router-prefetch`: no cuentan ni se demoran.
+ */
+const watchSlowExits = async (page: Page) => {
+  const exits: string[] = [];
+  const isExit = (request: Request) => {
+    const url = new URL(request.url());
+    if (request.method() !== 'GET' || url.pathname !== '/') return false;
+    if (url.origin !== new URL(page.url()).origin) return false;
+    const headers = request.headers();
+    if (headers['next-router-prefetch']) return false;
+    return headers['rsc'] === '1' || request.isNavigationRequest();
+  };
+  page.on('request', (request) => {
+    if (isExit(request)) exits.push(request.url());
+  });
+  await page.route(
+    (url) => url.pathname === '/',
+    async (route) => {
+      if (isExit(route.request())) {
+        await new Promise((resolve) => setTimeout(resolve, HOME_DELAY_MS));
+      }
+      // El test pudo terminar mientras el pedido esperaba.
+      await route.fallback().catch(() => {});
+    },
+  );
+  return exits;
+};
+
+/** Sigue en el wrapped y no pidió el inicio: ni llegó ni está en camino. */
+const expectNoExit = async (page: Page, exits: string[]) => {
+  // Una vuelta por la página: lo que haya pedido la tecla ya quedó registrado.
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  expect(exits).toEqual([]);
+  await expect(page).toHaveURL(/\/wrapped\/2026$/);
+};
+
+test('the Escape that closes the shortcuts dialog asks for no way home, even a slow one, and the next Escape leaves the full screen wrapped for home', async ({
+  page,
+}) => {
+  await page.goto('/wrapped/2026');
+  await expect(activeSegments(page)).toHaveCount(1);
+  const exits = await watchSlowExits(page);
+  // Con los atajos abiertos, Escape cierra eso y el wrapped sigue.
+  await page.keyboard.press('?');
+  const shortcuts = page.getByRole('dialog', { name: 'atajos de teclado' });
+  await expect(shortcuts).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(shortcuts).toBeHidden();
+  await expectNoExit(page, exits);
+  await expect(progress(page)).toBeVisible();
+
+  await page.keyboard.press('Escape');
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -921,6 +985,20 @@ test.describe('as an admin', () => {
     await expect.poll(async () => (await fills(page))[1], { timeout: 8000 }).toBeGreaterThan(0);
   });
 
+  test('the Escape that closes the export menu asks for no way home, even a slow one, and the next Escape leaves for home', async ({
+    page,
+  }) => {
+    await page.goto('/wrapped/2026');
+    const exits = await watchSlowExits(page);
+    await exportIcon(page).click();
+    await expect(exportMenu(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(exportMenu(page)).toBeHidden();
+    await expectNoExit(page, exits);
+    await page.keyboard.press('Escape');
+    await expect(page).toHaveURL(/\/$/);
+  });
+
   for (const [format, height] of [
     ['post', 1350],
     ['story', 1920],
@@ -1173,5 +1251,15 @@ test.describe('inside a window of PCN OS', () => {
     // Y a 620x640, como la de ~/inicio.
     await resizeTo(page, 'Wrapped', 620, 640);
     await expectLargeDesignFitted(page, 'Wrapped');
+  });
+
+  test('Escape neither closes the window nor leaves the wrapped', async ({ page }) => {
+    await openInHome(page);
+    const window = inWindow(page, 'Inicio');
+    await window.locator('body').press('Escape');
+    // Sigue ahí y responde: la flecha pasa a la pantalla siguiente.
+    await window.locator('body').press('ArrowRight');
+    await expect(window.getByRole('progressbar').locator('[data-active]')).toHaveCount(2);
+    await expect(osWindow(page, 'Inicio')).toBeVisible();
   });
 });

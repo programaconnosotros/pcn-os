@@ -10,7 +10,9 @@ import {
   type PointerEvent,
 } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { isEmbedded } from '@/components/os/os-env';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
 import { prepareEntrance, SETTLE_MS } from './terminal-entrance';
 import { useWrappedVideo, WrappedExportMenu } from './wrapped-export-menu';
@@ -47,9 +49,9 @@ const prefersReducedMotion = () =>
  * stays. A tap or click (right 70% forward, left 30% back) and the arrow keys navigate, and the
  * new screen starts from zero; with the focus inside the open export menu the arrows do nothing.
  * Holding the pointer down pauses, the space bar pauses and resumes, and a hidden tab pauses
- * too: the entrance and the time of the screen alike, since both run on the same clock. Each
- * screen is drawn by WrappedScreenBody and remounted when it comes in, so its entrance plays
- * again.
+ * too: the entrance and the time of the screen alike, since both run on the same clock. On the full
+ * screen page Escape goes home, like `cd ~`; inside a window of PCN OS it does nothing. Each screen
+ * is drawn by WrappedScreenBody and remounted when it comes in, so its entrance plays again.
  *
  * With `exportYear` (only an admin gets it) the command line also has the menu that downloads
  * the screen as an image or as a video; while it is open the story is paused. A video being
@@ -63,6 +65,7 @@ export function WrappedStory({
   exportYear?: number;
 }) {
   const [index, setIndex] = useState(0);
+  const router = useRouter();
   const [exportOpen, setExportOpen] = useState(false);
   // Kept here, over the screens: the menu is mounted again with each one, the video is not.
   const video = useWrappedVideo(exportYear, exportOpen, index + 1);
@@ -72,6 +75,7 @@ export function WrappedStory({
   const held = useRef(false);
   const stopped = useRef(false);
   const exporting = useRef(false);
+  const leaving = useRef(false);
   const pressedAt = useRef(0);
   const wasHold = useRef(false);
   const fill = useRef<HTMLDivElement>(null);
@@ -126,8 +130,24 @@ export function WrappedStory({
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-      if (event.key === 'Escape' && exporting.current) openExport(false);
-      else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+      if (event.key === 'Escape') {
+        // A key held down repeats the keydown. Only the press itself counts: closing the menu is
+        // not followed by leaving, and home is not asked for again and again.
+        if (event.repeat) return;
+        // Someone else took the key already. A dialog that closes with no exit animation is
+        // gone from the page by the time the key gets here, so looking for it is not enough.
+        if (event.defaultPrevented) return;
+        if (exporting.current) openExport(false);
+        // Esc inside a dialog or a dropdown closes that, and inside a window of PCN OS the
+        // window has its own button: only the full screen page is left with it, for home.
+        else if (isEmbedded() || document.querySelector('[role="dialog"],[role="listbox"]')) return;
+        // Home is asked for once, however many times the key is pressed while it loads.
+        else if (leaving.current) return;
+        else {
+          leaving.current = true;
+          router.push('/');
+        }
+      } else if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         // With the focus inside the open export menu the arrows are not the story's: the
         // screen stays, and so does the focus.
         if (!isInExportMenu(event.target)) go(event.key === 'ArrowRight' ? 1 : -1);
@@ -142,7 +162,7 @@ export function WrappedStory({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [go, openExport]);
+  }, [go, openExport, router]);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (isControl(event.target)) return;

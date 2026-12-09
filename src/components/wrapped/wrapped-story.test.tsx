@@ -4,6 +4,9 @@ import { canRecordWrappedVideo, downloadWrappedVideo } from './export-video';
 import { collectPieces, CURSOR } from './terminal-entrance';
 import { SCREEN_MS, WrappedStory } from './wrapped-story';
 
+const push = jest.fn();
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
 jest.mock('./export-video', () => ({
   ...jest.requireActual('./export-video'),
   canRecordWrappedVideo: jest.fn(),
@@ -185,6 +188,113 @@ describe('WrappedStory', () => {
     fireEvent.keyDown(window, { key: 'Enter' });
     fireEvent.keyDown(window, { key: 'ArrowRight', metaKey: true });
     expect(active()).toBe(1);
+  });
+
+  describe('Escape', () => {
+    beforeEach(() => push.mockClear());
+    afterEach(() => document.documentElement.removeAttribute('data-embedded'));
+
+    it('goes home from the full screen page, like cd ~, and keeps the page from handling the key', () => {
+      render(<WrappedStory screens={screens} />);
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      act(() => void window.dispatchEvent(escape));
+      expect(push).toHaveBeenCalledTimes(1);
+      expect(push).toHaveBeenCalledWith('/');
+      expect(escape.defaultPrevented).toBe(true);
+    });
+
+    it('only closes the export menu when it is open, and goes home the next time', () => {
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(push).not.toHaveBeenCalled();
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(push).toHaveBeenCalledWith('/');
+    });
+
+    it('does nothing inside a window of PCN OS, and leaves the key alone', () => {
+      document.documentElement.setAttribute('data-embedded', '');
+      render(<WrappedStory screens={screens} />);
+      const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+      act(() => void window.dispatchEvent(escape));
+      expect(push).not.toHaveBeenCalled();
+      expect(escape.defaultPrevented).toBe(false);
+      expect(active()).toBe(1);
+    });
+
+    it.each(['dialog', 'listbox'])('does nothing while a %s is open over the page', (role) => {
+      render(<WrappedStory screens={screens} />);
+      const layer = document.createElement('div');
+      layer.setAttribute('role', role);
+      document.body.appendChild(layer);
+      try {
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        // Out of React's tree: taken away here, or it would keep Escape for the tests after.
+        layer.remove();
+      }
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(push).toHaveBeenCalledWith('/');
+    });
+
+    it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])(
+      'does nothing with %s held',
+      (modifier) => {
+        render(<WrappedStory screens={screens} />);
+        fireEvent.keyDown(window, { key: 'Escape', [modifier]: true });
+        expect(push).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does nothing when something else took the key first, like a dialog that is gone by the time the story hears it', () => {
+      render(<WrappedStory screens={screens} />);
+      // As a dialog does: it hears the key on the way down, takes it and closes at once.
+      const take = (event: KeyboardEvent) => event.preventDefault();
+      document.addEventListener('keydown', take, true);
+      try {
+        fireEvent.keyDown(document.body, { key: 'Escape' });
+        expect(push).not.toHaveBeenCalled();
+      } finally {
+        document.removeEventListener('keydown', take, true);
+      }
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      expect(push).toHaveBeenCalledWith('/');
+    });
+
+    it('asks for home once, however many times Escape is pressed while home loads', () => {
+      render(<WrappedStory screens={screens} />);
+      for (let press = 0; press < 5; press++) fireEvent.keyDown(window, { key: 'Escape' });
+      expect(push).toHaveBeenCalledTimes(1);
+    });
+
+    it('ignores the repeats of an Escape held down: the one that closed the export menu does not go on to leave, and nothing is asked for', () => {
+      render(<WrappedStory screens={screens} exportYear={2026} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Descargar' }));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      for (let count = 0; count < 5; count++) {
+        const repeat = new KeyboardEvent('keydown', {
+          key: 'Escape',
+          repeat: true,
+          cancelable: true,
+        });
+        act(() => void window.dispatchEvent(repeat));
+        expect(repeat.defaultPrevented).toBe(false);
+      }
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      expect(push).not.toHaveBeenCalled();
+      // The next press of its own leaves.
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(push).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves the screen where it is', () => {
+      render(<WrappedStory screens={screens} />);
+      fireEvent.keyDown(window, { key: 'ArrowRight' });
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(active()).toBe(2);
+    });
   });
 
   it('shows the command, the date note and a way home on every screen with a command', () => {
