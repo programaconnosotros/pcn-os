@@ -163,12 +163,17 @@ conversaciones?" Ask with `AskUserQuestion` when the agent has it, with two opti
 otherwise ask it as text.
 
 - If yes: read `.claude/skills/extraer-consejos-y-opiniones/SKILL.md` and follow it from its step 1
-  to the end, as if the user had asked for it. Run its listing as it is first. Only if step 1 of
-  this skill was rerun with `--since <day>` and the listing prints an `último consejo` date on or
-  after `<day>`, run it again with that same `--since <day>`, even when the first listing said
-  there was nothing pending, and go by this second listing: without it, the conversations added
-  to that day are not listed. Never pass `--since` otherwise: it would leave out older
-  conversations still waiting. It works only on the summaries now in the repo, never on the
-  export, and it makes its own commit: the run leaves two commits, one per skill.
+  to the end, as if the user had asked for it. Its listing has to hold every conversation added in
+  this run. Run it as it is first. If one of them is missing, which happens when it was added on
+  or before the `último consejo` date the listing prints (a day finished with `--since`, or a
+  consejo from an event dated later), run the listing again with
+  `--since <date of the earliest conversation added in this run>`, even when the first listing
+  said there was nothing pending, and go by this second one: it holds everything the first one
+  had. It may bring back conversations already read that gave no consejo: that skill says how to
+  treat them. Never pass `--since` when none is missing: it would leave out older conversations
+  still waiting. It works only on the summaries now in the repo, never on the export. Its commit
+  stays apart from the one of this skill: never amend or join the two.
 - If no: finish here, and tell the user the extraction can be run later with the
-  `extraer-consejos-y-opiniones` skill.
+  `extraer-consejos-y-opiniones` skill. Give them the date of the earliest conversation added in
+  this run too: if that skill's listing leaves any of these conversations out, which happens to
+  the ones dated on or before the last consejo, it has to be run with `--since` and that date.
