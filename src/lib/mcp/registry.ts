@@ -46,11 +46,12 @@ export const runTool = async (
 
   if (tool.kind === 'write') {
     const familyKey = `family:${extra.familyId}`;
+    const notifies = typeof tool.notifies === 'function' ? tool.notifies(args) : !!tool.notifies;
     const wait =
       consumeRateLimit(`mcpWrite:${familyKey}`, RATE_LIMITS.mcpWrite) ||
-      (tool.notifies ? consumeRateLimit(`mcpNotify:${familyKey}`, RATE_LIMITS.mcpNotify) : 0);
+      (notifies ? consumeRateLimit(`mcpNotify:${familyKey}`, RATE_LIMITS.mcpNotify) : 0);
     if (wait > 0) {
-      const limit = tool.notifies ? 'mcpNotify' : 'mcpWrite';
+      const limit = notifies ? 'mcpNotify' : 'mcpWrite';
       return toolErrorFrom(new RateLimitError(limit, wait), tool.name);
     }
   } else if (tool.sensitive) {

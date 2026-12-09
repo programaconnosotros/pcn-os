@@ -81,6 +81,15 @@ describe('test case repository', () => {
     expect(missing).toEqual([]);
   });
 
+  // `it.each` with `%s` on an Error puts its stack (a local path, line breaks) in the name, so
+  // the name changes per machine and its run command can't find the test. Use `%p` or a label.
+  it('keeps every automated case name on one line', () => {
+    const multiline = automatedSuites
+      .flatMap((suite) => suite.tests.map(([, name]) => name))
+      .filter((name) => name.includes('\n'));
+    expect(multiline).toEqual([]);
+  });
+
   it('only points at test files that exist', () => {
     const gone = automatedSuites.map((s) => s.file).filter((file) => !existsSync(file));
     expect(gone).toEqual([]);

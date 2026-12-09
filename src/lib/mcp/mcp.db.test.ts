@@ -285,6 +285,13 @@ describe('tools', () => {
       published: true,
     });
 
+    const toEvent = await callTool(token, 'update_announcement', { id, category: 'evento' });
+    expect(toEvent).toMatchObject({ isError: true });
+    expect(toEvent.text).toContain('eventId');
+    expect(await prisma.announcement.findUnique({ where: { id } })).toMatchObject({
+      category: 'noticia',
+    });
+
     expect((await callTool(token, 'delete_announcement', { id })).isError).toBe(false);
     expect(await prisma.announcement.findUnique({ where: { id } })).toBeNull();
 
@@ -385,14 +392,34 @@ describe('tools', () => {
   it('caps the writes that notify the community per connection', async () => {
     const fresh = await mcpAdmin();
     const freshToken = await connect(fresh.id);
+    const event = await prisma.event.create({
+      data: {
+        name: `Evento ${uid()}`,
+        description: 'Un evento para probar el límite de avisos',
+        date: new Date(Date.now() + 7 * 86400000),
+        isOnline: true,
+        createdById: fresh.id,
+      },
+    });
+    // Drafts and announcements outside an event reach no one, so they don't spend the cap.
+    for (let i = 0; i < 6; i++) {
+      const draft = await callTool(freshToken, 'create_announcement', {
+        title: `Borrador ${i}`,
+        content: 'Un borrador que no avisa a nadie.',
+        category: 'evento',
+        eventId: event.id,
+        published: false,
+      });
+      expect(draft.isError).toBe(false);
+    }
     const results = [];
     for (let i = 0; i < 6; i++) {
       results.push(
         await callTool(freshToken, 'create_announcement', {
-          title: `Borrador ${i}`,
-          content: 'Un borrador para probar el límite.',
-          category: 'general',
-          published: false,
+          title: `Aviso ${i}`,
+          content: 'Un anuncio publicado que les llega a los inscriptos.',
+          category: 'evento',
+          eventId: event.id,
         }),
       );
     }

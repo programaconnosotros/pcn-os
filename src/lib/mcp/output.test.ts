@@ -64,12 +64,16 @@ describe('toolErrorFrom', () => {
     expect(text).toContain('1 minuto');
   });
 
+  // Labels, not the errors themselves: Jest would put each stack in the test name.
   it.each([
-    new Error('Invalid `prisma.event.create()` invocation:\n\nUnique constraint failed'),
-    new Error('SELECT * FROM "User" failed'),
-    new TypeError('Cannot read properties of undefined'),
-    'a string',
-  ])('hides internals of %s', (error) => {
+    [
+      'a Prisma error',
+      new Error('Invalid `prisma.event.create()` invocation:\n\nUnique constraint failed'),
+    ],
+    ['a SQL error', new Error('SELECT * FROM "User" failed')],
+    ['a TypeError', new TypeError('Cannot read properties of undefined')],
+    ['a thrown string', 'a string'],
+  ])('hides internals of %s', (_label, error) => {
     const result = toolErrorFrom(error, 't');
     expect(result).toEqual({
       content: [

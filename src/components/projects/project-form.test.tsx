@@ -208,7 +208,7 @@ describe('ProjectForm', () => {
   it.each([
     [new Error('Ya existe un proyecto con esa URL'), 'Ya existe un proyecto con esa URL'],
     [new Error(''), 'Error al guardar el proyecto'],
-  ])('reports a failed save (%s)', async (error, message) => {
+  ])('reports a failed save (%p)', async (error, message) => {
     createMock.mockRejectedValue(error);
     const onSuccess = jest.fn();
     const user = userEvent.setup();

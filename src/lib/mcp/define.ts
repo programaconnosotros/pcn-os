@@ -13,8 +13,11 @@ export type McpTool<Shape extends ZodRawShape = ZodRawShape> = {
   kind: ToolKind;
   /** Writes that remove something: clients ask before running them. */
   destructive?: boolean;
-  /** Writes that notify or email members: a tighter rate limit (`mcpNotify`). */
-  notifies?: boolean;
+  /**
+   * Writes that notify or email members: a tighter rate limit (`mcpNotify`). A function decides
+   * per call, for tools that only notify with some arguments (a published event announcement).
+   */
+  notifies?: boolean | ((_args: Record<string, unknown>) => boolean);
   /** Reads of private data (contact details, logs): every call is audited. */
   sensitive?: boolean;
   input: ZodObject<Shape>;

@@ -458,6 +458,10 @@ describe('losing access', () => {
     expect(
       (await revoke(form('/oauth/revoke', { token: 'nope', client_id: clientId }))).status,
     ).toBe(200);
+    // Without a token the request itself is invalid (RFC 7009 §2.1).
+    const missing = await revoke(form('/oauth/revoke', { client_id: clientId }));
+    expect(missing.status).toBe(400);
+    expect(await missing.json()).toMatchObject({ error: 'invalid_request' });
   });
 
   it('expires access tokens', async () => {

@@ -10,7 +10,10 @@ import { createForumComment, toggleForumPostLike } from './engagement';
 const content = 'Un tema con suficiente contenido para pasar la validación.';
 
 it('starts with the categories the migration created, in order', async () => {
-  const slugs = (await listForumCategories()).map(({ slug }) => slug);
+  // Other suites create their own categories in the same database, at any position.
+  const slugs = (await listForumCategories())
+    .filter(({ id }) => id.startsWith('forum-cat-'))
+    .map(({ slug }) => slug);
   expect(slugs.slice(0, 6)).toEqual([
     'general',
     'ayuda',

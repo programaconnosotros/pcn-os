@@ -19,7 +19,8 @@ export async function POST(request: Request) {
     return oauthError('slow_down', 'Demasiados pedidos.', 429, { 'Retry-After': String(wait) });
 
   const params = await readParams(request);
-  if (!params) return oauthError('invalid_request', 'Solicitud inválida.');
+  // RFC 7009 §2.1: `token` is required.
+  if (!params?.token) return oauthError('invalid_request', 'Solicitud inválida.');
   await revokeToken(params.token, params.client_id);
   // Same answer whether the token existed or not (RFC 7009 §2.2).
   return oauthJson({});

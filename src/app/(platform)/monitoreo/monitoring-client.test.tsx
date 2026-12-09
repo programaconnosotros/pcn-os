@@ -214,7 +214,7 @@ describe('ErrorsClient', () => {
   it.each([
     [new Error('No autorizado'), 'No autorizado'],
     [new Error(''), 'Error al marcar el error como resuelto'],
-  ])('reports a failure to resolve (%s)', async (error, message) => {
+  ])('reports a failure to resolve (%p)', async (error, message) => {
     markMock.mockRejectedValue(error);
     const user = userEvent.setup();
     render(<ErrorsClient errors={[errorRow()]} pagination={pagination()} />);

@@ -208,7 +208,7 @@ describe('UserFlagToggle', () => {
   it.each([
     [new Error('No podés quitarte el admin'), 'No podés quitarte el admin'],
     ['raro', 'No se pudo actualizar'],
-  ])('reverts and reports a failure (%s)', async (error, message) => {
+  ])('reverts and reports a failure (%p)', async (error, message) => {
     (setUserRole as jest.Mock).mockRejectedValue(error);
     render(<UserFlagToggle flag="admin" userId="u1" userName="Ana" active />);
 

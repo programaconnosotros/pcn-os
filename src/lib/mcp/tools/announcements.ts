@@ -74,7 +74,8 @@ const createAnnouncementTool = defineTool({
   title: 'Crear un anuncio',
   area: 'anuncios',
   kind: 'write',
-  notifies: true,
+  // Only a published event announcement reaches anyone (its registrants); drafts don't.
+  notifies: (args) => args.category === 'evento' && args.published !== false,
   description:
     'Publica un anuncio en /anuncios (o lo deja como borrador con published=false). Si es de un evento y se publica, les avisa a sus inscriptos.',
   input: z.object({
@@ -118,6 +119,8 @@ const updateAnnouncementTool = defineTool({
       Object.entries(changes).filter(([, value]) => value !== undefined),
     );
     const next = { ...current, ...defined };
+    if (next.category === 'evento' && !next.eventId)
+      throw new ToolInputError('Un anuncio de categoría "evento" necesita eventId');
     await updateAnnouncement(id, { ...next, eventId: forEvent(next.category, next.eventId) });
     return { id, updated: Object.keys(defined) };
   },
