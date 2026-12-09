@@ -25,7 +25,9 @@ jobs:
           ruby-version: 3.2.5
 
       - name: Install Kamal
-        run: gem install kamal -v 2.2.0
+        # Kamal 2.2.0 ran kamal-proxy v0.8.0, which turns every chunked response (all of Next's)
+        # into a 200: 404s, and the 401 that MCP clients need to start the OAuth login.
+        run: gem install kamal -v 2.12.0
 
       - name: Setup SSH agent
         uses: webfactory/ssh-agent@v0.10.0
@@ -119,8 +121,23 @@ jobs:
       - name: Release stale Kamal deploy lock
         run: kamal lock release
 
+      # Build first, so a proxy reboot below only cuts the site for the few seconds it takes,
+      # not for the whole image build.
+      - name: Build and push image
+        run: kamal build push
+
+      # Kamal refuses to deploy behind a kamal-proxy older than the one it ships with ("too old,
+      # run `kamal proxy reboot`"). Reboot it only then: it drops connections for a few seconds.
+      - name: Reboot kamal-proxy if Kamal needs a newer one
+        run: |
+          set -o pipefail
+          if ! kamal proxy boot 2>&1 | tee proxy-boot.log; then
+            grep -q "too old" proxy-boot.log || exit 1
+            kamal proxy reboot -y
+          fi
+
       - name: Run Kamal deploy
-        run: kamal deploy
+        run: kamal deploy --skip-push
 
       # Images in public/ keep their name when replaced, so drop CloudFront's cached copies once
       # the new version is live. Skipped until the distribution exists.
