@@ -12,7 +12,10 @@ import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { TabBrackets, tabsListClassName, tabsTriggerClassName } from '@/components/ui/tab-styles';
 import type { FeedItem, FeedKind } from '@/lib/feed';
 import { cn } from '@/lib/utils';
+import { useContentMarks } from '@/hooks/use-content-marks';
+import { useVideoMarks } from '@/hooks/use-video-marks';
 import { HideFeedItemButton } from './hide-feed-item-button';
+import { FeedMediaRow, type FeedRowMarks } from './feed-media-row';
 
 const KINDS: Record<FeedKind, { label: string; tag: string; className: string }> = {
   evento: { label: 'eventos', tag: 'evento', className: 'border-rose-400/50 text-rose-300' },
@@ -155,6 +158,36 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
   // Live news arrive as a banner instead of moving the list while someone reads it.
   const [news, setNews] = useState(0);
   useRealtime(['feed'], () => setNews((count) => count + 1));
+  const [playing, setPlaying] = useState<string | null>(null);
+  const videoMarks = useVideoMarks();
+  const articleMarks = useContentMarks('article');
+  const readIds = articleMarks.ids('read');
+  const savedIds = articleMarks.ids('saved');
+
+  const marksFor = (item: FeedItem): FeedRowMarks | undefined => {
+    if (!item.mark) return undefined;
+    const id = item.mark.contentId;
+    if (item.mark.contentType === 'video')
+      return {
+        done: videoMarks.watched.has(id),
+        later: videoMarks.later.has(id),
+        toggleDone: () => videoMarks.toggleWatched(id),
+        toggleLater: () => videoMarks.toggleLater(id),
+      };
+    return {
+      done: readIds.has(id),
+      later: savedIds.has(id),
+      // Reading an article takes it off "para leer", as on /lectura.
+      toggleDone: () =>
+        articleMarks.set([
+          { contentId: id, mark: 'read', value: !readIds.has(id) },
+          ...(!readIds.has(id) && savedIds.has(id)
+            ? [{ contentId: id, mark: 'saved' as const, value: false }]
+            : []),
+        ]),
+      toggleLater: () => articleMarks.toggle(id, 'saved'),
+    };
+  };
 
   // Only offer filters for kinds that actually have something to show.
   const filters = useMemo<Filter[]>(
@@ -243,9 +276,21 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                       <span className="tabular-nums">[{dayItems.length}]</span>
                     </h2>
                     <RuledGrid className="grid-cols-1">
-                      {dayItems.map((item) => (
-                        <FeedRow key={item.id} item={item} canHide={isAdmin} />
-                      ))}
+                      {dayItems.map((item) =>
+                        item.media || item.mark || item.url ? (
+                          <FeedMediaRow
+                            key={item.id}
+                            item={item}
+                            kind={KINDS[item.kind]}
+                            canHide={isAdmin}
+                            playing={playing === item.id}
+                            onPlay={() => setPlaying(item.id)}
+                            marks={marksFor(item)}
+                          />
+                        ) : (
+                          <FeedRow key={item.id} item={item} canHide={isAdmin} />
+                        ),
+                      )}
                     </RuledGrid>
                   </section>
                 ))}

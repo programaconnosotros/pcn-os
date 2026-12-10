@@ -13,6 +13,7 @@ import { pullSummary } from '@/lib/pull-kinds';
 import { ACTIVE_USER } from '@/lib/active-user';
 import { listOpenJobOffers } from '@/lib/job-offers';
 import { excerpt } from '@/actions/notifications/excerpt';
+import { youtubeId } from '@/lib/youtube';
 import type { RecommendationKind } from '@/generated/prisma/client';
 
 export type FeedKind =
@@ -115,16 +116,24 @@ const talkItems = async (): Promise<FeedItem[]> => {
       speakers: { select: { speakerName: true }, orderBy: { order: 'asc' } },
     },
   });
-  return talks.map((talk) => ({
-    id: `charla-${talk.id}`,
-    kind: 'charla',
-    day: toFeedDay(talk.createdAt),
-    sortKey: talk.createdAt.toISOString(),
-    title: talk.title,
-    meta: talk.speakers.map((speaker) => speaker.speakerName).join(', ') || undefined,
-    description: talk.videoUrl ? 'Ya está la grabación disponible.' : undefined,
-    href: '/charlas',
-  }));
+  return talks.map((talk) => {
+    const videoId = youtubeId(talk.videoUrl);
+    return {
+      id: `charla-${talk.id}`,
+      kind: 'charla' as const,
+      day: toFeedDay(talk.createdAt),
+      sortKey: talk.createdAt.toISOString(),
+      title: talk.title,
+      meta: talk.speakers.map((speaker) => speaker.speakerName).join(', ') || undefined,
+      description: talk.videoUrl ? 'Ya está la grabación disponible.' : undefined,
+      href: '/charlas',
+      // The recording plays right on the feed; marks are keyed by its YouTube id, like every video.
+      ...(videoId && {
+        media: { type: 'youtube' as const, videoId },
+        mark: { contentType: 'video' as const, contentId: videoId },
+      }),
+    };
+  });
 };
 
 /** Uploads are grouped by day and event, so one batch of 40 photos is a single entry. */

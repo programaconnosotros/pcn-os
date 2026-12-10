@@ -182,7 +182,7 @@ describe('fetchFeed', () => {
         id: 't1',
         title: 'Testing',
         createdAt: at('2026-06-02T15:00:00Z'),
-        videoUrl: 'https://youtu.be/x',
+        videoUrl: 'https://youtu.be/SlGRN8jh2RI',
         speakers: [{ speakerName: 'Ana' }, { speakerName: 'Beto' }],
       },
       {
@@ -200,8 +200,11 @@ describe('fetchFeed', () => {
       meta: 'Ana, Beto',
       description: 'Ya está la grabación disponible.',
       href: '/charlas',
+      media: { type: 'youtube', videoId: 'SlGRN8jh2RI' },
+      mark: { contentType: 'video', contentId: 'SlGRN8jh2RI' },
     });
     expect(plain.meta).toBeUndefined();
+    expect(plain.media).toBeUndefined();
     expect(plain.description).toBeUndefined();
   });
 
