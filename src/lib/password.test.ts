@@ -1,6 +1,9 @@
 import bcrypt from 'bcryptjs';
 import { BCRYPT_COST, DUMMY_PASSWORD_HASH, hashPassword, needsRehash } from './password';
 
+// bcrypt at the real cost is CPU-bound and can pass 15s while the whole suite runs in parallel.
+jest.setTimeout(60_000);
+
 describe('password hashing', () => {
   it('hashes with the current cost', async () => {
     const hash = await hashPassword('secret-password');
