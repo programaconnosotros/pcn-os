@@ -224,7 +224,10 @@ test.describe('as an admin', () => {
     const deleted = await db.event.findUniqueOrThrow({ where: { id: event.id } });
     expect(deleted.deletedAt).not.toBeNull();
     await page.goto(`/eventos/${event.id}`);
-    await expect(page.getByText('No encontramos este evento')).toBeVisible();
+    // By role: the page can keep a hidden copy of the previous screen with the same text
+    await expect(
+      page.getByRole('main').getByRole('heading', { name: /No encontramos este evento/ }),
+    ).toBeVisible();
   });
 
   test('TC-EVT-018 Anuncios de un evento', async ({ page, db, browser }) => {
