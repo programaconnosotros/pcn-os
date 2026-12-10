@@ -1,5 +1,6 @@
 import { conversationHref } from '@/components/conversations/conversation-utils';
 import { changelog } from '@/data/changelog';
+import { learningPlatforms } from '@/data/recommended-courses';
 import { conversations } from '@/data/whatsapp-conversations';
 import { galleryQuery } from '@/lib/gallery-filters';
 import { visibleGalleryItem } from '@/lib/gallery';
@@ -602,6 +603,22 @@ const recommendationItems = async (): Promise<FeedItem[]> => {
   });
 };
 
+/** Learning platforms recommended on /cursos, from the day they were listed. */
+const learningPlatformItems = (): FeedItem[] =>
+  learningPlatforms.map((platform) => ({
+    id: `plataforma-${platform.name}`,
+    kind: 'curso',
+    tag: 'plataforma',
+    day: platform.addedOn,
+    sortKey: platform.addedOn,
+    title: platform.name,
+    meta: platform.pricing,
+    description: platform.description,
+    href: '/cursos#plataformas',
+    url: platform.url,
+    media: { type: 'image', src: platform.logo, shape: 'logo' },
+  }));
+
 /** A WhatsApp name as the site shows it: the linked profile's name, or the name in the chat. */
 const memberName = (member: string, profiles: Record<string, { name: string }>) =>
   profiles[member]?.name ?? member;
@@ -737,6 +754,7 @@ const buildFeed = cached(
       jobOfferItems(),
       memberItems(),
       recommendationItems(),
+      learningPlatformItems(),
       extractedConsejoItems(),
       opinionItems(),
       extractedTestimonialItems(),

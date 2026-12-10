@@ -1,4 +1,5 @@
-import { ArrowUpRight, Library } from 'lucide-react';
+import Image from 'next/image';
+import { ArrowUpRight } from 'lucide-react';
 import { learningPlatforms } from '@/data/recommended-courses';
 
 /** Platforms the community recommends for going deeper than a single course. */
@@ -7,7 +8,7 @@ export function LearningPlatforms() {
     <section aria-labelledby="plataformas" className="mt-8 mb-14">
       <h2
         id="plataformas"
-        className="mb-2 font-mono text-[11px] tracking-[0.2em] text-pcnGreen-600 uppercase"
+        className="mb-2 scroll-mt-20 font-mono text-[11px] tracking-[0.2em] text-pcnGreen-600 uppercase"
       >
         <span className="text-pcnGreen-300">{'// '}</span>
         para ir más a fondo
@@ -21,9 +22,13 @@ export function LearningPlatforms() {
               rel="noopener noreferrer"
               className="flex group flex-col gap-3 p-4 transition-colors hover:bg-pcnGreen/[0.04] sm:flex-row sm:items-center"
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-sm border border-pcnGreen-300 bg-pcnGreen/5">
-                <Library className="size-5 text-pcnGreen" />
-              </span>
+              <Image
+                src={platform.logo}
+                alt={`logo de ${platform.name}`}
+                width={40}
+                height={40}
+                className="size-10 shrink-0 rounded-sm border border-pcnGreen-300 bg-white"
+              />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-baseline gap-x-2 font-mono text-sm font-semibold group-hover:text-pcnGreen">
                   {platform.name}

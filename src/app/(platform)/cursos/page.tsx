@@ -1,6 +1,7 @@
 import { CoursesBrowser } from '@/components/courses/courses-browser';
 import { PageTitle } from '@/components/ui/page-title';
 import { LearningPlatforms } from '@/components/courses/learning-platforms';
+import { Certifications } from '@/components/courses/certifications';
 import { RecommendButton } from '@/components/recommendations/recommend-button';
 import { getAllCourses } from '@/lib/recommendations';
 import type { Metadata } from 'next';
@@ -42,6 +43,7 @@ const Courses = async () => (
         courses={await getAllCourses()}
       />
       <LearningPlatforms />
+      <Certifications />
     </div>
   </div>
 );

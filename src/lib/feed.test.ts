@@ -18,6 +18,12 @@ jest.mock('@/data/changelog', () => ({
     return mockChangelog;
   },
 }));
+const mockPlatforms: unknown[] = [];
+jest.mock('@/data/recommended-courses', () => ({
+  get learningPlatforms() {
+    return mockPlatforms;
+  },
+}));
 const mockConsejos: unknown[] = [];
 const mockTestimonials: unknown[] = [];
 const mockTimelines: unknown[] = [];
@@ -81,6 +87,7 @@ const recommendation = (fields: Record<string, unknown>) => ({
 });
 
 beforeEach(() => {
+  mockPlatforms.length = 0;
   mockConsejos.length = 0;
   mockTestimonials.length = 0;
   mockTimelines.length = 0;
@@ -432,6 +439,33 @@ describe('fetchFeed', () => {
     expect(feed.map((item) => item.title)).toEqual(['Public', 'Linked']);
     expect(feed[0]).toMatchObject({ kind: 'changelog', meta: 'ui', href: '/changelog' });
     expect(feed[1].href).toBe('/eventos');
+  });
+
+  it('announces the learning platforms recommended on /cursos from the day they were listed', async () => {
+    mockPlatforms.push({
+      name: 'Platzi',
+      logo: '/learning-platform-logos/platzi.webp',
+      description: 'Cursos en español.',
+      highlights: [],
+      url: 'https://platzi.com/',
+      pricing: 'suscripción',
+      addedOn: '2026-12-10',
+    });
+    expect(await fetchFeed()).toEqual([
+      {
+        id: 'plataforma-Platzi',
+        kind: 'curso',
+        tag: 'plataforma',
+        day: '2026-12-10',
+        sortKey: '2026-12-10',
+        title: 'Platzi',
+        meta: 'suscripción',
+        description: 'Cursos en español.',
+        href: '/cursos#plataformas',
+        url: 'https://platzi.com/',
+        media: { type: 'image', src: '/learning-platform-logos/platzi.webp', shape: 'logo' },
+      },
+    ]);
   });
 
   it('announces approved recommendations from the day they were approved', async () => {

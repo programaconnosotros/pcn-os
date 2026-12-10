@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-10',
+    area: 'cursos',
+    title: 'Certificaciones recomendadas y más plataformas para aprender',
+    description:
+      "En /cursos hay una sección nueva con las certificaciones más reconocidas de la industria (AWS, Azure, Google Cloud, Kubernetes, Terraform, Security+, OSCP, Java, GitHub y Scrum): qué valida cada una, cuánto cuesta, cómo es el examen y cómo prepararte, más una guía paso a paso para rendir cualquiera. También recomendamos Platzi, Codely, EDteam, AlgoExpert y SystemsExpert junto a O'Reilly, todas con su logo, y cada plataforma nueva aparece en /feed el día que se suma.",
+    authors: ['agustin-sanc'],
+    href: '/cursos#certificaciones',
+  },
+  {
+    date: '2026-12-10',
     area: 'charlas',
     title: 'Las charlas recomendadas traen un resumen',
     description:
