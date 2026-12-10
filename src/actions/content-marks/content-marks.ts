@@ -1,8 +1,9 @@
 // The personal marks users can leave on each kind of static content, e.g. `article → read`.
 export const CONTENT_MARKS = {
   article: ['read', 'saved'],
-  // YouTube videos, including the external talks on /charlas, keyed by video id.
-  video: ['watched'],
+  // YouTube videos, including the external talks on /charlas, keyed by video id. `later` is the
+  // "ver después" list.
+  video: ['watched', 'later'],
   // Sections of the /entrevistas/guias preparation guides, keyed by `<track>/<section id>`.
   'interview-guide': ['read'],
   // /entrevistas/live-coding: exercises keyed by `<track>/<exercise id>`, LeetCode problems by slug.

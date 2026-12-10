@@ -3,7 +3,7 @@
 import { EmptyState } from '@/components/empty-state';
 import { createContext, Fragment, useContext, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Eye, Play } from 'lucide-react';
+import { ArrowUpRight, Clock, Eye, Play } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { MarkToggle } from '@/components/ui/mark-toggle';
@@ -14,7 +14,7 @@ import {
   matchesLanguage,
   type LanguageFilterValue,
 } from '@/components/ui/language-filter';
-import { useContentMarks } from '@/hooks/use-content-marks';
+import { useVideoMarks } from '@/hooks/use-video-marks';
 import { normalizeSearchText } from '@/lib/search/search-index';
 import { fullRowsClassName } from '@/lib/full-rows';
 import { cn } from '@/lib/utils';
@@ -79,6 +79,7 @@ const WATCH_FILTERS = [
   { value: 'todos', label: 'todos' },
   { value: 'sin-ver', label: 'sin ver' },
   { value: 'vistos', label: 'vistos' },
+  { value: 'despues', label: 'ver después' },
 ] as const;
 
 type WatchFilter = (typeof WATCH_FILTERS)[number]['value'];
@@ -88,12 +89,16 @@ const VideoCell = ({
   onPlay,
   watched,
   onToggleWatched,
+  later,
+  onToggleLater,
   className,
 }: {
   video: Video;
   onPlay: () => void;
   watched: boolean;
   onToggleWatched: () => void;
+  later: boolean;
+  onToggleLater: () => void;
   className?: string;
 }) => (
   <div className={cn(ruledCellClassName, 'relative flex group flex-col gap-2 p-3', className)}>
@@ -144,6 +149,13 @@ const VideoCell = ({
         <Byline video={video} />
       </span>
       <MarkToggle
+        active={later}
+        onToggle={onToggleLater}
+        icon={Clock}
+        label="después"
+        title={later ? 'Sacar de ver después' : 'Guardar para ver después'}
+      />
+      <MarkToggle
         active={watched}
         onToggle={onToggleWatched}
         icon={Eye}
@@ -177,8 +189,9 @@ export function VideoGrid({
   const [language, setLanguage] = useState<LanguageFilterValue>('todos');
   const [query, setQuery] = useState('');
   const needle = normalizeSearchText(query).trim();
-  const marks = useContentMarks('video');
-  const watchedIds = marks.ids('watched');
+  const marks = useVideoMarks();
+  const watchedIds = marks.watched;
+  const laterIds = marks.later;
   const watchedCount = videos.filter((video) => watchedIds.has(video.id)).length;
   const visibleVideos = videos.filter(
     (video) =>
@@ -187,7 +200,10 @@ export function VideoGrid({
         normalizeSearchText(
           [video.title, video.speaker, video.channel, video.date.slice(0, 4)].join(' '),
         ).includes(needle)) &&
-      (filter === 'todos' || (filter === 'vistos') === watchedIds.has(video.id)),
+      (filter === 'todos' ||
+        (filter === 'despues'
+          ? laterIds.has(video.id)
+          : (filter === 'vistos') === watchedIds.has(video.id))),
   );
   const barWidth = 16;
   const filled = Math.round((watchedCount / Math.max(videos.length, 1)) * barWidth);
@@ -262,9 +278,11 @@ export function VideoGrid({
               ? 'Ningún video coincide con la búsqueda'
               : filter === 'vistos'
                 ? 'Todavía no marcaste ningún video como visto'
-                : filter === 'sin-ver'
-                  ? '¡Ya viste todo!'
-                  : 'No hay videos en ese idioma'
+                : filter === 'despues'
+                  ? 'No guardaste ningún video para ver después'
+                  : filter === 'sin-ver'
+                    ? '¡Ya viste todo!'
+                    : 'No hay videos en ese idioma'
           }
           description={
             filter === 'sin-ver' && !needle ? 'Volvé cuando subamos el próximo.' : undefined
@@ -283,7 +301,9 @@ export function VideoGrid({
             video={video}
             onPlay={() => setPlaying(video)}
             watched={watchedIds.has(video.id)}
-            onToggleWatched={() => marks.toggle(video.id, 'watched')}
+            onToggleWatched={() => marks.toggleWatched(video.id)}
+            later={laterIds.has(video.id)}
+            onToggleLater={() => marks.toggleLater(video.id)}
           />
         ))}
       </RuledGrid>
@@ -302,8 +322,18 @@ export function VideoGrid({
                 </DialogDescription>
               </div>
               <MarkToggle
+                active={laterIds.has(playing.id)}
+                onToggle={() => marks.toggleLater(playing.id)}
+                icon={Clock}
+                label="después"
+                title={
+                  laterIds.has(playing.id) ? 'Sacar de ver después' : 'Guardar para ver después'
+                }
+                className="py-1"
+              />
+              <MarkToggle
                 active={watchedIds.has(playing.id)}
-                onToggle={() => marks.toggle(playing.id, 'watched')}
+                onToggle={() => marks.toggleWatched(playing.id)}
                 icon={Eye}
                 label="visto"
                 title={watchedIds.has(playing.id) ? 'Desmarcar como visto' : 'Marcar como visto'}

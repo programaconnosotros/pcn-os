@@ -4,11 +4,16 @@ import { renderInPlatform } from '@/test/platform';
 import { VideoGrid } from './video-grid';
 import type { Video } from './videos';
 
-const mockMarks = { watched: new Set<string>(), toggle: jest.fn(), isAuthenticated: true };
+const mockMarks = {
+  watched: new Set<string>(),
+  later: new Set<string>(),
+  set: jest.fn(),
+  isAuthenticated: true,
+};
 jest.mock('@/hooks/use-content-marks', () => ({
   useContentMarks: () => ({
-    ids: () => mockMarks.watched,
-    toggle: mockMarks.toggle,
+    ids: (mark: string) => (mark === 'watched' ? mockMarks.watched : mockMarks.later),
+    set: mockMarks.set,
     isAuthenticated: mockMarks.isAuthenticated,
     isLoading: false,
   }),
@@ -44,6 +49,8 @@ jest.setTimeout(20_000);
 describe('VideoGrid', () => {
   beforeEach(() => {
     mockMarks.watched = new Set(['v2']);
+    mockMarks.later = new Set();
+    mockMarks.set.mockClear();
     mockMarks.isAuthenticated = true;
   });
 
@@ -111,7 +118,7 @@ describe('VideoGrid', () => {
 
     expect(screen.queryByRole('group', { name: 'Filtrar por estado' })).not.toBeInTheDocument();
     await user.click(screen.getAllByTitle('Marcar como visto')[0]);
-    expect(mockMarks.toggle).toHaveBeenCalledWith('v1', 'watched');
+    expect(mockMarks.set).toHaveBeenCalledWith([{ contentId: 'v1', mark: 'watched', value: true }]);
 
     await user.click(screen.getByRole('button', { name: 'Arquitectura limpia' }));
     const dialog = screen.getByRole('dialog', { name: 'Arquitectura limpia' });
@@ -121,10 +128,38 @@ describe('VideoGrid', () => {
     );
     expect(within(dialog).getByText(/Ana López · JSConf · 10\/05\/2024/)).toBeInTheDocument();
     await user.click(within(dialog).getByTitle('Marcar como visto'));
-    expect(mockMarks.toggle).toHaveBeenCalledTimes(2);
+    expect(mockMarks.set).toHaveBeenCalledTimes(2);
+    await user.click(within(dialog).getByTitle('Guardar para ver después'));
+    expect(mockMarks.set).toHaveBeenLastCalledWith([
+      { contentId: 'v1', mark: 'later', value: true },
+    ]);
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('saves videos for later and lists them under "ver después"', async () => {
+    const user = userEvent.setup();
+    mockMarks.later = new Set(['v1']);
+    renderInPlatform(<VideoGrid videos={videos} />);
+
+    await user.click(screen.getByRole('button', { name: 'ver después' }));
+    expect(titles()).toEqual(['Arquitectura limpia']);
+
+    await user.click(screen.getByTitle('Sacar de ver después'));
+    expect(mockMarks.set).toHaveBeenCalledWith([{ contentId: 'v1', mark: 'later', value: false }]);
+  });
+
+  it('takes a video off "ver después" when it is marked as watched', async () => {
+    const user = userEvent.setup();
+    mockMarks.later = new Set(['v1']);
+    renderInPlatform(<VideoGrid videos={videos} toolbar={false} />);
+
+    await user.click(screen.getAllByTitle('Marcar como visto')[0]);
+    expect(mockMarks.set).toHaveBeenCalledWith([
+      { contentId: 'v1', mark: 'watched', value: true },
+      { contentId: 'v1', mark: 'later', value: false },
+    ]);
   });
 
   it('asks visitors to sign in to save progress', () => {
