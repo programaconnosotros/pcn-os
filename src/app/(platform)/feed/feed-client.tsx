@@ -3,8 +3,7 @@
 import { EmptyState } from '@/components/empty-state';
 import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useRealtime } from '@/components/realtime/use-realtime';
+import { useRealtimeRefresh } from '@/components/realtime/realtime-refresh';
 import { ArrowUpRight } from 'lucide-react';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
@@ -148,6 +147,24 @@ function FeedRow({ item, canHide }: { item: FeedItem; canHide: boolean }) {
   );
 }
 
+const NO_IDS = new Set<string>();
+
+/**
+ * The ids of the items that arrived with the last live refresh, to highlight them. Nothing is new
+ * on the first render, and a refresh that only removes items keeps the last highlight.
+ */
+function useFreshIds(items: FeedItem[]) {
+  const [known, setKnown] = useState(items);
+  const [fresh, setFresh] = useState(NO_IDS);
+  if (items !== known) {
+    const before = new Set(known.map((item) => item.id));
+    const arrived = items.filter((item) => !before.has(item.id)).map((item) => item.id);
+    setKnown(items);
+    if (arrived.length > 0) setFresh(new Set(arrived));
+  }
+  return fresh;
+}
+
 interface FeedClientProps {
   items: FeedItem[];
   /** The community's current day, computed on the server so "hoy" matches the feed's days. */
@@ -160,10 +177,11 @@ interface FeedClientProps {
 
 export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientProps) {
   const [filter, setFilter] = useState<Filter>('todo');
-  const router = useRouter();
-  // Live news arrive as a banner instead of moving the list while someone reads it.
-  const [news, setNews] = useState(0);
-  useRealtime(['feed'], () => setNews((count) => count + 1));
+  // Any change to what the feed shows (src/lib/realtime-signals.ts) re-reads it in place: new
+  // items show up, deleted or hidden ones go away. The browser's scroll anchoring keeps whoever
+  // is reading further down where they were.
+  useRealtimeRefresh(['feed']);
+  const fresh = useFreshIds(items);
   const [playing, setPlaying] = useState<string | null>(null);
   const videoMarks = useVideoMarks();
   const articleMarks = useContentMarks('article');
@@ -241,20 +259,6 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
           </div>
         </StickyHeader>
 
-        {news > 0 && (
-          <button
-            type="button"
-            onClick={() => {
-              setNews(0);
-              router.refresh();
-            }}
-            className="mb-4 flex w-full max-w-3xl items-center justify-center gap-2 border border-pcnGreen-600 bg-pcnGreen/10 py-2 font-mono text-xs text-pcnGreen transition-colors hover:bg-pcnGreen/20"
-          >
-            <span aria-hidden className="size-1.5 animate-pulse rounded-full bg-pcnGreen" />
-            {news === 1 ? 'hay 1 novedad' : `hay ${news} novedades`} · tocá para verlas
-          </button>
-        )}
-
         {/* One column of news, easy to read top to bottom, with the side panels pinned at its
             right when there's room for them. */}
         <div className="flex items-start gap-6">
@@ -282,21 +286,27 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                       <span className="tabular-nums">[{dayItems.length}]</span>
                     </h2>
                     <RuledGrid className="grid-cols-1">
-                      {dayItems.map((item) =>
-                        item.media || item.mark || item.url ? (
-                          <FeedMediaRow
-                            key={item.id}
-                            item={item}
-                            kind={KINDS[item.kind]}
-                            canHide={isAdmin}
-                            playing={playing === item.id}
-                            onPlay={() => setPlaying(item.id)}
-                            marks={marksFor(item)}
-                          />
-                        ) : (
-                          <FeedRow key={item.id} item={item} canHide={isAdmin} />
-                        ),
-                      )}
+                      {dayItems.map((item) => (
+                        // A one-cell grid stretches the row like a direct grid item.
+                        <div
+                          key={item.id}
+                          data-fresh={fresh.has(item.id) || undefined}
+                          className="grid data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
+                        >
+                          {item.media || item.mark || item.url ? (
+                            <FeedMediaRow
+                              item={item}
+                              kind={KINDS[item.kind]}
+                              canHide={isAdmin}
+                              playing={playing === item.id}
+                              onPlay={() => setPlaying(item.id)}
+                              marks={marksFor(item)}
+                            />
+                          ) : (
+                            <FeedRow item={item} canHide={isAdmin} />
+                          )}
+                        </div>
+                      ))}
                     </RuledGrid>
                   </section>
                 ))}

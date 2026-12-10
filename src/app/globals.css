@@ -302,6 +302,7 @@
   --animate-equalizer: equalizer 0.9s ease-in-out infinite;
   --animate-cta-shine: cta-shine 3.6s ease-in-out infinite;
   --animate-cta-pulse: cta-pulse 2.4s ease-in-out infinite;
+  --animate-feed-fresh: feed-fresh 4s ease-out;
 
   @keyframes accordion-down {
     from {
@@ -340,6 +341,22 @@
         0 0 0 3px rgba(4, 244, 190, 0.12),
         0 0 34px -4px rgba(4, 244, 190, 0.95),
         inset 0 1px 0 rgba(255, 255, 255, 0.5);
+    }
+  }
+  /* Something that just arrived in the live feed: fades in with a green rule that fades away. */
+  @keyframes feed-fresh {
+    0% {
+      opacity: 0;
+      background-color: rgba(4, 244, 190, 0.1);
+      box-shadow: inset 2px 0 0 rgba(4, 244, 190, 0.9);
+    }
+    10% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 1;
+      background-color: transparent;
+      box-shadow: inset 2px 0 0 transparent;
     }
   }
   @keyframes cta-shine {

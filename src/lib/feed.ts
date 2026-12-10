@@ -6,6 +6,7 @@ import { visibleGalleryItem } from '@/lib/gallery';
 import { signGallerySrc } from '@/lib/gallery-signing';
 import prisma from '@/lib/prisma';
 import { cached } from '@/lib/cache';
+import { FEED_MODELS } from '@/lib/feed-models';
 import { getEventNames } from '@/lib/event-index';
 import { getCollaborationStats } from '@/lib/github-stats';
 import { getIdentityMap } from '@/lib/identity-links';
@@ -755,31 +756,7 @@ const buildFeed = cached(
       .sort((a, b) => b.day.localeCompare(a.day) || b.sortKey.localeCompare(a.sortKey))
       .slice(0, MAX_ITEMS);
   },
-  {
-    models: [
-      'Event',
-      'Talk',
-      'TalkSpeaker',
-      'User',
-      'GalleryItem',
-      'Setup',
-      'Project',
-      'IdentityLink',
-      'ForumPost',
-      'ForumCategory',
-      'ForumComment',
-      'Advice',
-      'Announcement',
-      'Testimonial',
-      'WorkPlace',
-      'JobOffers',
-      'Recommendation',
-      'HiddenConsejo',
-      'UserBadge',
-      'Badge',
-      'HiddenFeedItem',
-    ],
-  },
+  { models: FEED_MODELS },
 );
 
 /** What's been going on in the community lately, from every corner of the site, newest first. */

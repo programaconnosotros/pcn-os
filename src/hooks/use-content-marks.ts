@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { toast } from 'sonner';
 import { getContentMarks } from '@/actions/content-marks/get-content-marks';
 import { setContentMark } from '@/actions/content-marks/set-content-mark';
@@ -23,6 +23,19 @@ interface SetMarkInput {
 const LOGIN_URL = '/iniciar-sesion';
 
 /**
+ * Tells the user's other tabs that their marks changed, so a talk marked as watched on /charlas
+ * is also watched on a /feed open in another tab. Another device catches up when it's focused.
+ */
+const MARKS_CHANNEL = 'pcn-content-marks';
+
+let channel: BroadcastChannel | null | undefined;
+const marksChannel = () => {
+  if (channel === undefined)
+    channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(MARKS_CHANNEL);
+  return channel;
+};
+
+/**
  * The logged-in user's marks on one kind of content (read articles, watched videos…), with
  * optimistic toggles. Anonymous visitors are pointed to the login page when they try to mark.
  */
@@ -35,7 +48,19 @@ export function useContentMarks<T extends ContentType>(contentType: T) {
     queryKey,
     queryFn: () => getContentMarks(contentType),
     staleTime: 60 * 1000,
+    // Coming back to a tab or device re-reads the marks, even if they were read a moment ago.
+    refetchOnWindowFocus: 'always',
   });
+
+  useEffect(() => {
+    const marks = marksChannel();
+    if (!marks) return;
+    const onMessage = (event: MessageEvent<{ contentType?: string }>) => {
+      if (event.data?.contentType === contentType) void queryClient.invalidateQueries({ queryKey });
+    };
+    marks.addEventListener('message', onMessage);
+    return () => marks.removeEventListener('message', onMessage);
+  }, [contentType, queryClient, queryKey]);
 
   const marked = useMemo(() => {
     const byMark = new Map<string, Set<string>>();
@@ -70,7 +95,10 @@ export function useContentMarks<T extends ContentType>(contentType: T) {
       queryClient.setQueryData(queryKey, context?.previous);
       toast.error('No pudimos guardar el cambio. Probá de nuevo.');
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey }),
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey });
+      marksChannel()?.postMessage({ contentType });
+    },
   });
 
   const has = useCallback(

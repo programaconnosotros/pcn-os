@@ -2937,6 +2937,137 @@ moveTo(x, y, event.data);`,
         docsUrl: 'https://developer.mozilla.org/en-US/docs/Web/API/Push_API',
         sourcePath: 'src/lib/web-push.ts',
       },
+      {
+        id: 'tiempo-real',
+        name: 'Tiempo real',
+        tagline:
+          'Postgres LISTEN/NOTIFY + Server-Sent Events: el feed, los cupos de un evento y tus marcas se actualizan sin recargar.',
+        what: 'Una página "en tiempo real" se entera sola de que algo cambió en el servidor, sin que la persona recargue. Hay tres piezas que se combinan. Server-Sent Events (SSE) es una respuesta HTTP que no termina: el servidor va escribiendo mensajes y el navegador los recibe con `EventSource`, que se reconecta solo si se corta. Va en un solo sentido, del servidor a la página, y es lo único que hace falta para avisar. Websockets son bidireccionales, pero necesitan otro protocolo y otro manejo en los proxies. `LISTEN`/`NOTIFY` es un pub/sub que trae Postgres: una conexión escucha un canal y cualquier otra le manda un mensaje con `pg_notify`. Sirve para que un proceso del servidor le avise a los demás sin sumar Redis ni un servicio externo. `BroadcastChannel` es lo mismo pero entre pestañas del mismo navegador, sin pasar por el servidor.',
+        concepts: [
+          {
+            term: 'topic',
+            detail:
+              'A qué se suscribe una página: `feed` (todo lo que muestra el feed) o `event:<id>` (los cupos de un evento). La ruta `/api/realtime?topics=…` solo acepta esos nombres y como mucho cinco por conexión.',
+          },
+          {
+            term: 'aviso sin datos',
+            detail:
+              'El mensaje dice "esto cambió", no qué cambió. La página vuelve a leer del servidor, así que el canal puede ser público y los datos de cada persona nunca viajan por él.',
+          },
+          {
+            term: 'debounce',
+            detail:
+              'Una ráfaga de escrituras (30 fotos subidas juntas) sale como un solo mensaje 1,5 s después de la última, y la página refresca a lo sumo una vez por segundo.',
+          },
+          {
+            term: 'una conexión por página',
+            detail:
+              'Por HTTP/1.1 el navegador abre como mucho 6 conexiones por dominio, y un `EventSource` ocupa una todo el tiempo. Todos los componentes que escuchan los mismos topics comparten la misma conexión.',
+          },
+          {
+            term: 'scroll anchoring',
+            detail:
+              'Cuando aparece contenido arriba de lo que estás leyendo, el navegador corre el scroll para que no se te mueva el texto. Por eso el feed puede insertar novedades sin interrumpir a quien lee más abajo.',
+          },
+          {
+            term: 'refetchOnWindowFocus',
+            detail:
+              'React Query vuelve a pedir los datos cuando la pestaña recupera el foco. Con `always` lo hace aunque los haya leído hace un momento.',
+          },
+        ],
+        usage: [
+          'Ninguna server action publica a mano. El cliente de Prisma llama a `signalWrite` después de cada escritura, en el mismo lugar donde vence el caché, y ahí se decide quién se entera. Una novedad (un evento nuevo, una recomendación aprobada) va a `feed` con título y link, y en el resto del sitio sale como toast. Cualquier otra escritura en una tabla que lee el feed (editar, borrar, que un admin oculte un ítem) va a `feed` sin datos: los feeds abiertos se refrescan y no aparece ningún toast. Las tablas son las mismas que declara el caché del feed (`FEED_MODELS`), así que un listado nuevo en el feed se entera solo. La excepción es `User`: la gente edita su perfil todo el tiempo, y solo un miembro nuevo cambia el feed.',
+          'Cada proceso del servidor tiene una sola conexión de `pg` que hace `LISTEN pcn_realtime` y reparte los mensajes con un `EventEmitter` a las respuestas SSE abiertas. `publish` es best effort: si Postgres no contesta, la acción que escribió no falla. Un `NOTIFY` acepta hasta 8000 bytes; si el payload pasa de 7000 se manda el topic solo.',
+          'En el navegador, `useRealtimeRefresh` llama a `router.refresh()` cuando llega un mensaje. Como la escritura ya venció el caché, el refresh trae los datos nuevos. Una pestaña en segundo plano no refresca: se acuerda y refresca una vez cuando la volvés a ver. El feed compara los ids de antes y de después para resaltar en verde lo que acaba de llegar.',
+          'Las marcas de cada persona (charlas vistas, artículos leídos) son privadas y no pasan por el canal público. `useContentMarks` avisa a las otras pestañas por `BroadcastChannel` cuando guarda una marca, y ellas vuelven a pedir las suyas. Así, marcar una charla como vista en /charlas la atenúa al instante en un /feed abierto en otra pestaña. En otro dispositivo se ve cuando volvés a esa pestaña.',
+        ],
+        examples: [
+          {
+            file: 'src/lib/realtime-signals.ts',
+            lang: 'ts',
+            caption:
+              'Novedad con datos para el toast, o un aviso sin datos para que el feed se refresque.',
+            code: `export const signalWrite = (model: ModelName, operation: string, result: unknown) => {
+  const row = (Array.isArray(result) ? result[0] : result) as Row;
+  const toFeed = announce[model];
+  const isNews = CREATES.has(operation) || (operation === 'update' && NEWS_ON_UPDATE.has(model));
+  const announcement =
+    toFeed && isNews && !(model === 'Event' && row?.deletedAt) ? toFeed(row) : null;
+  if (announcement?.title) schedule('feed', announcement);
+  else if (FEED.has(model) && (CREATES.has(operation) || !FEED_ON_CREATE_ONLY.has(model))) {
+    schedule('feed');
+  }
+  // …
+};`,
+          },
+          {
+            file: 'src/lib/realtime.ts',
+            lang: 'ts',
+            caption:
+              'Publicar es un `pg_notify`: lo reciben todos los procesos que escuchan el canal.',
+            code: `export const publish = async (topic: string, data?: Record<string, unknown>): Promise<void> => {
+  if (!REALTIME_TOPIC.test(topic)) return;
+  const payload = JSON.stringify({ topic, data });
+  if (payload.length > MAX_PAYLOAD) return publish(topic);
+  try {
+    const client = await ensureClient();
+    await client.query('SELECT pg_notify($1, $2)', [REALTIME_CHANNEL, payload]);
+  } catch (error) {
+    // …
+  }
+};`,
+          },
+          {
+            file: 'src/components/realtime/realtime-refresh.tsx',
+            lang: 'tsx',
+            caption: 'Un refresh por ráfaga, y ninguno mientras la pestaña está escondida.',
+            code: `useRealtime(topics, () => {
+  if (document.visibilityState === 'hidden') {
+    stale.current = true;
+    return;
+  }
+  if (timer.current) return;
+  timer.current = setTimeout(() => {
+    timer.current = null;
+    router.refresh();
+  }, THROTTLE_MS);
+});`,
+          },
+          {
+            file: 'src/app/(platform)/feed/feed-client.tsx',
+            lang: 'tsx',
+            caption:
+              'Lo que llegó con el último refresh, para resaltarlo: se ajusta el estado durante el render, sin efectos.',
+            code: `function useFreshIds(items: FeedItem[]) {
+  const [known, setKnown] = useState(items);
+  const [fresh, setFresh] = useState(NO_IDS);
+  if (items !== known) {
+    const before = new Set(known.map((item) => item.id));
+    const arrived = items.filter((item) => !before.has(item.id)).map((item) => item.id);
+    setKnown(items);
+    if (arrived.length > 0) setFresh(new Set(arrived));
+  }
+  return fresh;
+}`,
+          },
+          {
+            file: 'src/hooks/use-content-marks.ts',
+            lang: 'ts',
+            caption:
+              'Las marcas de cada persona viajan entre sus pestañas, nunca por el canal público.',
+            code: `onSettled: async () => {
+  await queryClient.invalidateQueries({ queryKey });
+  marksChannel()?.postMessage({ contentType });
+},
+// …
+const onMessage = (event: MessageEvent<{ contentType?: string }>) => {
+  if (event.data?.contentType === contentType) void queryClient.invalidateQueries({ queryKey });
+};`,
+          },
+        ],
+        docsUrl: 'https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events',
+        sourcePath: 'src/components/realtime',
+      },
     ],
   },
 ];

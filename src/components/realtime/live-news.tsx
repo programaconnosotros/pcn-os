@@ -25,8 +25,9 @@ const isEmbedded = () =>
 
 /**
  * A toast whenever something new shows up in the community (src/lib/realtime-signals.ts), with a
- * link to it. Not on /feed, which shows its own banner, nor inside PCN OS windows, where the
- * desktop around them already tells.
+ * link to it. Messages without a title (an edit, a deletion) only refresh open feeds. Not on
+ * /feed, where the news shows up in the list itself, nor inside PCN OS windows, where the desktop
+ * around them already tells.
  */
 export function LiveNews() {
   const pathname = usePathname();

@@ -11,6 +11,23 @@ jest.mock('@/actions/content-marks/get-content-marks', () => ({ getContentMarks:
 jest.mock('@/actions/content-marks/set-content-mark', () => ({ setContentMark: jest.fn() }));
 jest.mock('sonner', () => ({ toast: Object.assign(jest.fn(), { error: jest.fn() }) }));
 
+/** Delivers each message to the other channels with the same name, like tabs of one browser. */
+class FakeBroadcastChannel extends EventTarget {
+  static open: FakeBroadcastChannel[] = [];
+  name: string;
+  constructor(name: string) {
+    super();
+    this.name = name;
+    FakeBroadcastChannel.open.push(this);
+  }
+  postMessage(data: unknown) {
+    for (const other of FakeBroadcastChannel.open)
+      if (other !== this && other.name === this.name)
+        other.dispatchEvent(new MessageEvent('message', { data }));
+  }
+}
+(globalThis as unknown as { BroadcastChannel: unknown }).BroadcastChannel = FakeBroadcastChannel;
+
 const mockGet = getContentMarks as jest.Mock;
 const mockSet = setContentMark as jest.Mock;
 const mockToast = toast as unknown as jest.Mock & { error: jest.Mock };
@@ -121,5 +138,29 @@ describe('useContentMarks', () => {
       expect(mockToast.error).toHaveBeenCalledWith('No pudimos guardar el cambio. Probá de nuevo.'),
     );
     await waitFor(() => expect(result.current.has('a1', 'read' as never)).toBe(false));
+  });
+
+  it('tells the other tabs when a mark changes, so they read the marks again', async () => {
+    mockGet.mockResolvedValue({ isAuthenticated: true, marks: [] });
+    mockSet.mockResolvedValue(undefined);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    const otherTab = new FakeBroadcastChannel('pcn-content-marks');
+    const heard = jest.fn();
+    otherTab.addEventListener('message', (event) => heard((event as MessageEvent).data));
+
+    act(() => result.current.toggle('a1', 'read' as never));
+    await waitFor(() => expect(heard).toHaveBeenCalledWith({ contentType: 'article' }));
+
+    // And this tab re-reads its marks when another one changes them.
+    mockGet.mockClear();
+    mockGet.mockResolvedValue({
+      isAuthenticated: true,
+      marks: [{ contentId: 'a2', mark: 'read' }],
+    });
+    act(() => otherTab.postMessage({ contentType: 'article' }));
+    await waitFor(() => expect(result.current.has('a2', 'read' as never)).toBe(true));
+    otherTab.postMessage({ contentType: 'video' });
+    expect(mockGet).toHaveBeenCalledTimes(1);
   });
 });

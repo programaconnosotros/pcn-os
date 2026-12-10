@@ -57,6 +57,26 @@ describe('RealtimeRefresh', () => {
     expect(latest().close).toHaveBeenCalled();
     jest.useRealTimers();
   });
+
+  it('waits for a background tab to be shown before refreshing', () => {
+    jest.useFakeTimers();
+    const visibility = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    render(<RealtimeRefresh topics={['feed']} />);
+
+    latest().emit({ topic: 'feed' });
+    latest().emit({ topic: 'feed' });
+    jest.advanceTimersByTime(1_000);
+    expect(mockRouter.refresh).not.toHaveBeenCalled();
+
+    visibility.mockReturnValue('visible');
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+    act(() => document.dispatchEvent(new Event('visibilitychange')));
+    expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+
+    visibility.mockRestore();
+    jest.useRealTimers();
+  });
 });
 
 describe('useRealtime', () => {

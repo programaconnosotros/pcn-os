@@ -1,8 +1,13 @@
+import { FEED_MODELS } from '@/lib/feed-models';
 import type { ModelName } from '@/lib/prisma-models';
 import { publish } from '@/lib/realtime';
 
 // Which writes open pages hear about. The Prisma client calls `signalWrite` after every write
 // (src/lib/prisma.ts), so actions don't publish by hand, like they don't expire caches by hand.
+//
+// News (a new event, an approved recommendation) goes to `feed` with what to show in a toast.
+// Any other write to a table the feed reads (an edit, a deletion, an admin hiding an item) goes
+// to `feed` without data: open feeds refresh, and nothing pops up anywhere else.
 
 const CREATES = new Set(['create', 'createMany', 'createManyAndReturn', 'upsert']);
 /** Bursts (a batch of photos) go out as one message after this long. */
@@ -70,6 +75,11 @@ const announce: Partial<Record<ModelName, (_row: Row) => Announcement | null>> =
 /** Models whose rows become news on an update too: a recommendation, when it's approved. */
 const NEWS_ON_UPDATE = new Set<ModelName>(['Recommendation']);
 
+/** Tables the feed reads; a write to any of them changes what an open feed shows. */
+const FEED = new Set<ModelName>(FEED_MODELS);
+/** People log in and edit their profiles all the time; only a new member changes the feed. */
+const FEED_ON_CREATE_ONLY = new Set<ModelName>(['User']);
+
 /** Writes that change how many places an event has left. */
 const EVENT_SCOPED = new Set<ModelName>(['EventRegistration', 'EventWaitlistEntry']);
 
@@ -95,9 +105,11 @@ export const signalWrite = (model: ModelName, operation: string, result: unknown
   const row = (Array.isArray(result) ? result[0] : result) as Row;
   const toFeed = announce[model];
   const isNews = CREATES.has(operation) || (operation === 'update' && NEWS_ON_UPDATE.has(model));
-  if (toFeed && isNews && !(model === 'Event' && row?.deletedAt)) {
-    const announcement = toFeed(row);
-    if (announcement?.title) schedule('feed', announcement);
+  const announcement =
+    toFeed && isNews && !(model === 'Event' && row?.deletedAt) ? toFeed(row) : null;
+  if (announcement?.title) schedule('feed', announcement);
+  else if (FEED.has(model) && (CREATES.has(operation) || !FEED_ON_CREATE_ONLY.has(model))) {
+    schedule('feed');
   }
   if (EVENT_SCOPED.has(model) && typeof row?.eventId === 'string') {
     schedule(`event:${row.eventId}`);

@@ -2,8 +2,9 @@ import type { NextRequest } from 'next/server';
 import { REALTIME_TOPIC, subscribe, type RealtimeMessage } from '@/lib/realtime';
 
 // Server-Sent Events for live pages: `?topics=feed,event:<id>` streams the messages published on
-// those topics (src/lib/realtime.ts). Only public signals go through here (something new in the
-// feed, an event's availability changed), so it needs no session.
+// those topics (src/lib/realtime.ts). Only public signals go through here (something new or
+// changed in the feed, an event's availability changed), so it needs no session. Each person's
+// own state (watched talks, read articles) never travels on it: see src/hooks/use-content-marks.ts.
 
 export const dynamic = 'force-dynamic';
 

@@ -264,6 +264,39 @@ export const adrs: Adr[] = [
       'src/lib/acting-user.ts',
     ],
   },
+  {
+    number: 13,
+    slug: 'tiempo-real-listen-notify-sse',
+    title:
+      'Tiempo real con Postgres LISTEN/NOTIFY y SSE: avisos sin datos, la página vuelve a leer',
+    status: 'aceptada',
+    date: '2026-12-10',
+    context:
+      'El feed, los cupos de un evento y las notificaciones tenían que actualizarse solos mientras alguien los mira: aparece una novedad, se borra algo, alguien se anota. El sitio corre en uno o más procesos de Next.js detrás de Kamal, sin Redis ni servicio de mensajería, y cada escritura ya vence el caché de las tablas que toca. Algunas cosas que se ven en vivo son de cada persona (las charlas que marcó como vistas) y no pueden viajar por un canal que escucha cualquiera.',
+    decision:
+      'Los procesos se avisan entre sí con LISTEN/NOTIFY de la misma base de Postgres, y la página recibe los avisos por Server-Sent Events en /api/realtime, una ruta pública. Las escrituras avisan solas: el cliente de Prisma llama a signalWrite después de cada una, igual que vence el caché. El mensaje dice qué topic cambió (feed o event:<id>) y, si es una novedad, un título para el toast, nunca los datos. La página llama a router.refresh() y vuelve a leer del caché que la escritura ya venció. El estado de cada persona (marcas de visto o leído) no pasa por el servidor: las pestañas del mismo navegador se avisan por BroadcastChannel, y cualquier pestaña o dispositivo vuelve a leer sus marcas cuando recupera el foco.',
+    consequences: [
+      'Sin infraestructura nueva: misma base, mismo deploy. Una tabla que se suma al feed avisa sola porque la lista de tablas (FEED_MODELS) es la misma que declara el caché.',
+      'El canal no necesita sesión ni permisos porque no lleva nada privado: lo que ve cada uno lo decide el refresh, con su propia sesión.',
+      'Un refresh vuelve a renderizar la página entera. Con las 80 entradas del feed no se nota; una lista mucho más grande pediría mandar solo lo que cambió.',
+      'NOTIFY acepta hasta 8000 bytes por mensaje: lo que no entra sale sin datos. Cada proceso mantiene una conexión de Postgres abierta para escuchar.',
+      'Una marca hecha en el celular aparece en la compu recién cuando volvés a esa pestaña, no al instante.',
+    ],
+    alternatives: [
+      'Websockets propios o un servicio como Pusher o Ably: bidireccionales o administrados, pero solo hace falta avisar del servidor a la página, y suman un protocolo, una cuenta o un costo.',
+      'Redis pub/sub entre procesos: otro servicio para operar, cuando Postgres ya hace lo mismo.',
+      'Polling cada pocos segundos: mucho tráfico y consultas para no enterarse de nada la mayor parte del tiempo, y aun así con demora.',
+      'Mandar el ítem nuevo en el mensaje: obliga a armarlo dos veces (en el feed y en el aviso) y a filtrar lo privado o lo oculto en el canal.',
+      'Un topic por usuario con sesión para las marcas: llega al instante a otros dispositivos, pero exige autenticar el stream y mantener una conexión más por persona.',
+    ],
+    references: [
+      'src/lib/realtime.ts',
+      'src/lib/realtime-signals.ts',
+      'src/app/api/realtime/route.ts',
+      'src/components/realtime/use-realtime.ts',
+      'src/hooks/use-content-marks.ts',
+    ],
+  },
 ];
 
 export const adrAnchor = (adr: Pick<Adr, 'slug'>) => `adr-${adr.slug}`;

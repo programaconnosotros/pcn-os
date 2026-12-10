@@ -80,7 +80,7 @@ describe('signalWrite', () => {
     });
   });
 
-  it('ignores pending recommendations, old approvals being edited and badges already held', () => {
+  it('announces no pending recommendations, old approvals being edited or badges already held', () => {
     const old = new Date(Date.now() - 86_400_000);
     signalWrite('Recommendation', 'create', {
       kind: 'VIDEO',
@@ -102,15 +102,46 @@ describe('signalWrite', () => {
     });
     signalWrite('UserBadge', 'upsert', { userId: 'u1', awardedAt: old });
     jest.advanceTimersByTime(1_500);
-    expect(publish).not.toHaveBeenCalled();
+    // Open feeds still refresh, but no toast pops up anywhere.
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith('feed', undefined);
   });
 
-  it('ignores edits, deletions, untitled rows and models outside the feed', () => {
-    signalWrite('Advice', 'update', { id: 'a1', content: 'editado' });
-    signalWrite('ForumPost', 'delete', { id: 'p1', title: 'Borrado' });
-    signalWrite('Setup', 'create', { id: 's1', title: '' });
+  it('tells open feeds that something changed, without a toast, on edits and deletions', () => {
+    const cases: [Parameters<typeof signalWrite>[0], string, object][] = [
+      ['Advice', 'update', { id: 'a1', content: 'editado' }],
+      ['ForumPost', 'delete', { id: 'p1', title: 'Borrado' }],
+      ['GalleryItem', 'deleteMany', { count: 3 }],
+      ['HiddenFeedItem', 'create', { id: 'h1', itemId: 'charla-t1' }],
+      ['Announcement', 'create', { id: 'n1', title: 'Aviso' }],
+      ['Setup', 'create', { id: 's1', title: '' }],
+      ['Event', 'create', { id: 'e1', name: 'Borrador', deletedAt: new Date() }],
+      ['User', 'create', { id: 'u1', name: 'Nueva' }],
+    ];
+    for (const [model, operation, row] of cases) {
+      signalWrite(model, operation, row);
+      jest.advanceTimersByTime(1_500);
+      expect([model, operation, jest.mocked(publish).mock.lastCall]).toEqual([
+        model,
+        operation,
+        ['feed', undefined],
+      ]);
+    }
+    expect(publish).toHaveBeenCalledTimes(cases.length);
+  });
+
+  it('keeps the news of a burst that also changes other rows', () => {
+    signalWrite('ForumPost', 'create', { id: 'p1', title: 'Un tema' });
+    signalWrite('ForumCategory', 'update', { id: 'c1' });
+    jest.advanceTimersByTime(1_500);
+    expect(publish).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith('feed', expect.objectContaining({ title: 'Un tema' }));
+  });
+
+  it('ignores models outside the feed and members editing their profile', () => {
+    signalWrite('ContentMark', 'upsert', { id: 'm1' });
     signalWrite('Comment', 'create', { id: 'c1' });
-    signalWrite('Event', 'create', { id: 'e1', name: 'Borrador', deletedAt: new Date() });
+    signalWrite('User', 'update', { id: 'u1', name: 'Otro nombre' });
     jest.advanceTimersByTime(1_500);
     expect(publish).not.toHaveBeenCalled();
   });
@@ -123,6 +154,8 @@ describe('signalWrite', () => {
     jest.advanceTimersByTime(1_500);
     expect(publish).toHaveBeenCalledWith('event:e1', undefined);
     expect(publish).toHaveBeenCalledWith('event:e2', undefined);
-    expect(publish).toHaveBeenCalledTimes(2);
+    // Editing the event also changes its item in the feed.
+    expect(publish).toHaveBeenCalledWith('feed', undefined);
+    expect(publish).toHaveBeenCalledTimes(3);
   });
 });

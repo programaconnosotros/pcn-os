@@ -15,6 +15,9 @@ jest.mock('@/actions/feed/hidden-feed-items', () => ({
   showFeedItem: jest.fn(),
 }));
 
+// A failing test that faked the clock mustn't leave it fake for the next ones.
+afterEach(() => jest.useRealTimers());
+
 const mockMarks: Record<string, Set<string>> = {};
 const mockSet = jest.fn();
 jest.mock('@/hooks/use-content-marks', () => ({
@@ -120,18 +123,37 @@ describe('FeedClient', () => {
     expect(screen.getByText('Nada nuevo por acá todavía')).toBeInTheDocument();
   });
 
-  it('announces live news in a banner that refreshes the feed', async () => {
-    renderInPlatform(<FeedClient items={items} today="2025-03-10" />);
-    expect(screen.queryByText(/novedad/)).not.toBeInTheDocument();
+  it('refreshes itself on live news and highlights only what arrived', () => {
+    jest.useFakeTimers();
+    const { rerender } = renderInPlatform(<FeedClient items={items} today="2025-03-10" />);
     const [topics, onMessage] = jest.mocked(useRealtime).mock.lastCall!;
     expect(topics).toEqual(['feed']);
+    expect(document.querySelector('[data-fresh]')).toBeNull();
 
     act(() => onMessage({ topic: 'feed' }));
-    expect(screen.getByRole('button', { name: /hay 1 novedad/ })).toBeInTheDocument();
     act(() => onMessage({ topic: 'feed' }));
-    await userEvent.click(screen.getByRole('button', { name: /hay 2 novedades/ }));
-    expect(mockRouter.refresh).toHaveBeenCalled();
-    expect(screen.queryByText(/novedades/)).not.toBeInTheDocument();
+    act(() => jest.advanceTimersByTime(1_000));
+    expect(mockRouter.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/novedad/)).not.toBeInTheDocument();
+
+    // The refreshed list: one item came in and the event was deleted.
+    const arrived: FeedItem = {
+      id: 'foro-nuevo',
+      kind: 'foro',
+      day: '2025-03-10',
+      sortKey: '2025-03-10T21:00',
+      title: 'Un tema nuevo',
+      href: '/foro/tema/nuevo',
+    };
+    rerender(<FeedClient items={[arrived, ...items.slice(1)]} today="2025-03-10" />);
+    expect(screen.queryByText('Meetup de marzo')).not.toBeInTheDocument();
+    const fresh = [...document.querySelectorAll('[data-fresh]')];
+    expect(fresh).toHaveLength(1);
+    expect(fresh[0]).toHaveTextContent('Un tema nuevo');
+
+    // A refresh that only takes something away keeps the last highlight.
+    rerender(<FeedClient items={[arrived, ...items.slice(2)]} today="2025-03-10" />);
+    expect(document.querySelectorAll('[data-fresh]')).toHaveLength(1);
   });
 
   it('lets only admins hide an item for everyone, with an undo', async () => {

@@ -7,6 +7,8 @@ import { PrismaClient } from '@/generated/prisma/client';
 jest.mock('@/generated/prisma/client', () => ({ PrismaClient: jest.fn() }));
 jest.mock('@/lib/database-url', () => ({ pgAdapter: jest.fn(() => 'adapter') }));
 jest.mock('@/lib/cache', () => ({ checkCachedRead: jest.fn(), expireModels: jest.fn() }));
+// Writes also tell open pages (src/lib/realtime-signals.ts); this file only checks the cache side.
+jest.mock('@/lib/realtime-signals', () => ({ signalWrite: jest.fn() }));
 
 type Operation = (_params: {
   model: string;

@@ -23,6 +23,15 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-10',
     area: 'feed',
+    title: 'El feed se actualiza solo',
+    description:
+      'Con /feed abierto, lo nuevo aparece arriba resaltado en verde y lo que se borra o se oculta desaparece, sin recargar ni tocar nada. Si estás leyendo más abajo, la lista no te mueve. Y si marcás una charla como vista o guardás un artículo en otra pestaña, el feed lo muestra al instante; en otro dispositivo, apenas volvés a la pestaña.',
+    authors: ['agustin-sanc'],
+    href: '/feed',
+  },
+  {
+    date: '2026-12-10',
+    area: 'feed',
     title: 'El feed avisa todo lo bueno',
     description:
       'Las charlas, videos, artículos, libros, cursos y series recomendados aparecen en /feed el día que se aprueban, y las charlas se miran ahí mismo. Desde el feed podés guardar un video para ver después o marcarlo como visto, y un artículo para leer o como leído. También aparecen los consejos y testimonios de las conversaciones, lo que opina el grupo de cada tecnología y las insignias que gana la gente. En /videos y en /charlas hay un filtro nuevo, "ver después": las charlas de la comunidad que fueron online quedan grabadas y se guardan igual que cualquier video, y las presenciales, que no se graban, el feed las anuncia para verlas en vivo.',
