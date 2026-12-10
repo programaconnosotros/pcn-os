@@ -20,20 +20,25 @@ export function LearningPlatforms() {
               href={platform.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex group flex-col gap-3 p-4 transition-colors hover:bg-pcnGreen/[0.04] sm:flex-row sm:items-center"
+              className="flex group items-start gap-4 p-4 transition-colors hover:bg-pcnGreen/[0.04]"
             >
               <Image
                 src={platform.logo}
                 alt={`logo de ${platform.name}`}
-                width={40}
-                height={40}
-                className="size-10 shrink-0 rounded-sm border border-pcnGreen-300 bg-white"
+                width={80}
+                height={80}
+                className="size-16 shrink-0 rounded-md bg-white object-cover ring-1 ring-pcnGreen-200 transition-shadow group-hover:shadow-[0_0_20px_-4px_rgba(4,244,190,0.7)] group-hover:ring-pcnGreen-600 sm:size-20"
               />
               <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-baseline gap-x-2 font-mono text-sm font-semibold group-hover:text-pcnGreen">
-                  {platform.name}
-                  <span className="text-[11px] font-normal text-muted-foreground">
-                    {platform.pricing}
+                <span className="flex items-start gap-3">
+                  <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 font-mono text-sm font-semibold group-hover:text-pcnGreen">
+                    {platform.name}
+                    <span className="text-[11px] font-normal text-muted-foreground">
+                      {platform.pricing}
+                    </span>
+                  </span>
+                  <span className="flex shrink-0 items-center gap-1 font-mono text-xs text-pcnGreen">
+                    visitar <ArrowUpRight className="size-3.5" />
                   </span>
                 </span>
                 <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
@@ -49,9 +54,6 @@ export function LearningPlatforms() {
                     </span>
                   ))}
                 </span>
-              </span>
-              <span className="flex shrink-0 items-center gap-1 font-mono text-xs text-pcnGreen">
-                visitar <ArrowUpRight className="size-3.5" />
               </span>
             </a>
           </li>

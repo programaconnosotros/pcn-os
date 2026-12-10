@@ -16,13 +16,13 @@ export const CourseRow = ({ course, index }: { course: Course; index: number }) 
   const content = (
     <>
       <div className="relative shrink-0 self-start">
-        <div className="flex size-12 items-center justify-center rounded-sm bg-white p-1.5 ring-1 ring-pcnGreen-200 transition-shadow group-hover:shadow-[0_0_16px_-4px_rgba(4,244,190,0.7)] group-hover:ring-pcnGreen-600 sm:size-10 sm:p-1">
+        <div className="flex size-16 items-center justify-center rounded-md bg-white p-2 ring-1 ring-pcnGreen-200 transition-shadow group-hover:shadow-[0_0_20px_-4px_rgba(4,244,190,0.7)] group-hover:ring-pcnGreen-600">
           {course.logo && (
             <Image
               src={course.logo}
               alt={`Logo de ${course.name}`}
-              width={36}
-              height={36}
+              width={48}
+              height={48}
               className="h-full w-full object-contain"
             />
           )}
