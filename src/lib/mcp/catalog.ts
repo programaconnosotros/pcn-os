@@ -31,6 +31,16 @@ export const MCP_TOOL_CATALOG: McpToolSummary[] = [
     kind: 'write',
     destructive: true,
   },
+  { name: 'list_news', title: 'Listar noticias', area: 'noticias', kind: 'read' },
+  { name: 'create_news', title: 'Publicar una noticia', area: 'noticias', kind: 'write' },
+  { name: 'update_news', title: 'Editar una noticia', area: 'noticias', kind: 'write' },
+  {
+    name: 'delete_news',
+    title: 'Borrar una noticia',
+    area: 'noticias',
+    kind: 'write',
+    destructive: true,
+  },
   {
     name: 'list_recommendations',
     title: 'Listar recomendaciones',
@@ -84,6 +94,25 @@ export const MCP_TOOL_CATALOG: McpToolSummary[] = [
     title: 'Listar fotos y videos de la galería',
     area: 'galería',
     kind: 'read',
+  },
+  {
+    name: 'create_work_place',
+    title: 'Agregar un lugar para trabajar',
+    area: 'lugares',
+    kind: 'write',
+  },
+  {
+    name: 'update_work_place',
+    title: 'Editar un lugar para trabajar',
+    area: 'lugares',
+    kind: 'write',
+  },
+  {
+    name: 'delete_work_place',
+    title: 'Borrar un lugar para trabajar',
+    area: 'lugares',
+    kind: 'write',
+    destructive: true,
   },
   { name: 'search_site', title: 'Buscar en el sitio', area: 'comunidad', kind: 'read' },
   {

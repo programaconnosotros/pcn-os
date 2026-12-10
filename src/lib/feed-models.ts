@@ -18,6 +18,7 @@ export const FEED_MODELS = [
   'ForumComment',
   'Advice',
   'Announcement',
+  'News',
   'Testimonial',
   'WorkPlace',
   'JobOffers',

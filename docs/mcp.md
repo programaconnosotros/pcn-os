@@ -68,7 +68,7 @@ El catálogo completo, siempre al día, está en `/desarrollo#mcp` (sale de `MCP
 - **Eventos:** `list_events`, `get_event` y `get_event_registrations` (inscriptos y lista de
   espera, con contacto).
 - **Comunidad:**
-  - `list_announcements` (borradores incluidos).
+  - `list_announcements` y `list_news` (borradores incluidos).
   - `list_recommendations` (pendientes incluidas).
   - `search_members` y `get_member` (perfil completo).
   - `list_talks` y `list_talk_proposals`.
@@ -85,6 +85,11 @@ El catálogo completo, siempre al día, está en `/desarrollo#mcp` (sale de `MCP
 - **Eventos:** `create_event` y `update_event`. Un evento futuro nuevo **avisa a toda la
   comunidad**, y cambiar la fecha o el lugar avisa a los inscriptos.
 - **Anuncios:** `create_announcement`, `update_announcement` y `delete_announcement`.
+- **Noticias:** `create_news`, `update_news` y `delete_news`. Las noticias publicadas salen en
+  `/feed`, con el cuerpo en markdown (listas, links, negritas, código; sin imágenes ni HTML). No
+  avisan a nadie.
+- **Lugares:** `create_work_place`, `update_work_place` y `delete_work_place`. La foto no: se sube
+  desde `/lugares`.
 - **Recomendaciones:** `recommend` (videos y charlas, artículos, libros, cursos, series y
   referentes), `update_recommendation`, `approve_recommendation` y `reject_recommendation`.
 

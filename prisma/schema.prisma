@@ -85,6 +85,7 @@ model User {
   resolvedErrors       ErrorLog[]            @relation("ErrorLogResolver")
   appLogs              AppLog[]
   announcements        Announcement[]
+  news                 News[]
   projectMemberships   ProjectMember[]       @relation("UserProjectMembers")
   authoredProjects     Project[]             @relation("UserAuthoredProjects")
   contentMarks         ContentMark[]
@@ -497,6 +498,24 @@ model JobOffers {
   updatedAt DateTime @updatedAt
 
   @@index([available, createdAt])
+  @@index([authorId])
+}
+
+// Noticias interesantes de la industria que los admins publican en /feed (desde el MCP). El cuerpo
+// es markdown: listas, links, negritas, código.
+model News {
+  id         String   @id @default(cuid())
+  title      String
+  body       String
+  sourceUrl  String?
+  sourceName String?
+  published  Boolean  @default(true)
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([published, createdAt])
   @@index([authorId])
 }
 

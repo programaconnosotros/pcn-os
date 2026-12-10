@@ -311,6 +311,80 @@ describe('tools', () => {
     expect(audit.map((row) => row.metadata).join()).not.toContain('Un anuncio que se creó');
   });
 
+  it('publishes, lists, edits and deletes a news item with a markdown body', async () => {
+    const body =
+      'Salió algo **importante**:\n\n- uno\n- dos\n\n[Leer más](https://example.com/nota)';
+    const created = await callTool(token, 'create_news', {
+      title: 'Noticia desde Claude',
+      body,
+      sourceUrl: 'https://example.com/nota',
+      sourceName: 'Example',
+      published: false,
+    });
+    expect(created.isError).toBe(false);
+    const { id } = created.json();
+    expect(await prisma.news.findUnique({ where: { id } })).toMatchObject({
+      authorId: adminId,
+      body,
+      published: false,
+    });
+
+    const drafts = await callTool(token, 'list_news', { published: false });
+    expect(drafts.json().items.map((item: { id: string }) => item.id)).toContain(id);
+
+    const updated = await callTool(token, 'update_news', { id, published: true });
+    expect(updated.json().updated).toEqual(['published']);
+    expect(await prisma.news.findUnique({ where: { id } })).toMatchObject({
+      title: 'Noticia desde Claude',
+      sourceName: 'Example',
+      published: true,
+    });
+
+    const badSource = await callTool(token, 'update_news', {
+      id,
+      sourceUrl: 'javascript:alert(1)',
+    });
+    expect(badSource.isError).toBe(true);
+
+    expect((await callTool(token, 'delete_news', { id })).isError).toBe(false);
+    expect(await prisma.news.findUnique({ where: { id } })).toBeNull();
+  });
+
+  it('adds, edits and deletes a place to work', async () => {
+    const created = await callTool(token, 'create_work_place', {
+      name: `Café MCP ${uid()}`,
+      city: 'Tucumán',
+      wifi: 5,
+      plugs: 4,
+      calls: 3,
+      notes: 'Buen café.',
+    });
+    expect(created.isError).toBe(false);
+    const { id } = created.json();
+    expect(await prisma.workPlace.findUnique({ where: { id } })).toMatchObject({
+      authorId: adminId,
+      city: 'Tucumán',
+      foodQuality: null,
+    });
+
+    const updated = await callTool(token, 'update_work_place', { id, wifi: 2, foodQuality: 4 });
+    expect(updated.json().updated).toEqual(['wifi', 'foodQuality']);
+    expect(await prisma.workPlace.findUnique({ where: { id } })).toMatchObject({
+      wifi: 2,
+      foodQuality: 4,
+      notes: 'Buen café.',
+    });
+
+    const badMaps = await callTool(token, 'update_work_place', {
+      id,
+      googleMapsUrl: 'https://evil.example/maps',
+    });
+    expect(badMaps.isError).toBe(true);
+
+    expect((await callTool(token, 'delete_work_place', { id })).isError).toBe(false);
+    expect(await prisma.workPlace.findUnique({ where: { id } })).toBeNull();
+  });
+
   it('creates and edits an online event', async () => {
     const created = await callTool(token, 'create_event', {
       name: `Meetup MCP ${uid()}`,

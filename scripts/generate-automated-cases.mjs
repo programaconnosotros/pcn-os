@@ -26,7 +26,7 @@ const AREAS = [
   [/^src\/components\/photo-gallery\//, 'galeria'],
   [/^src\/app\/api\/galeria\//, 'galeria'],
   [/^src\/actions\/(update-profile|badges|setups)/, 'perfil'],
-  [/^src\/actions\/(work-places|job-offers)\//, 'plataforma'],
+  [/^src\/actions\/(work-places|job-offers|news)\//, 'plataforma'],
   [/^src\/lib\/(achievements|github-contributions)/, 'perfil'],
   [/^src\/lib\/community-name/, 'plataforma'],
   [/^src\/(instrumentation|lib\/server-errors)/, 'admin'],

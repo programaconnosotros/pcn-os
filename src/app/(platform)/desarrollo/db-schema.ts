@@ -39,7 +39,7 @@ export type DbDomain =
   | 'auth'
   | 'sistema';
 
-export const DB_SCHEMA_UPDATED_AT = '2026-12-09';
+export const DB_SCHEMA_UPDATED_AT = '2026-12-10';
 
 export const dbEnums: { name: string; values: string[] }[] = [
   {
@@ -1002,6 +1002,53 @@ export const dbModels: DbModel[] = [
         type: 'String',
         fk: true,
         optional: true,
+      },
+      {
+        name: 'createdAt',
+        type: 'DateTime',
+      },
+      {
+        name: 'updatedAt',
+        type: 'DateTime',
+      },
+    ],
+    uniques: [],
+  },
+  {
+    name: 'News',
+    domain: 'eventos',
+    fields: [
+      {
+        name: 'id',
+        type: 'String',
+        pk: true,
+      },
+      {
+        name: 'title',
+        type: 'String',
+      },
+      {
+        name: 'body',
+        type: 'String',
+      },
+      {
+        name: 'sourceUrl',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'sourceName',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'published',
+        type: 'Boolean',
+      },
+      {
+        name: 'authorId',
+        type: 'String',
+        fk: true,
       },
       {
         name: 'createdAt',
@@ -3207,6 +3254,14 @@ export const dbRelations: DbRelation[] = [
     optional: true,
     many: true,
     onDelete: 'SetNull',
+  },
+  {
+    from: 'News',
+    to: 'User',
+    label: 'author',
+    optional: false,
+    many: true,
+    onDelete: 'Cascade',
   },
   {
     from: 'Announcement',

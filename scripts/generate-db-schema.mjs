@@ -35,6 +35,7 @@ const DOMAINS = {
     'Sponsor',
     'SponsorClick',
     'Announcement',
+    'News',
   ],
   charlas: ['TalkProposal', 'TalkProposalSpeaker', 'Talk', 'TalkSpeaker'],
   galeria: ['GalleryItem', 'GalleryItemTag'],

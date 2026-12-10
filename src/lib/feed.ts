@@ -33,6 +33,7 @@ export type FeedKind =
   | 'foro'
   | 'consejo'
   | 'anuncio'
+  | 'noticia'
   | 'testimonio'
   | 'lugar'
   | 'empleo'
@@ -75,6 +76,8 @@ export interface FeedItem {
   mark?: FeedMark;
   /** The thing itself outside the site (an article, a book's page), opened in a new tab. */
   url?: string;
+  /** A body written in markdown (news), shown whole and rendered instead of `description`. */
+  markdown?: string;
 }
 
 // Days are counted in the community's own time zone, so an evening upload doesn't land on tomorrow.
@@ -421,6 +424,34 @@ const announcementItems = async (): Promise<FeedItem[]> => {
   }));
 };
 
+/** Interesting news the admins publish (through the MCP server), body in markdown. */
+const newsItems = async (): Promise<FeedItem[]> => {
+  const news = await prisma.news.findMany({
+    where: { published: true },
+    orderBy: { createdAt: 'desc' },
+    take: PER_SOURCE,
+    select: {
+      id: true,
+      title: true,
+      body: true,
+      sourceUrl: true,
+      sourceName: true,
+      createdAt: true,
+    },
+  });
+  return news.map((item) => ({
+    id: `noticia-${item.id}`,
+    kind: 'noticia',
+    day: toFeedDay(item.createdAt),
+    sortKey: item.createdAt.toISOString(),
+    title: item.title,
+    markdown: item.body,
+    href: `/feed#noticia-${item.id}`,
+    ...(item.sourceName && { meta: item.sourceName }),
+    ...(item.sourceUrl && { url: item.sourceUrl }),
+  }));
+};
+
 const testimonialItems = async (): Promise<FeedItem[]> => {
   const testimonials = await prisma.testimonial.findMany({
     where: { user: ACTIVE_USER },
@@ -749,6 +780,7 @@ const buildFeed = cached(
       forumItems(),
       adviceItems(),
       announcementItems(),
+      newsItems(),
       testimonialItems(),
       workPlaceItems(),
       jobOfferItems(),

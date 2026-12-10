@@ -15,6 +15,7 @@ import { useContentMarks } from '@/hooks/use-content-marks';
 import { useVideoMarks } from '@/hooks/use-video-marks';
 import { HideFeedItemButton } from './hide-feed-item-button';
 import { FeedMediaRow, type FeedRowMarks } from './feed-media-row';
+import { FeedNewsRow } from './feed-news-row';
 
 const KINDS: Record<FeedKind, { label: string; tag: string; className: string }> = {
   evento: { label: 'eventos', tag: 'evento', className: 'border-rose-400/50 text-rose-300' },
@@ -44,6 +45,7 @@ const KINDS: Record<FeedKind, { label: string; tag: string; className: string }>
     className: 'border-emerald-400/50 text-emerald-300',
   },
   anuncio: { label: 'anuncios', tag: 'anuncio', className: 'border-orange-400/50 text-orange-300' },
+  noticia: { label: 'noticias', tag: 'noticia', className: 'border-red-300/50 text-red-200' },
   testimonio: {
     label: 'testimonios',
     tag: 'testimonio',
@@ -293,7 +295,9 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                           data-fresh={fresh.has(item.id) || undefined}
                           className="grid data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
                         >
-                          {item.media || item.mark || item.url ? (
+                          {item.markdown ? (
+                            <FeedNewsRow item={item} kind={KINDS[item.kind]} canHide={isAdmin} />
+                          ) : item.media || item.mark || item.url ? (
                             <FeedMediaRow
                               item={item}
                               kind={KINDS[item.kind]}

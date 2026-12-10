@@ -1,17 +1,16 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { cookies } from 'next/headers';
 import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { keyFromPublicUrl } from '@/lib/s3';
-import { findSession } from '@/lib/session';
+import { getCurrentSession } from '@/actions/auth/get-current-session';
 import { workPlaceSchema, type WorkPlaceInput } from '@/schemas/work-place-schema';
 
+// getCurrentSession, not the cookie alone: the MCP server runs these actions as its admin.
 const requireSession = async () => {
-  const sessionId = (await cookies()).get('sessionId')?.value;
-  const session = sessionId ? await findSession(sessionId) : null;
+  const session = await getCurrentSession();
   if (!session) throw new Error('No autenticado');
   return session;
 };

@@ -61,6 +61,7 @@ const emptySources = () => {
   prismaMock.forumPost.findMany.mockResolvedValue([]);
   prismaMock.advice.findMany.mockResolvedValue([]);
   prismaMock.announcement.findMany.mockResolvedValue([]);
+  prismaMock.news.findMany.mockResolvedValue([]);
   prismaMock.testimonial.findMany.mockResolvedValue([]);
   prismaMock.workPlace.findMany.mockResolvedValue([]);
   prismaMock.jobOffers.findMany.mockResolvedValue([]);
@@ -464,6 +465,53 @@ describe('fetchFeed', () => {
         href: '/cursos#plataformas',
         url: 'https://platzi.com/',
         media: { type: 'image', src: '/learning-platform-logos/platzi.webp', shape: 'logo' },
+      },
+    ]);
+  });
+
+  it('lists published news with its markdown body and its source', async () => {
+    prismaMock.news.findMany.mockResolvedValue([
+      {
+        id: 'n1',
+        title: 'Salió Node 26',
+        body: '- **una**\n- otra',
+        sourceUrl: 'https://nodejs.org/en/blog',
+        sourceName: 'Blog de Node.js',
+        createdAt: at('2026-12-10T15:00:00Z'),
+      },
+      {
+        id: 'n2',
+        title: 'Sin fuente',
+        body: 'Texto',
+        sourceUrl: null,
+        sourceName: null,
+        createdAt: at('2026-12-09T15:00:00Z'),
+      },
+    ] as any);
+    const feed = await fetchFeed();
+    expect(prismaMock.news.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { published: true } }),
+    );
+    expect(feed).toEqual([
+      {
+        id: 'noticia-n1',
+        kind: 'noticia',
+        day: '2026-12-10',
+        sortKey: '2026-12-10T15:00:00.000Z',
+        title: 'Salió Node 26',
+        markdown: '- **una**\n- otra',
+        href: '/feed#noticia-n1',
+        meta: 'Blog de Node.js',
+        url: 'https://nodejs.org/en/blog',
+      },
+      {
+        id: 'noticia-n2',
+        kind: 'noticia',
+        day: '2026-12-09',
+        sortKey: '2026-12-09T15:00:00.000Z',
+        title: 'Sin fuente',
+        markdown: 'Texto',
+        href: '/feed#noticia-n2',
       },
     ]);
   });

@@ -22,6 +22,25 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-10',
+    area: 'feed',
+    title: 'Noticias en el feed',
+    description:
+      'El feed suma noticias interesantes de la industria, con su propio filtro: cada una con su texto con formato (listas, links, código) cortado con un "ver más" y un link a la fuente original.',
+    authors: ['agustin-sanc'],
+    href: '/feed',
+  },
+  {
+    date: '2026-12-10',
+    area: 'mcp',
+    title: 'Noticias y lugares desde el MCP',
+    description:
+      'El servidor MCP lista, publica, edita y borra noticias del feed (con el cuerpo en markdown, o como borrador), y agrega, edita y borra lugares de /lugares.',
+    authors: ['agustin-sanc'],
+    href: '/admin/mcp',
+    audience: 'admins',
+  },
+  {
+    date: '2026-12-10',
     area: 'cursos',
     title: 'Certificaciones recomendadas y más plataformas para aprender',
     description:
