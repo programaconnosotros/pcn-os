@@ -69,6 +69,7 @@ export const toVideo = (row: RecommendationRow): Video => ({
   date: isoDay(row.publishedAt),
   durationSeconds: row.durationSeconds ?? 0,
   language: language(row.language),
+  ...(row.description && { description: row.description }),
   ...(row.isTalk && { isTalk: true }),
 });
 

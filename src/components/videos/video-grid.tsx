@@ -7,6 +7,7 @@ import { ArrowUpRight, Clock, Eye, Play } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { MarkToggle } from '@/components/ui/mark-toggle';
+import { ExpandableText } from '@/components/ui/expandable-text';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import { SearchBar } from '@/components/ui/search-bar';
 import {
@@ -163,6 +164,13 @@ const VideoCell = ({
         title={watched ? 'Desmarcar como visto' : 'Marcar como visto'}
       />
     </span>
+    {video.description && (
+      <ExpandableText
+        text={video.description}
+        lines={2}
+        className="font-mono text-[11px] leading-snug text-muted-foreground"
+      />
+    )}
   </div>
 );
 
@@ -198,7 +206,13 @@ export function VideoGrid({
       matchesLanguage(video.language, language) &&
       (!needle ||
         normalizeSearchText(
-          [video.title, video.speaker, video.channel, video.date.slice(0, 4)].join(' '),
+          [
+            video.title,
+            video.speaker,
+            video.channel,
+            video.description,
+            video.date.slice(0, 4),
+          ].join(' '),
         ).includes(needle)) &&
       (filter === 'todos' ||
         (filter === 'despues'

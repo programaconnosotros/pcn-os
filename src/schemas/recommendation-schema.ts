@@ -124,7 +124,7 @@ export const EMPTY_RECOMMENDATION_FORM: RecommendationFormValues = recommendatio
 
 /** The fields a member fills to recommend each kind, in order. Admins also see `ADMIN_FIELDS`. */
 export const SUBMIT_FIELDS: Record<RecommendationKindValue, RecommendationFieldName[]> = {
-  VIDEO: ['url', 'title', 'source', 'author', 'language', 'isTalk', 'note'],
+  VIDEO: ['url', 'title', 'source', 'author', 'language', 'isTalk', 'description', 'note'],
   ARTICLE: ['url', 'title', 'author', 'language', 'categories', 'description', 'note'],
   BOOK: ['title', 'author', 'language', 'categories', 'url', 'isbn', 'year', 'description', 'note'],
   COURSE: ['url', 'title', 'author', 'description', 'note'],
@@ -186,7 +186,13 @@ const FIELD_LABELS: Record<RecommendationFieldName, string> = {
 const KIND_LABELS: Partial<
   Record<RecommendationKindValue, Partial<Record<RecommendationFieldName, string>>>
 > = {
-  VIDEO: { url: 'link de youtube', source: 'canal', author: 'orador', publishedAt: 'publicado' },
+  VIDEO: {
+    url: 'link de youtube',
+    source: 'canal',
+    author: 'orador',
+    publishedAt: 'publicado',
+    description: 'resumen',
+  },
   BOOK: {
     author: 'autores',
     categories: 'categorías',

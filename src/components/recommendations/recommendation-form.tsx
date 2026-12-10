@@ -63,6 +63,7 @@ const KIND_PLACEHOLDERS: Partial<
     url: 'https://www.youtube.com/watch?v=…',
     source: 'se completa solo',
     author: 'opcional',
+    description: 'de qué trata, en una o dos oraciones (opcional)',
   },
 };
 

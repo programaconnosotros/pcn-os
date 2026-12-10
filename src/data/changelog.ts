@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-10',
+    area: 'charlas',
+    title: 'Las charlas recomendadas traen un resumen',
+    description:
+      'Al recomendar una charla o un video podés sumar un resumen opcional de qué trata. Aparece debajo de cada charla en /charlas, en /videos y en /feed, cortado en un par de líneas con un "ver más" para leerlo entero, y también sirve para encontrarla con el buscador.',
+    authors: ['agustin-sanc'],
+    href: '/charlas?tab=externas',
+  },
+  {
+    date: '2026-12-10',
     area: 'feed',
     title: 'El feed se actualiza solo',
     description:

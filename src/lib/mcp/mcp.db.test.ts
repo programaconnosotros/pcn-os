@@ -351,31 +351,39 @@ describe('tools', () => {
       url: `https://www.youtube.com/watch?v=${videoId}`,
       title: 'Una charla recomendada desde Claude',
       author: 'Alguien',
+      description: 'De qué trata la charla',
       isTalk: true,
     });
     expect(result.isError).toBe(false);
     expect(result.json().status).toBe('APPROVED');
     const item = await prisma.recommendation.findFirst({ where: { kind: 'VIDEO', slug: videoId } });
-    expect(item).toMatchObject({ isTalk: true, source: 'Canal de prueba', submittedById: adminId });
+    expect(item).toMatchObject({
+      isTalk: true,
+      description: 'De qué trata la charla',
+      source: 'Canal de prueba',
+      submittedById: adminId,
+    });
 
     const updated = await callTool(token, 'update_recommendation', {
       id: item!.id,
       author: 'Otra persona',
+      description: 'Otro resumen',
     });
     expect(updated.isError).toBe(false);
     expect(await prisma.recommendation.findUnique({ where: { id: item!.id } })).toMatchObject({
       author: 'Otra persona',
+      description: 'Otro resumen',
       title: 'Una charla recomendada desde Claude',
       isTalk: true,
     });
 
-    // A video has no description: saying so beats dropping it silently.
+    // A video has no ISBN: saying so beats dropping it silently.
     const unused = await callTool(token, 'update_recommendation', {
       id: item!.id,
-      description: 'Muy buena',
+      isbn: '0132350882',
     });
     expect(unused.isError).toBe(true);
-    expect(unused.text).toContain('VIDEO no usa description');
+    expect(unused.text).toContain('VIDEO no usa isbn');
   });
 
   it('audits reads of private data, but not public reads', async () => {

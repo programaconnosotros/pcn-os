@@ -502,6 +502,21 @@ describe('fetchFeed', () => {
     expect(course.mark).toBeUndefined();
   });
 
+  it('keeps the whole summary of a recommended talk, for the row to fold', async () => {
+    const summary = 'Una charla larga. '.repeat(20).trim();
+    prismaMock.recommendation.findMany.mockResolvedValue([
+      recommendation({
+        id: 'talk',
+        description: summary,
+        isTalk: true,
+        reviewedAt: at('2026-06-03T15:00:00Z'),
+      }),
+    ] as never);
+
+    const [talk] = await fetchFeed();
+    expect(talk.description).toBe(summary);
+  });
+
   it('groups the consejos taken from each conversation, crediting linked profiles', async () => {
     const { getIdentityMap } = jest.requireMock('@/lib/identity-links');
     getIdentityMap.mockImplementation(async (kind: string) =>

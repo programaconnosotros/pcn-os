@@ -574,12 +574,9 @@ const recommendationItems = async (): Promise<FeedItem[]> => {
       sortKey: reviewedAt.toISOString(),
       title: row.title,
       meta: byline || undefined,
-      // A video's thumbnail says enough; the others get a short lead when they have no description.
-      description: row.description
-        ? excerpt(row.description, 180)
-        : row.kind === 'VIDEO'
-          ? undefined
-          : config.lead,
+      // Whole, since the row folds it to a few lines with "ver más". A video's thumbnail says
+      // enough; the others get a short lead when they have no description.
+      description: row.description || (row.kind === 'VIDEO' ? undefined : config.lead),
       href: talk
         ? '/charlas?tab=externas'
         : row.kind === 'COURSE'

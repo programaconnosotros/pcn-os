@@ -45,7 +45,11 @@ const recommendationFields = {
   duration: z.string().max(12).optional().describe('Duración de un video: 34:31 o 1:02:03.'),
   hours: z.string().max(3).optional().describe('Horas de un curso.'),
   youtubeUrls: z.string().max(3000).optional().describe('Videos de un curso, uno por línea.'),
-  description: z.string().max(1000).optional(),
+  description: z
+    .string()
+    .max(1000)
+    .optional()
+    .describe('De qué trata. En VIDEO (y charlas) es un resumen opcional.'),
   isTalk: z.boolean().optional().describe('El video es una charla.'),
   isMadeByCommunity: z.boolean().optional(),
   acceptDonations: z.boolean().optional(),

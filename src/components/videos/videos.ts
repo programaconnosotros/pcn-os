@@ -16,6 +16,8 @@ export interface Video {
   durationSeconds: number;
   /** Language the video is spoken in. */
   language: Language;
+  /** Optional summary of what it covers. */
+  description?: string;
   /** Conference talks, also listed under "externas" on /charlas. */
   isTalk?: boolean;
 }

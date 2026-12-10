@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { ArrowUpRight, BookmarkPlus, BookOpenCheck, Clock, Eye, Play } from 'lucide-react';
+import { ExpandableText } from '@/components/ui/expandable-text';
 import { MarkToggle } from '@/components/ui/mark-toggle';
 import { ruledCellClassName } from '@/components/ui/ruled-grid';
 import type { FeedItem } from '@/lib/feed';
@@ -165,9 +166,11 @@ export function FeedMediaRow({ item, kind, canHide, playing, onPlay, marks }: Fe
           </div>
           {title}
           {item.description && (
-            <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-              {item.description}
-            </p>
+            <ExpandableText
+              text={item.description}
+              lines={2}
+              className="text-xs leading-relaxed text-muted-foreground"
+            />
           )}
         </>
       ) : (
@@ -191,9 +194,10 @@ export function FeedMediaRow({ item, kind, canHide, playing, onPlay, marks }: Fe
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             {title}
             {item.description && (
-              <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                {item.description}
-              </p>
+              <ExpandableText
+                text={item.description}
+                className="text-xs leading-relaxed text-muted-foreground"
+              />
             )}
           </div>
         </div>

@@ -242,6 +242,22 @@ describe('missingToPublish', () => {
     author: null,
   };
 
+  it('keeps the optional summary of a video', () => {
+    const parsed = parseRecommendation(
+      'VIDEO',
+      form({ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'Charla', description: 'De qué trata' }),
+    );
+    expect(ok(parsed).data.description).toBe('De qué trata');
+    expect(
+      ok(
+        parseRecommendation(
+          'VIDEO',
+          form({ url: 'https://youtu.be/dQw4w9WgXcQ', title: 'Charla' }),
+        ),
+      ).data.description,
+    ).toBe('');
+  });
+
   it('lists what a video needs before it shows up', () => {
     expect(missingToPublish('VIDEO', { ...empty, title: 'Charla' })).toEqual([
       'canal',

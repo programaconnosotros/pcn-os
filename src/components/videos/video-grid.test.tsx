@@ -28,6 +28,7 @@ const videos: Video[] = [
     date: '2024-05-10',
     durationSeconds: 3725,
     language: 'es',
+    description: 'Cómo separar el dominio de la infraestructura.',
     isTalk: true,
   },
   {
@@ -41,7 +42,7 @@ const videos: Video[] = [
 ];
 
 const titles = () =>
-  Array.from(document.querySelectorAll('[class*="line-clamp-2"]'), (b) => b.textContent);
+  Array.from(document.querySelectorAll('button[class*="line-clamp-2"]'), (b) => b.textContent);
 
 // Interaction tests run slowly when the whole suite shares a busy machine
 jest.setTimeout(20_000);
@@ -97,12 +98,21 @@ describe('VideoGrid', () => {
     expect(screen.getByText('No hay videos en ese idioma')).toBeInTheDocument();
   });
 
-  it('searches by title, speaker, channel or year', async () => {
+  it('shows the summary of the videos that have one', () => {
+    renderInPlatform(<VideoGrid videos={videos} />);
+
+    expect(screen.getByText('Cómo separar el dominio de la infraestructura.')).toBeInTheDocument();
+  });
+
+  it('searches by title, speaker, channel, summary or year', async () => {
     const user = userEvent.setup();
     renderInPlatform(<VideoGrid videos={videos} searchable />);
     const search = screen.getByRole('textbox', { name: /Buscar por título/ });
 
     await user.type(search, 'jsconf');
+    expect(titles()).toEqual(['Arquitectura limpia']);
+    await user.clear(search);
+    await user.type(search, 'infraestructura');
     expect(titles()).toEqual(['Arquitectura limpia']);
     await user.clear(search);
     await user.type(search, '2023');
