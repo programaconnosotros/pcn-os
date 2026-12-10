@@ -18,6 +18,22 @@ jest.mock('@/data/changelog', () => ({
     return mockChangelog;
   },
 }));
+const mockConsejos: unknown[] = [];
+const mockTestimonials: unknown[] = [];
+const mockTimelines: unknown[] = [];
+jest.mock('@/lib/hidden-consejos', () => ({
+  visibleExtractedConsejos: async () => mockConsejos,
+}));
+jest.mock('@/data/testimonios-extraidos', () => ({
+  get extractedTestimonials() {
+    return mockTestimonials;
+  },
+}));
+jest.mock('@/data/opiniones-tecnologia', () => ({
+  get technologyTimelines() {
+    return mockTimelines;
+  },
+}));
 jest.mock('@/lib/event-index', () => ({ getEventNames: jest.fn() }));
 jest.mock('@/lib/identity-links', () => ({ getIdentityMap: jest.fn(async () => ({})) }));
 const mockContributors: unknown[] = [];
@@ -44,6 +60,7 @@ const emptySources = () => {
   prismaMock.jobOffers.findMany.mockResolvedValue([]);
   prismaMock.user.findMany.mockResolvedValue([]);
   prismaMock.recommendation.findMany.mockResolvedValue([]);
+  prismaMock.userBadge.findMany.mockResolvedValue([]);
   prismaMock.hiddenFeedItem.findMany.mockResolvedValue([]);
 };
 
@@ -64,6 +81,9 @@ const recommendation = (fields: Record<string, unknown>) => ({
 });
 
 beforeEach(() => {
+  mockConsejos.length = 0;
+  mockTestimonials.length = 0;
+  mockTimelines.length = 0;
   mockContributors.length = 0;
   mockConversations.length = 0;
   mockChangelog.length = 0;
@@ -426,6 +446,123 @@ describe('fetchFeed', () => {
     });
     expect(course.media).toBeUndefined();
     expect(course.mark).toBeUndefined();
+  });
+
+  it('groups the consejos taken from each conversation, crediting linked profiles', async () => {
+    const { getIdentityMap } = jest.requireMock('@/lib/identity-links');
+    getIdentityMap.mockImplementation(async (kind: string) =>
+      kind === 'whatsapp' ? { ana: { id: 'u1', name: 'Ana López', image: null } } : {},
+    );
+    const conversation = (hash: string, date: string) => ({
+      hash,
+      date,
+      title: `Charla ${hash}`,
+      href: `/conversaciones?c=${hash}`,
+    });
+    mockConsejos.push(
+      {
+        id: 'auto-a-ana',
+        member: 'ana',
+        content: 'Testeá todo',
+        conversation: conversation('a', '2026-06-01'),
+      },
+      {
+        id: 'auto-a-beto',
+        member: 'beto',
+        content: 'Y documentá',
+        conversation: conversation('a', '2026-06-01'),
+      },
+      {
+        id: 'auto-b-ana',
+        member: 'ana',
+        content: 'Dormí bien',
+        conversation: conversation('b', '2026-06-05'),
+      },
+    );
+
+    const [single, group] = await fetchFeed();
+
+    expect(single).toMatchObject({
+      id: 'consejos-b',
+      kind: 'consejo',
+      day: '2026-06-05',
+      title: 'Dormí bien',
+      meta: 'Ana López',
+      href: '/consejos/auto-b-ana',
+    });
+    expect(group).toMatchObject({
+      id: 'consejos-a',
+      title: '2 consejos de "Charla a"',
+      meta: 'Ana López, beto',
+      description: 'Testeá todo',
+      href: '/consejos',
+    });
+    getIdentityMap.mockImplementation(async () => ({}));
+  });
+
+  it("announces the group's technology opinions, one entry per conversation", async () => {
+    const opinion = (hash: string, date: string, text: string) => ({
+      date,
+      stance: 'positiva',
+      text,
+      conversation: { title: `Charla ${hash}`, hash, href: `/conversaciones?c=${hash}` },
+    });
+    mockTimelines.push(
+      {
+        slug: 'react',
+        name: 'React',
+        summary: '',
+        opinions: [opinion('a', '2026-06-01', 'Le gusta')],
+      },
+      { slug: 'bun', name: 'Bun', summary: '', opinions: [opinion('a', '2026-06-01', 'Rápido')] },
+    );
+
+    expect(await fetchFeed()).toEqual([
+      {
+        id: 'opinion-a',
+        kind: 'opinion',
+        day: '2026-06-01',
+        sortKey: '2026-06-01',
+        title: 'Qué opina el grupo de React, Bun',
+        meta: 'Charla a',
+        description: 'Le gusta',
+        href: '/conversaciones/opiniones#react',
+      },
+    ]);
+  });
+
+  it('lists extracted testimonials and the badges members won', async () => {
+    mockTestimonials.push({
+      id: 'auto-a-ana',
+      member: 'Ana',
+      content: 'Conseguí laburo gracias al grupo',
+      conversation: { date: '2026-06-01', title: 't', hash: 'a', href: '/c' },
+    });
+    prismaMock.userBadge.findMany.mockResolvedValue([
+      {
+        id: 'ub1',
+        awardedAt: at('2026-06-02T15:00:00Z'),
+        user: { id: 'u1', name: 'Beto' },
+        badge: { name: 'Mentor', description: 'Ayudó a muchos' },
+      },
+    ] as never);
+
+    const [badge, testimonial] = await fetchFeed();
+
+    expect(badge).toMatchObject({
+      id: 'insignia-ub1',
+      kind: 'insignia',
+      day: '2026-06-02',
+      title: 'Beto ganó la insignia "Mentor"',
+      description: 'Ayudó a muchos',
+      href: '/perfil/u1',
+    });
+    expect(testimonial).toMatchObject({
+      id: 'testimonio-auto-a-ana',
+      kind: 'testimonio',
+      title: 'Ana contó qué le dejó la comunidad',
+      href: '/testimonios',
+    });
   });
 
   it('orders by day, then by time within the day, and caps the feed at 80 items', async () => {

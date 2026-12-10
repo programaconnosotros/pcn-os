@@ -66,6 +66,12 @@ const KINDS: Record<FeedKind, { label: string; tag: string; className: string }>
     tag: 'influencer',
     className: 'border-slate-300/50 text-slate-200',
   },
+  opinion: { label: 'opiniones', tag: 'opinión', className: 'border-sky-300/50 text-sky-200' },
+  insignia: {
+    label: 'insignias',
+    tag: 'insignia',
+    className: 'border-amber-300/50 text-amber-200',
+  },
 };
 
 type Filter = 'todo' | FeedKind;

@@ -14,6 +14,9 @@ import { ACTIVE_USER } from '@/lib/active-user';
 import { listOpenJobOffers } from '@/lib/job-offers';
 import { excerpt } from '@/actions/notifications/excerpt';
 import { youtubeId } from '@/lib/youtube';
+import { visibleExtractedConsejos } from '@/lib/hidden-consejos';
+import { extractedTestimonials } from '@/data/testimonios-extraidos';
+import { technologyTimelines } from '@/data/opiniones-tecnologia';
 import type { RecommendationKind } from '@/generated/prisma/client';
 
 export type FeedKind =
@@ -36,7 +39,9 @@ export type FeedKind =
   | 'lectura'
   | 'curso'
   | 'serie'
-  | 'influencer';
+  | 'influencer'
+  | 'opinion'
+  | 'insignia';
 
 /** A picture or a player that makes a row stand out: a talk you can watch right in the feed. */
 export type FeedMedia =
@@ -548,6 +553,121 @@ const recommendationItems = async (): Promise<FeedItem[]> => {
   });
 };
 
+/** A WhatsApp name as the site shows it: the linked profile's name, or the name in the chat. */
+const memberName = (member: string, profiles: Record<string, { name: string }>) =>
+  profiles[member]?.name ?? member;
+
+const listNames = (names: string[]) => {
+  const unique = [...new Set(names)];
+  const shown = unique.slice(0, 3).join(', ');
+  return unique.length > 3 ? `${shown} y ${unique.length - 3} más` : shown;
+};
+
+/** Consejos taken out of the conversations, one entry per conversation they came from. */
+const extractedConsejoItems = async (): Promise<FeedItem[]> => {
+  const [consejos, profiles] = await Promise.all([
+    visibleExtractedConsejos(),
+    getIdentityMap('whatsapp'),
+  ]);
+  const byConversation = new Map<string, typeof consejos>();
+  for (const consejo of consejos) {
+    const { hash } = consejo.conversation;
+    byConversation.set(hash, [...(byConversation.get(hash) ?? []), consejo]);
+  }
+  return [...byConversation.values()]
+    .sort((a, b) => b[0].conversation.date.localeCompare(a[0].conversation.date))
+    .slice(0, PER_SOURCE)
+    .map((group) => {
+      const [first] = group;
+      const names = listNames(group.map(({ member }) => memberName(member, profiles)));
+      return {
+        id: `consejos-${first.conversation.hash}`,
+        kind: 'consejo' as const,
+        day: first.conversation.date,
+        sortKey: first.conversation.date,
+        title:
+          group.length === 1
+            ? excerpt(first.content, 90)
+            : `${group.length} consejos de "${first.conversation.title}"`,
+        meta: names,
+        description: group.length === 1 ? undefined : excerpt(first.content, 160),
+        href: group.length === 1 ? `/consejos/${first.id}` : '/consejos',
+      };
+    });
+};
+
+/** Moments of the group's technology opinion timelines, one entry per conversation. */
+const opinionItems = (): FeedItem[] => {
+  const byConversation = new Map<
+    string,
+    { date: string; title: string; technologies: { slug: string; name: string; text: string }[] }
+  >();
+  for (const tech of technologyTimelines)
+    for (const opinion of tech.opinions) {
+      const { hash, title } = opinion.conversation;
+      const group = byConversation.get(hash) ?? { date: opinion.date, title, technologies: [] };
+      group.technologies.push({ slug: tech.slug, name: tech.name, text: opinion.text });
+      byConversation.set(hash, group);
+    }
+  return [...byConversation.entries()]
+    .sort(([, a], [, b]) => b.date.localeCompare(a.date))
+    .slice(0, PER_SOURCE)
+    .map(([hash, group]) => {
+      const [first] = group.technologies;
+      const names = group.technologies.map(({ name }) => name);
+      return {
+        id: `opinion-${hash}`,
+        kind: 'opinion' as const,
+        day: group.date,
+        sortKey: group.date,
+        title: `Qué opina el grupo de ${listNames(names)}`,
+        meta: group.title,
+        description: excerpt(first.text, 180),
+        href: `/conversaciones/opiniones#${first.slug}`,
+      };
+    });
+};
+
+/** Testimonials taken out of the conversations: what the community meant to someone. */
+const extractedTestimonialItems = async (): Promise<FeedItem[]> => {
+  const profiles = await getIdentityMap('whatsapp');
+  return [...extractedTestimonials]
+    .sort((a, b) => b.conversation.date.localeCompare(a.conversation.date))
+    .slice(0, PER_SOURCE)
+    .map((testimonial) => ({
+      id: `testimonio-${testimonial.id}`,
+      kind: 'testimonio' as const,
+      day: testimonial.conversation.date,
+      sortKey: testimonial.conversation.date,
+      title: `${memberName(testimonial.member, profiles)} contó qué le dejó la comunidad`,
+      description: excerpt(testimonial.content, 160),
+      href: '/testimonios',
+    }));
+};
+
+const badgeItems = async (): Promise<FeedItem[]> => {
+  const awards = await prisma.userBadge.findMany({
+    where: { user: ACTIVE_USER },
+    orderBy: { awardedAt: 'desc' },
+    take: PER_SOURCE,
+    select: {
+      id: true,
+      awardedAt: true,
+      user: { select: { id: true, name: true } },
+      badge: { select: { name: true, description: true } },
+    },
+  });
+  return awards.map((award) => ({
+    id: `insignia-${award.id}`,
+    kind: 'insignia',
+    day: toFeedDay(award.awardedAt),
+    sortKey: award.awardedAt.toISOString(),
+    title: `${award.user.name} ganó la insignia "${award.badge.name}"`,
+    description: award.badge.description,
+    href: `/perfil/${award.user.id}`,
+  }));
+};
+
 const buildFeed = cached(
   'feed',
   async (): Promise<FeedItem[]> => {
@@ -568,6 +688,10 @@ const buildFeed = cached(
       jobOfferItems(),
       memberItems(),
       recommendationItems(),
+      extractedConsejoItems(),
+      opinionItems(),
+      extractedTestimonialItems(),
+      badgeItems(),
     ]);
     const hidden = new Set(
       (await prisma.hiddenFeedItem.findMany({ select: { itemId: true } })).map(
@@ -599,6 +723,9 @@ const buildFeed = cached(
       'WorkPlace',
       'JobOffers',
       'Recommendation',
+      'HiddenConsejo',
+      'UserBadge',
+      'Badge',
       'HiddenFeedItem',
     ],
   },
