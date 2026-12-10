@@ -30,13 +30,6 @@ const openWithShortcut = async (page: Page) => {
 };
 
 test('TC-BUS-001 Búsqueda global con ⌘K / Ctrl+K', async ({ page, request }) => {
-  // Qué devuelve la API para "Meetup", para saber a dónde lleva el segundo resultado
-  const api: { results: { type: string; title: string; href: string }[] } = await (
-    await request.get('/api/search?q=Meetup')
-  ).json();
-  const events = api.results.filter((result) => result.type === 'evento');
-  expect(events.length).toBeGreaterThan(1);
-
   await page.goto('/cursos');
   await openWithShortcut(page);
   await expect(searchInput(page)).toBeFocused();
@@ -60,11 +53,19 @@ test('TC-BUS-001 Búsqueda global con ⌘K / Ctrl+K', async ({ page, request }) 
   await expect(options.nth(2)).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('ArrowUp');
   await expect(options.nth(1)).toHaveAttribute('aria-selected', 'true');
-  await expect(options.nth(1)).toContainText(events[1].title);
+  // Otros tests crean y borran eventos "Meetup" en paralelo: lo que cuenta es el que se ve elegido
+  const chosen = (await options.nth(1).textContent()) ?? '';
 
   await page.keyboard.press('Enter');
   await expect(searchDialog(page)).toBeHidden();
-  await expect(page).toHaveURL(new RegExp(`${events[1].href}$`));
+  await expect(page).toHaveURL(/\/eventos\/[^/]+$/);
+  const api: { results: { type: string; title: string; href: string }[] } = await (
+    await request.get('/api/search?q=Meetup')
+  ).json();
+  const hrefs = api.results
+    .filter((result) => result.type === 'evento' && chosen.includes(result.title))
+    .map((result) => result.href);
+  expect(hrefs).toContain(new URL(page.url()).pathname);
 });
 
 test('↑ on the first result and ↓ on the last stay put', async ({ page }) => {
