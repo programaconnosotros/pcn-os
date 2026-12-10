@@ -102,7 +102,7 @@ Las skills son instrucciones empaquetadas para tareas que se repiten. Viven en `
 | `fix-e2e`                      | Encuentra y arregla tests de Playwright que fallan o son inestables.                                                                              | "arreglá los tests e2e"                  |
 | `verify-docker`                | Construye y prueba las imágenes de Docker (la de producción y el stack de desarrollo).                                                            | "probá que la imagen de Docker anda"     |
 | `actualizar-stats-github`      | Regenera el snapshot de estadísticas de GitHub que muestra el sitio.                                                                              | "actualizá las stats de GitHub"          |
-| `agregar-conversaciones`       | Convierte un export del grupo de WhatsApp en resúmenes para `/conversaciones`.                                                                    | "agregá estas conversaciones" + el zip   |
+| `agregar-conversaciones`       | Convierte un export del grupo de WhatsApp en resúmenes para `/conversaciones`. Al terminar ofrece extraer los consejos y opiniones.               | "agregá estas conversaciones" + el zip   |
 | `extraer-consejos-y-opiniones` | Lee los resúmenes de `/conversaciones` y suma los consejos y las opiniones de tecnología que falten.                                              | "extraé los consejos y opiniones nuevos" |
 
 ### Flujo recomendado
