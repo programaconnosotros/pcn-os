@@ -14,6 +14,9 @@ const KIND_STYLES: Record<string, { label: string; className: string }> = {
   conversacion: { label: 'CHAT', className: 'text-teal-300' },
   changelog: { label: 'MEJORA', className: 'text-orange-400' },
   desarrollo: { label: 'CÓDIGO', className: 'text-lime-400' },
+  video: { label: 'VIDEO', className: 'text-red-400' },
+  lectura: { label: 'LECTURA', className: 'text-stone-300' },
+  curso: { label: 'CURSO', className: 'text-green-400' },
 };
 
 /** How many headlines go around. */

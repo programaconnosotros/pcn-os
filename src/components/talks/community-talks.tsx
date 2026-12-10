@@ -1,5 +1,6 @@
 'use client';
 
+import { youtubeId } from '@/lib/youtube';
 import { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -42,9 +43,6 @@ const FILTERS = [
 ] as const;
 
 type Filter = (typeof FILTERS)[number]['value'];
-
-const youtubeId = (url: string | null) =>
-  url?.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/)?.[1] ?? null;
 
 const talkDate = (talk: TalkWithEvent) => {
   const date = talk.event?.date ?? talk.manualEventDate;

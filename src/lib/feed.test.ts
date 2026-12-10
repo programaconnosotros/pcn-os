@@ -43,8 +43,25 @@ const emptySources = () => {
   prismaMock.workPlace.findMany.mockResolvedValue([]);
   prismaMock.jobOffers.findMany.mockResolvedValue([]);
   prismaMock.user.findMany.mockResolvedValue([]);
+  prismaMock.recommendation.findMany.mockResolvedValue([]);
   prismaMock.hiddenFeedItem.findMany.mockResolvedValue([]);
 };
+
+const recommendation = (fields: Record<string, unknown>) => ({
+  id: 'r1',
+  kind: 'VIDEO',
+  slug: 'abcdefghijk',
+  title: 'Recomendado',
+  description: '',
+  url: null,
+  author: null,
+  source: null,
+  imageUrl: null,
+  durationSeconds: null,
+  isTalk: false,
+  reviewedAt: at('2026-06-01T15:00:00Z'),
+  ...fields,
+});
 
 beforeEach(() => {
   mockContributors.length = 0;
@@ -339,7 +356,76 @@ describe('fetchFeed', () => {
     expect(feed[1].href).toBe('/eventos');
   });
 
-  it('orders by day, then by time within the day, and caps the feed at 60 items', async () => {
+  it('announces approved recommendations from the day they were approved', async () => {
+    prismaMock.recommendation.findMany.mockResolvedValue([
+      recommendation({
+        id: 'talk',
+        slug: 'SlGRN8jh2RI',
+        title: 'Charla de JSConf',
+        author: 'Ana',
+        source: 'JSConf',
+        durationSeconds: 1800,
+        isTalk: true,
+        reviewedAt: at('2026-06-03T15:00:00Z'),
+      }),
+      recommendation({
+        id: 'art',
+        kind: 'ARTICLE',
+        slug: '42',
+        title: 'Un artículo',
+        description: 'De qué se trata',
+        url: 'https://example.com/a',
+        author: 'Beto',
+        imageUrl: 'https://example.com/avatar.png',
+        reviewedAt: at('2026-06-02T15:00:00Z'),
+      }),
+      recommendation({
+        id: 'course',
+        kind: 'COURSE',
+        slug: 'rust-101',
+        title: 'Rust',
+        url: 'https://example.com/rust',
+      }),
+    ] as never);
+
+    const [talk, article, course] = await fetchFeed();
+
+    expect(prismaMock.recommendation.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { status: 'APPROVED', reviewedAt: { not: null } } }),
+    );
+    expect(talk).toEqual({
+      id: 'recomendacion-talk',
+      kind: 'charla',
+      tag: 'charla recomendada',
+      day: '2026-06-03',
+      sortKey: '2026-06-03T15:00:00.000Z',
+      title: 'Charla de JSConf',
+      meta: 'Ana · JSConf',
+      description: 'Video recomendado',
+      href: '/charlas?tab=externas',
+      media: { type: 'youtube', videoId: 'SlGRN8jh2RI', durationSeconds: 1800 },
+      mark: { contentType: 'video', contentId: 'SlGRN8jh2RI' },
+    });
+    expect(article).toMatchObject({
+      kind: 'lectura',
+      tag: 'artículo',
+      description: 'De qué se trata',
+      href: '/lectura',
+      url: 'https://example.com/a',
+      media: { type: 'image', src: 'https://example.com/avatar.png', shape: 'avatar' },
+      mark: { contentType: 'article', contentId: '42' },
+    });
+    expect(course).toMatchObject({
+      kind: 'curso',
+      href: '/cursos/rust-101',
+      url: 'https://example.com/rust',
+      description: 'Curso recomendado',
+    });
+    expect(course.media).toBeUndefined();
+    expect(course.mark).toBeUndefined();
+  });
+
+  it('orders by day, then by time within the day, and caps the feed at 80 items', async () => {
     prismaMock.talk.findMany.mockResolvedValue([
       {
         id: 'late',
@@ -400,8 +486,11 @@ describe('fetchFeed', () => {
         author: { name: 'Ana' },
       })) as never,
     );
-    // 15 conversations + 15 changelog entries + 15 projects + 15 setups + 2 talks.
-    expect(await fetchFeed()).toHaveLength(60);
+    prismaMock.recommendation.findMany.mockResolvedValue(
+      Array.from({ length: 30 }, (_, i) => recommendation({ id: `r${i}`, slug: `r${i}` })) as never,
+    );
+    // 15 conversations + 15 changelog entries + 15 projects + 15 setups + 2 talks + 30 recommendations.
+    expect(await fetchFeed()).toHaveLength(80);
   });
 
   it('lists forum threads, consejos, announcements, testimonials and places', async () => {

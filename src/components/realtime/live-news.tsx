@@ -12,6 +12,11 @@ const KIND_LABELS: Record<string, string> = {
   proyecto: 'Nuevo proyecto',
   foro: 'Nuevo tema en el foro',
   consejo: 'Nuevo consejo',
+  video: 'Video recomendado',
+  lectura: 'Nueva lectura recomendada',
+  curso: 'Curso recomendado',
+  serie: 'Serie o película recomendada',
+  influencer: 'Para seguir',
 };
 
 const isEmbedded = () =>

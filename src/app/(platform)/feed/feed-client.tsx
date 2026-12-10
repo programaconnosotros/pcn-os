@@ -54,6 +54,15 @@ const KINDS: Record<FeedKind, { label: string; tag: string; className: string }>
     tag: 'bienvenida',
     className: 'border-indigo-400/50 text-indigo-300',
   },
+  video: { label: 'videos', tag: 'video', className: 'border-red-400/50 text-red-300' },
+  lectura: { label: 'lecturas', tag: 'lectura', className: 'border-stone-300/50 text-stone-200' },
+  curso: { label: 'cursos', tag: 'curso', className: 'border-green-400/50 text-green-300' },
+  serie: { label: 'series', tag: 'serie', className: 'border-purple-400/50 text-purple-300' },
+  influencer: {
+    label: 'influencers',
+    tag: 'influencer',
+    className: 'border-slate-300/50 text-slate-200',
+  },
 };
 
 type Filter = 'todo' | FeedKind;

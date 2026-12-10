@@ -13,6 +13,7 @@ import { pullSummary } from '@/lib/pull-kinds';
 import { ACTIVE_USER } from '@/lib/active-user';
 import { listOpenJobOffers } from '@/lib/job-offers';
 import { excerpt } from '@/actions/notifications/excerpt';
+import type { RecommendationKind } from '@/generated/prisma/client';
 
 export type FeedKind =
   | 'evento'
@@ -29,7 +30,23 @@ export type FeedKind =
   | 'testimonio'
   | 'lugar'
   | 'empleo'
-  | 'miembros';
+  | 'miembros'
+  | 'video'
+  | 'lectura'
+  | 'curso'
+  | 'serie'
+  | 'influencer';
+
+/** A picture or a player that makes a row stand out: a talk you can watch right in the feed. */
+export type FeedMedia =
+  | { type: 'youtube'; videoId: string; durationSeconds?: number }
+  | { type: 'image'; src: string; shape: 'cover' | 'avatar' | 'logo' };
+
+/** The personal marks a row offers (ver después, visto, para leer, leído), keyed like ContentMark. */
+export interface FeedMark {
+  contentType: 'video' | 'article';
+  contentId: string;
+}
 
 export interface FeedItem {
   id: string;
@@ -46,6 +63,10 @@ export interface FeedItem {
   /** Overrides the kind's tag, e.g. a conversation summarized from an event, not the chat. */
   tag?: string;
   thumbs?: { id: string; src: string }[];
+  media?: FeedMedia;
+  mark?: FeedMark;
+  /** The thing itself outside the site (an article, a book's page), opened in a new tab. */
+  url?: string;
 }
 
 // Days are counted in the community's own time zone, so an evening upload doesn't land on tomorrow.
@@ -58,7 +79,7 @@ const PER_SOURCE = 15;
 // Photo batches are eye-catching; fewer of them keep the rest of the feed visible.
 const GALLERY_BATCHES = 6;
 const GALLERY_SAMPLE = 120;
-const MAX_ITEMS = 60;
+const MAX_ITEMS = 80;
 
 const eventItems = async (): Promise<FeedItem[]> => {
   const events = await prisma.event.findMany({
@@ -430,6 +451,94 @@ const memberItems = async (): Promise<FeedItem[]> => {
   });
 };
 
+const RECOMMENDATION_KINDS: Record<
+  RecommendationKind,
+  { kind: FeedKind; tag?: string; href: string; lead: string }
+> = {
+  VIDEO: { kind: 'video', href: '/videos', lead: 'Video recomendado' },
+  ARTICLE: { kind: 'lectura', tag: 'artículo', href: '/lectura', lead: 'Para leer' },
+  BOOK: { kind: 'lectura', tag: 'libro', href: '/lectura', lead: 'Libro recomendado' },
+  COURSE: {
+    kind: 'curso',
+    href: '/cursos',
+    lead: 'Curso recomendado',
+  },
+  SERIES: { kind: 'serie', href: '/series-y-peliculas', lead: 'Para ver' },
+  INFLUENCER: { kind: 'influencer', href: '/influencers', lead: 'Para seguir' },
+};
+
+const IMAGE_SHAPES: Partial<Record<RecommendationKind, 'cover' | 'avatar' | 'logo'>> = {
+  ARTICLE: 'avatar',
+  BOOK: 'cover',
+  COURSE: 'logo',
+  SERIES: 'cover',
+  INFLUENCER: 'avatar',
+};
+
+/**
+ * Recommendations from the day an admin approved them. The ones moved over from the old lists
+ * in the repo were never reviewed (no `reviewedAt`), so they don't flood the feed as news.
+ */
+const recommendationItems = async (): Promise<FeedItem[]> => {
+  const rows = await prisma.recommendation.findMany({
+    where: { status: 'APPROVED', reviewedAt: { not: null } },
+    orderBy: { reviewedAt: 'desc' },
+    take: PER_SOURCE * 2,
+    select: {
+      id: true,
+      kind: true,
+      slug: true,
+      title: true,
+      description: true,
+      url: true,
+      author: true,
+      source: true,
+      imageUrl: true,
+      durationSeconds: true,
+      isTalk: true,
+      reviewedAt: true,
+    },
+  });
+  return rows.map((row) => {
+    const config = RECOMMENDATION_KINDS[row.kind];
+    const reviewedAt = row.reviewedAt!;
+    const talk = row.kind === 'VIDEO' && row.isTalk;
+    const shape = IMAGE_SHAPES[row.kind];
+    const byline = [row.author, row.source].filter(Boolean).join(' · ');
+    return {
+      id: `recomendacion-${row.id}`,
+      kind: talk ? 'charla' : config.kind,
+      tag: talk ? 'charla recomendada' : config.tag,
+      day: toFeedDay(reviewedAt),
+      sortKey: reviewedAt.toISOString(),
+      title: row.title,
+      meta: byline || undefined,
+      description: row.description ? excerpt(row.description, 180) : config.lead,
+      href: talk
+        ? '/charlas?tab=externas'
+        : row.kind === 'COURSE'
+          ? `/cursos/${encodeURIComponent(row.slug)}`
+          : config.href,
+      ...(row.url && row.kind !== 'VIDEO' && { url: row.url }),
+      ...(row.kind === 'VIDEO'
+        ? {
+            media: {
+              type: 'youtube' as const,
+              videoId: row.slug,
+              ...(row.durationSeconds && { durationSeconds: row.durationSeconds }),
+            },
+            mark: { contentType: 'video' as const, contentId: row.slug },
+          }
+        : shape && row.imageUrl
+          ? { media: { type: 'image' as const, src: row.imageUrl, shape } }
+          : {}),
+      ...(row.kind === 'ARTICLE' && {
+        mark: { contentType: 'article' as const, contentId: row.slug },
+      }),
+    };
+  });
+};
+
 const buildFeed = cached(
   'feed',
   async (): Promise<FeedItem[]> => {
@@ -449,6 +558,7 @@ const buildFeed = cached(
       workPlaceItems(),
       jobOfferItems(),
       memberItems(),
+      recommendationItems(),
     ]);
     const hidden = new Set(
       (await prisma.hiddenFeedItem.findMany({ select: { itemId: true } })).map(
@@ -479,6 +589,7 @@ const buildFeed = cached(
       'Testimonial',
       'WorkPlace',
       'JobOffers',
+      'Recommendation',
       'HiddenFeedItem',
     ],
   },
