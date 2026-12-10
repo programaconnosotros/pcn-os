@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-10',
+    area: 'feed',
+    title: 'El feed avisa todo lo bueno',
+    description:
+      'Las charlas, videos, artículos, libros, cursos y series recomendados aparecen en /feed el día que se aprueban, y las charlas se miran ahí mismo. Desde el feed podés guardar un video para ver después o marcarlo como visto, y un artículo para leer o como leído. También aparecen los consejos y testimonios de las conversaciones, lo que opina el grupo de cada tecnología y las insignias que gana la gente. En /videos y en las charlas externas hay un filtro nuevo, "ver después".',
+    authors: ['agustin-sanc'],
+    href: '/feed',
+  },
+  {
     date: '2026-10-19',
     area: 'admin',
     title: 'Servidor MCP para Claude',

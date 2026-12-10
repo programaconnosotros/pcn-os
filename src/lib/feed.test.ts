@@ -424,7 +424,6 @@ describe('fetchFeed', () => {
       sortKey: '2026-06-03T15:00:00.000Z',
       title: 'Charla de JSConf',
       meta: 'Ana · JSConf',
-      description: 'Video recomendado',
       href: '/charlas?tab=externas',
       media: { type: 'youtube', videoId: 'SlGRN8jh2RI', durationSeconds: 1800 },
       mark: { contentType: 'video', contentId: 'SlGRN8jh2RI' },

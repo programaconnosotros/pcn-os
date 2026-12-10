@@ -121,7 +121,8 @@ export function FeedMediaRow({ item, kind, canHide, playing, onPlay, marks }: Fe
 
       {media?.type === 'youtube' ? (
         <>
-          <div className="relative aspect-video overflow-hidden rounded-sm border border-pcnGreen-200 bg-black">
+          {/* Capped so a few videos in a row don't take over the whole feed. */}
+          <div className="relative aspect-video w-full max-w-xl overflow-hidden rounded-sm border border-pcnGreen-200 bg-black">
             {playing ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${media.videoId}?autoplay=1&rel=0`}

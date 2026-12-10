@@ -469,7 +469,7 @@ const RECOMMENDATION_KINDS: Record<
   RecommendationKind,
   { kind: FeedKind; tag?: string; href: string; lead: string }
 > = {
-  VIDEO: { kind: 'video', href: '/videos', lead: 'Video recomendado' },
+  VIDEO: { kind: 'video', href: '/videos', lead: '' },
   ARTICLE: { kind: 'lectura', tag: 'artículo', href: '/lectura', lead: 'Para leer' },
   BOOK: { kind: 'lectura', tag: 'libro', href: '/lectura', lead: 'Libro recomendado' },
   COURSE: {
@@ -527,7 +527,12 @@ const recommendationItems = async (): Promise<FeedItem[]> => {
       sortKey: reviewedAt.toISOString(),
       title: row.title,
       meta: byline || undefined,
-      description: row.description ? excerpt(row.description, 180) : config.lead,
+      // A video's thumbnail says enough; the others get a short lead when they have no description.
+      description: row.description
+        ? excerpt(row.description, 180)
+        : row.kind === 'VIDEO'
+          ? undefined
+          : config.lead,
       href: talk
         ? '/charlas?tab=externas'
         : row.kind === 'COURSE'
