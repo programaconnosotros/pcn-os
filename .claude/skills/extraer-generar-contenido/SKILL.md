@@ -52,6 +52,18 @@ The export is raw personal chat. Read it; never copy it into the repo, never `gi
 never publish it or paste long raw excerpts of it back to the user. Work on it only from its
 original path and from the scratchpad directory.
 
+## Before you start
+
+The data this skill commits has to be clean. Run from the repo root:
+
+```bash
+git status --short --untracked-files=all -- src/data/whatsapp-conversations/ src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
+```
+
+It must print nothing. If it prints something, stop and tell the user what is uncommitted: this
+run would commit changes it did not make. They decide whether to commit or discard them before
+running the skill again.
+
 ## 1. Prepare the transcripts
 
 If it's a `.zip`, unzip it into the scratchpad and use the `.txt` inside (`_chat.txt`).
@@ -149,7 +161,7 @@ When in doubt, leave it out and mention it in the final report in general terms.
 
 1. Append each month's entries to `src/data/whatsapp-conversations/YYYY-MM.json` (create the
    file as `[...]` if the month is new), keeping the whole array sorted by date. Never edit or
-   reorder entries that were already there.
+   reorder entries that were already there. Write the months oldest first.
 2. Register new months: `node .claude/skills/extraer-generar-contenido/scripts/conversations.mjs index`
 3. Update `members.ts` with every new person who takes part in a new entry (full name, in
    order of the list's rough frequency is fine; add spelling variants as `aliases` of the
@@ -188,18 +200,15 @@ The two `--since` are different: the one of `prepare` (step 1) is inclusive and 
 decides it, to finish a half-summarized day; the one of `pending` is the optional argument. The
 user's `--since` goes only to `pending`, never to `prepare`.
 
-The listing has to hold every conversation added in this run, and any summary an earlier run that
-was cut short left uncommitted
-(`git status --short --untracked-files=all -- src/data/whatsapp-conversations/` lists the files
-that hold them, a new month file included). Run it as it is first, or with the user's `--since`
-when they passed one. If one of them is missing, which happens when it was added on or before the
-`último consejo` date the listing prints (a day finished with `--since`, or a consejo from an
-event dated later) or before the user's `--since`, run the listing again with
-`--since <date of the earliest of those conversations>` (or the user's date, when it is
-earlier), even when the first listing said there was nothing pending, and go by this second one:
-it holds everything the first one had. It may bring back conversations already read that gave no
-consejo: the paragraph on `--since` above says how to treat them. Never pass a `--since` of your
-own when none is missing: it would leave out older conversations still waiting.
+The listing has to hold every conversation added in this run. Run it as it is first, or with the
+user's `--since` when they passed one. If one of them is missing, which happens when it was added
+on or before the `último consejo` date the listing prints (a day finished with `--since`, or a
+consejo from an event dated later) or before the user's `--since`, run the listing again with
+`--since <date of the earliest conversation added in this run>`, even when the first listing said
+there was nothing pending, and go by this second one: it holds everything the first one had. It
+may bring back conversations already read that gave no consejo: the paragraph on `--since` above
+says how to treat them. Never pass a `--since` of your own when none is missing: it would leave
+out older conversations still waiting.
 
 If it prints `no hay conversaciones pendientes`, there is nothing to extract: tell the user and
 go on to step 12.
@@ -322,8 +331,8 @@ it moved across its moments, about the group like every other text here (the exi
 
 Never edit, move or reorder an entry that was already there. Every change is an insertion.
 
-Before writing, check that both files are clean (`git status --short` on the two JSON shows
-nothing). If they aren't clean, stop and tell the user.
+Both files were clean when the run started ("Before you start"), so everything `git diff` shows
+in them after this step comes from this run.
 
 1. `consejos.json`: insert the new consejos so the array stays newest first. On a default run
    they are all newer than the existing ones, so they go at the top, newest conversation first.
@@ -353,14 +362,18 @@ nothing). If they aren't clean, stop and tell the user.
 
 ## 12. Commit and report
 
-Make a single commit per run, with a title only and no body. Stage only
-`src/data/whatsapp-conversations/`, `src/data/consejos-extraidos/consejos.json` and
-`src/data/opiniones-tecnologia/opiniones.json` (never the export) and nothing else, and commit
-with Conventional Commits, following the repo's commit attribution rules:
+Before committing, run `node .claude/skills/extraer-generar-contenido/scripts/only-insertions.mjs`
+once more: it must pass whether or not step 11 ran.
+
+Make a single commit per run, with a title only and no body. Stage only the month files,
+`index.ts` and `members.ts` of `src/data/whatsapp-conversations/`,
+`src/data/consejos-extraidos/consejos.json` and `src/data/opiniones-tecnologia/opiniones.json`,
+never the whole folder: an export left inside it must stay out. Commit with Conventional Commits,
+following the repo's commit attribution rules:
 
 ```bash
-git add src/data/whatsapp-conversations/ src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
-git commit -m "<title>" -- src/data/whatsapp-conversations/ src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
+git add -- 'src/data/whatsapp-conversations/*.json' src/data/whatsapp-conversations/index.ts src/data/whatsapp-conversations/members.ts src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
+git commit -m "<title>" -- 'src/data/whatsapp-conversations/*.json' src/data/whatsapp-conversations/index.ts src/data/whatsapp-conversations/members.ts src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
 ```
 
 Passing the paths to `git commit` keeps anything else that was already staged out of the commit.
@@ -376,8 +389,7 @@ feat(consejos): add <N> consejos and <N> opinion moments from <período>
 Use the first when the commit holds summaries and consejos or opinion moments, the second when it
 holds only summaries, and the third when it holds only consejos or opinion moments. Leave out any
 part that is 0 (e.g. `add <N> summaries and <N> consejos from <período>`). Use the singular when
-a count is 1: `1 summary`, `1 consejo`, `1 opinion moment`. Summaries left uncommitted by an
-earlier run that was cut short count too: the title always matches what the commit holds.
+a count is 1: `1 summary`, `1 consejo`, `1 opinion moment`.
 
 `<período>` is the months of the conversations the commit's entries belong to, written as in
 the repo's data history: `December 2026` for one month, `October–December 2026` for a range. If
