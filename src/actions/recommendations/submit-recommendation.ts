@@ -80,7 +80,8 @@ export async function submitRecommendation(
           position: await nextPosition(recommendationKind),
         }),
       },
-      select: { id: true },
+      // What the live feed signal reads to announce a recommendation published right away.
+      select: { id: true, kind: true, status: true, title: true, isTalk: true, reviewedAt: true },
     });
   } catch (error) {
     // Two people recommending the same video at once: the second one hits the unique key.

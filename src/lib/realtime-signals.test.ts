@@ -41,6 +41,70 @@ describe('signalWrite', () => {
     expect((jest.mocked(publish).mock.lastCall![1] as { title: string }).title).toHaveLength(80);
   });
 
+  it('announces a recommendation when it is approved, and a fresh badge', () => {
+    const now = new Date();
+    signalWrite('Recommendation', 'update', {
+      kind: 'VIDEO',
+      status: 'APPROVED',
+      reviewedAt: now,
+      title: 'Charla',
+      isTalk: true,
+    });
+    jest.advanceTimersByTime(1_500);
+    expect(publish).toHaveBeenLastCalledWith('feed', {
+      kind: 'charla',
+      title: 'Charla',
+      href: '/charlas?tab=externas',
+    });
+
+    signalWrite('Recommendation', 'create', {
+      kind: 'ARTICLE',
+      status: 'APPROVED',
+      reviewedAt: now,
+      title: 'Artículo',
+      isTalk: false,
+    });
+    jest.advanceTimersByTime(1_500);
+    expect(publish).toHaveBeenLastCalledWith('feed', {
+      kind: 'lectura',
+      title: 'Artículo',
+      href: '/lectura',
+    });
+
+    signalWrite('UserBadge', 'upsert', { userId: 'u1', awardedAt: now });
+    jest.advanceTimersByTime(1_500);
+    expect(publish).toHaveBeenLastCalledWith('feed', {
+      kind: 'insignia',
+      title: 'Nueva insignia en la comunidad',
+      href: '/perfil/u1',
+    });
+  });
+
+  it('ignores pending recommendations, old approvals being edited and badges already held', () => {
+    const old = new Date(Date.now() - 86_400_000);
+    signalWrite('Recommendation', 'create', {
+      kind: 'VIDEO',
+      status: 'PENDING',
+      reviewedAt: null,
+      title: 'Pendiente',
+    });
+    signalWrite('Recommendation', 'update', {
+      kind: 'BOOK',
+      status: 'APPROVED',
+      reviewedAt: old,
+      title: 'Editado',
+    });
+    signalWrite('Recommendation', 'update', {
+      kind: 'BOOK',
+      status: 'REJECTED',
+      reviewedAt: new Date(),
+      title: 'Rechazado',
+    });
+    signalWrite('UserBadge', 'upsert', { userId: 'u1', awardedAt: old });
+    jest.advanceTimersByTime(1_500);
+    expect(publish).not.toHaveBeenCalled();
+  });
+
   it('ignores edits, deletions, untitled rows and models outside the feed', () => {
     signalWrite('Advice', 'update', { id: 'a1', content: 'editado' });
     signalWrite('ForumPost', 'delete', { id: 'p1', title: 'Borrado' });

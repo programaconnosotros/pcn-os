@@ -17,6 +17,7 @@ const KIND_LABELS: Record<string, string> = {
   curso: 'Curso recomendado',
   serie: 'Serie o película recomendada',
   influencer: 'Para seguir',
+  insignia: 'Nueva insignia',
 };
 
 const isEmbedded = () =>

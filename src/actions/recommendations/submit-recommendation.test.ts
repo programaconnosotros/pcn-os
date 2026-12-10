@@ -73,7 +73,7 @@ describe('submitRecommendation', () => {
         note: 'La mejor charla del año',
         submittedById: 'user-1',
       }),
-      select: { id: true },
+      select: { id: true, kind: true, status: true, title: true, isTalk: true, reviewedAt: true },
     });
     const { data } = prismaMock.recommendation.create.mock.calls[0][0];
     expect(data).not.toHaveProperty('reviewedById');

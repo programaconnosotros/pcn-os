@@ -15,6 +15,20 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
 const clip = (value: string, max = 80) =>
   value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
 
+/** How recent a timestamp must be to count as happening now (not an old row being edited). */
+const FRESH_MS = 60_000;
+const isFresh = (value: unknown) =>
+  value instanceof Date && Date.now() - value.getTime() < FRESH_MS;
+
+const RECOMMENDATIONS: Record<string, { kind: string; href: string }> = {
+  VIDEO: { kind: 'video', href: '/videos' },
+  ARTICLE: { kind: 'lectura', href: '/lectura' },
+  BOOK: { kind: 'lectura', href: '/lectura' },
+  COURSE: { kind: 'curso', href: '/cursos' },
+  SERIES: { kind: 'serie', href: '/series-y-peliculas' },
+  INFLUENCER: { kind: 'influencer', href: '/influencers' },
+};
+
 /** What a new row means for the feed, if anything. */
 const announce: Partial<Record<ModelName, (_row: Row) => Announcement | null>> = {
   Event: (row) =>
@@ -37,7 +51,24 @@ const announce: Partial<Record<ModelName, (_row: Row) => Announcement | null>> =
     row?.id
       ? { kind: 'consejo', title: clip(text(row.content)), href: `/consejos/${row.id}` }
       : null,
+  // A recommendation is news when an admin approves it (or publishes it right away), not when a
+  // member sends it for review or someone edits one that was approved long ago.
+  Recommendation: (row) => {
+    const target = RECOMMENDATIONS[text(row?.kind)];
+    if (!target || row?.status !== 'APPROVED' || !isFresh(row.reviewedAt)) return null;
+    return row.isTalk
+      ? { kind: 'charla', title: clip(text(row.title)), href: '/charlas?tab=externas' }
+      : { ...target, title: clip(text(row.title)) };
+  },
+  // Awarding a badge someone already has is a no-op upsert: only a fresh award is news.
+  UserBadge: (row) =>
+    row?.userId && isFresh(row.awardedAt)
+      ? { kind: 'insignia', title: 'Nueva insignia en la comunidad', href: `/perfil/${row.userId}` }
+      : null,
 };
+
+/** Models whose rows become news on an update too: a recommendation, when it's approved. */
+const NEWS_ON_UPDATE = new Set<ModelName>(['Recommendation']);
 
 /** Writes that change how many places an event has left. */
 const EVENT_SCOPED = new Set<ModelName>(['EventRegistration', 'EventWaitlistEntry']);
@@ -63,7 +94,8 @@ const schedule = (topic: string, data?: Record<string, unknown>) => {
 export const signalWrite = (model: ModelName, operation: string, result: unknown) => {
   const row = (Array.isArray(result) ? result[0] : result) as Row;
   const toFeed = announce[model];
-  if (toFeed && CREATES.has(operation) && !(model === 'Event' && row?.deletedAt)) {
+  const isNews = CREATES.has(operation) || (operation === 'update' && NEWS_ON_UPDATE.has(model));
+  if (toFeed && isNews && !(model === 'Event' && row?.deletedAt)) {
     const announcement = toFeed(row);
     if (announcement?.title) schedule('feed', announcement);
   }
