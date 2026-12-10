@@ -3,6 +3,20 @@ import userEvent from '@testing-library/user-event';
 import { buildSpeaker, buildTalk } from '@/test/talks';
 import { CommunityTalks } from './community-talks';
 
+const mockMarks = {
+  watched: new Set<string>(),
+  later: new Set<string>(),
+  set: jest.fn(),
+};
+jest.mock('@/hooks/use-content-marks', () => ({
+  useContentMarks: () => ({
+    ids: (mark: string) => (mark === 'watched' ? mockMarks.watched : mockMarks.later),
+    set: mockMarks.set,
+    isAuthenticated: true,
+    isLoading: false,
+  }),
+}));
+
 const talks = [
   buildTalk({
     id: 'video',
@@ -58,6 +72,11 @@ jest.setTimeout(20_000);
 
 describe('CommunityTalks', () => {
   afterEach(() => window.history.replaceState(null, '', '/'));
+  beforeEach(() => {
+    mockMarks.watched = new Set();
+    mockMarks.later = new Set();
+    mockMarks.set.mockClear();
+  });
 
   it('groups talks by year, numbering them oldest first', () => {
     renderTalks();
@@ -167,6 +186,49 @@ describe('CommunityTalks', () => {
     expect(screen.getByRole('dialog', { name: 'Slides en imágenes' })).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('marks recorded talks as watched or for later, and never the ones without a recording', async () => {
+    mockMarks.watched = new Set(['abcdefghijk']);
+    renderTalks();
+
+    const rust = cell('Rust en producción');
+    expect(within(rust).getByText('visto', { selector: 'span' })).toBeInTheDocument();
+    expect(within(rust).getByRole('button', { name: 'visto' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await userEvent.click(within(rust).getByRole('button', { name: 'después' }));
+    expect(mockMarks.set).toHaveBeenCalledWith([
+      { contentId: 'abcdefghijk', mark: 'later', value: true },
+    ]);
+
+    // In-person talks and recordings outside YouTube have nothing to mark.
+    for (const title of ['Slides en imágenes', 'Video en Vimeo', 'sin nada']) {
+      expect(within(cell(title)).queryByRole('button', { name: 'visto' })).not.toBeInTheDocument();
+    }
+
+    await userEvent.click(screen.getByRole('button', { name: 'Rust en producción' }));
+    await userEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'visto' }),
+    );
+    expect(mockMarks.set).toHaveBeenLastCalledWith([
+      { contentId: 'abcdefghijk', mark: 'watched', value: false },
+    ]);
+  });
+
+  it('lists the talks saved for later', async () => {
+    renderTalks();
+    await userEvent.click(screen.getByRole('button', { name: 'ver después' }));
+    expect(screen.getByText(/no guardaste ninguna charla para ver después/)).toBeInTheDocument();
+  });
+
+  it('shows the talks already saved for later under its filter', async () => {
+    mockMarks.later = new Set(['abcdefghijk']);
+    renderTalks();
+    await userEvent.click(screen.getByRole('button', { name: 'ver después' }));
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+    expect(screen.getByText('Rust en producción')).toBeInTheDocument();
   });
 
   it('gives admins edit and delete actions per talk', async () => {

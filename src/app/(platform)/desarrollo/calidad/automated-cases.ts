@@ -10354,8 +10354,14 @@ export const automatedSuites: AutomatedSuite[] = [
       ],
       ['TC-CHA-A133', 'CommunityTalks › filters by video, slides and search text'],
       ['TC-CHA-A134', 'CommunityTalks › plays YouTube talks and opens image slides in place'],
-      ['TC-CHA-A135', 'CommunityTalks › gives admins edit and delete actions per talk'],
-      ['TC-CHA-A136', 'CommunityTalks › hides admin actions from everyone else'],
+      [
+        'TC-CHA-A135',
+        'CommunityTalks › marks recorded talks as watched or for later, and never the ones without a recording',
+      ],
+      ['TC-CHA-A136', 'CommunityTalks › lists the talks saved for later'],
+      ['TC-CHA-A137', 'CommunityTalks › shows the talks already saved for later under its filter'],
+      ['TC-CHA-A138', 'CommunityTalks › gives admins edit and delete actions per talk'],
+      ['TC-CHA-A139', 'CommunityTalks › hides admin actions from everyone else'],
     ],
   },
   {
@@ -10364,8 +10370,8 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'component',
     priority: 'media',
     tests: [
-      ['TC-CHA-A137', 'DeleteTalkButton › deletes the talk after confirming'],
-      ['TC-CHA-A138', 'DeleteTalkButton › toasts the error message or a fallback'],
+      ['TC-CHA-A140', 'DeleteTalkButton › deletes the talk after confirming'],
+      ['TC-CHA-A141', 'DeleteTalkButton › toasts the error message or a fallback'],
     ],
   },
   {
@@ -10374,10 +10380,10 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'component',
     priority: 'media',
     tests: [
-      ['TC-CHA-A139', 'SpeakerUserPicker › searches as you type (debounced) and selects a user'],
-      ['TC-CHA-A140', 'SpeakerUserPicker › says when nothing matches and closes on outside clicks'],
-      ['TC-CHA-A141', 'SpeakerUserPicker › resolves the selected user in edit mode'],
-      ['TC-CHA-A142', 'SpeakerUserPicker › keeps the search when the stored user no longer exists'],
+      ['TC-CHA-A142', 'SpeakerUserPicker › searches as you type (debounced) and selects a user'],
+      ['TC-CHA-A143', 'SpeakerUserPicker › says when nothing matches and closes on outside clicks'],
+      ['TC-CHA-A144', 'SpeakerUserPicker › resolves the selected user in edit mode'],
+      ['TC-CHA-A145', 'SpeakerUserPicker › keeps the search when the stored user no longer exists'],
     ],
   },
   {
@@ -10386,12 +10392,12 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'component',
     priority: 'media',
     tests: [
-      ['TC-CHA-A143', 'TalkForm › validates the talk and the speaker before creating'],
-      ['TC-CHA-A144', 'TalkForm › creates a talk with a manual event, two speakers and media'],
-      ['TC-CHA-A145', 'TalkForm › fills and locks the event fields from the chosen event'],
-      ['TC-CHA-A146', 'TalkForm › starts from a draft, like the one the photo agent leaves'],
-      ['TC-CHA-A147', 'TalkForm › updates an existing talk inside an event and can be cancelled'],
-      ['TC-CHA-A148', 'TalkForm › shows the action error'],
+      ['TC-CHA-A146', 'TalkForm › validates the talk and the speaker before creating'],
+      ['TC-CHA-A147', 'TalkForm › creates a talk with a manual event, two speakers and media'],
+      ['TC-CHA-A148', 'TalkForm › fills and locks the event fields from the chosen event'],
+      ['TC-CHA-A149', 'TalkForm › starts from a draft, like the one the photo agent leaves'],
+      ['TC-CHA-A150', 'TalkForm › updates an existing talk inside an event and can be cancelled'],
+      ['TC-CHA-A151', 'TalkForm › shows the action error'],
     ],
   },
   {
@@ -10400,12 +10406,12 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'component',
     priority: 'media',
     tests: [
-      ['TC-CHA-A149', 'TalkFromPhotoDialog › creates the talk from the uploaded photo and closes'],
+      ['TC-CHA-A152', 'TalkFromPhotoDialog › creates the talk from the uploaded photo and closes'],
       [
-        'TC-CHA-A150',
+        'TC-CHA-A153',
         'TalkFromPhotoDialog › hands the draft over to the form when data is missing',
       ],
-      ['TC-CHA-A151', 'TalkFromPhotoDialog › shows why the agent could not load the talk'],
+      ['TC-CHA-A154', 'TalkFromPhotoDialog › shows why the agent could not load the talk'],
     ],
   },
   {
@@ -10415,12 +10421,12 @@ export const automatedSuites: AutomatedSuite[] = [
     priority: 'media',
     tests: [
       [
-        'TC-CHA-A152',
+        'TC-CHA-A155',
         'TalkIdeas › lists every idea, with the website as the example when it uses the technology',
       ],
-      ['TC-CHA-A153', 'TalkIdeas › filters the ideas by area'],
+      ['TC-CHA-A156', 'TalkIdeas › filters the ideas by area'],
       [
-        'TC-CHA-A154',
+        'TC-CHA-A157',
         'TalkIdeas › links internal examples to pages that exist and the rest to the repo',
       ],
     ],
@@ -10431,10 +10437,10 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'component',
     priority: 'media',
     tests: [
-      ['TC-CHA-A155', 'TalksList › shows the empty state and creates a talk for the event'],
-      ['TC-CHA-A156', 'TalksList › lists talks with speaker profiles and resources, and edits one'],
+      ['TC-CHA-A158', 'TalksList › shows the empty state and creates a talk for the event'],
+      ['TC-CHA-A159', 'TalksList › lists talks with speaker profiles and resources, and edits one'],
       [
-        'TC-CHA-A157',
+        'TC-CHA-A160',
         'TalksList › closes the create dialog with cancel and the edit dialog on success',
       ],
     ],
@@ -12665,7 +12671,7 @@ export const automatedSuites: AutomatedSuite[] = [
       ],
       [
         'TC-PLT-A1238',
-        'fetchFeed › lists talks with their speakers and whether the recording is out',
+        'fetchFeed › tells online talks, which get recorded, from in-person ones, which do not',
       ],
       [
         'TC-PLT-A1239',
@@ -16387,34 +16393,35 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'e2e',
     priority: 'baja',
     tests: [
-      ['TC-CHA-A158', 'TC-CHA-001 Proponer una charla'],
-      ['TC-CHA-A159', 'TC-CHA-002 Validaciones de oradores en la propuesta'],
-      ['TC-CHA-A160', 'TC-CHA-004 Aceptar una propuesta y crear la charla'],
-      ['TC-CHA-A161', 'TC-CHA-006 Buscar y filtrar charlas'],
-      ['TC-CHA-A162', 'call for speakers cerrado › TC-CHA-003 Call for speakers cerrado'],
+      ['TC-CHA-A161', 'TC-CHA-001 Proponer una charla'],
+      ['TC-CHA-A162', 'TC-CHA-002 Validaciones de oradores en la propuesta'],
+      ['TC-CHA-A163', 'TC-CHA-004 Aceptar una propuesta y crear la charla'],
+      ['TC-CHA-A164', 'TC-CHA-006 Buscar y filtrar charlas'],
+      ['TC-CHA-A165', 'TC-CHA-008 Solo las charlas grabadas se guardan para ver después'],
+      ['TC-CHA-A166', 'call for speakers cerrado › TC-CHA-003 Call for speakers cerrado'],
       [
-        'TC-CHA-A163',
+        'TC-CHA-A167',
         'call for speakers cerrado › proponer en un evento que no existe vuelve a /eventos/[id]',
       ],
       [
-        'TC-CHA-A164',
+        'TC-CHA-A168',
         'organizador de otro evento › TC-CHA-005 Un organizador de otro evento no puede revisar propuestas ajenas',
       ],
       [
-        'TC-CHA-A165',
+        'TC-CHA-A169',
         'organizador de otro evento › el error al revisar una propuesta ajena explica que no la gestionás',
       ],
       [
-        'TC-CHA-A166',
+        'TC-CHA-A170',
         'organizador de otro evento › tampoco puede abrir la página de propuestas del otro evento',
       ],
-      ['TC-CHA-A167', 'como miembro › TC-CHA-007 Solo admins gestionan charlas desde /charlas'],
-      ['TC-CHA-A168', 'extra › anónimo: proponer manda a iniciar sesión y vuelve a la propuesta'],
-      ['TC-CHA-A169', 'extra › anónimo: /charlas no muestra controles de admin'],
-      ['TC-CHA-A170', 'extra › una propuesta con dos oradores los guarda en orden'],
-      ['TC-CHA-A171', 'extra › rechazar y eliminar una propuesta del propio evento'],
+      ['TC-CHA-A171', 'como miembro › TC-CHA-007 Solo admins gestionan charlas desde /charlas'],
+      ['TC-CHA-A172', 'extra › anónimo: proponer manda a iniciar sesión y vuelve a la propuesta'],
+      ['TC-CHA-A173', 'extra › anónimo: /charlas no muestra controles de admin'],
+      ['TC-CHA-A174', 'extra › una propuesta con dos oradores los guarda en orden'],
+      ['TC-CHA-A175', 'extra › rechazar y eliminar una propuesta del propio evento'],
       [
-        'TC-CHA-A172',
+        'TC-CHA-A176',
         'extra › como admin › el admin ve nuevaCharla(); y los controles de editar y eliminar',
       ],
     ],

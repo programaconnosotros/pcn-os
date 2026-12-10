@@ -11,6 +11,14 @@ import { CharlasAdminWrapper } from './charlas-admin-wrapper';
 jest.mock('@/actions/talks/delete-talk', () => ({ deleteTalk: jest.fn() }));
 jest.mock('@/actions/talks/fetch-talks', () => ({ fetchTalkForEdit: jest.fn() }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
+jest.mock('@/hooks/use-content-marks', () => ({
+  useContentMarks: () => ({
+    ids: () => new Set(),
+    set: jest.fn(),
+    isAuthenticated: true,
+    isLoading: false,
+  }),
+}));
 jest.mock('@/components/recommendations/recommend-button', () =>
   require('@/test/recommendations').mockRecommendButton(),
 );

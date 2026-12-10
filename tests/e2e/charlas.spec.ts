@@ -343,6 +343,80 @@ test('TC-CHA-006 Buscar y filtrar charlas', async ({ page, factory }) => {
   );
 });
 
+test('TC-CHA-008 Solo las charlas grabadas se guardan para ver después', async ({
+  page,
+  factory,
+  db,
+}) => {
+  const token = `Zq${unique()}`;
+  const speaker = (name: string) => ({
+    create: [{ speakerName: name, speakerPhone: '5490000000000' }],
+  });
+  // Las online quedan grabadas; las presenciales no se pueden ver después
+  const online = `Charla online ${token}`;
+  const inPerson = `Charla presencial ${token}`;
+  await factory.talk({
+    title: online,
+    description: 'Online y grabada.',
+    manualEventDate: new Date('2019-05-10T12:00:00Z'),
+    manualEventLocation: 'Online',
+    videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    speakers: speaker(`Ada ${token}`),
+  });
+  await factory.talk({
+    title: inPerson,
+    description: 'Presencial.',
+    manualEventDate: new Date('2019-03-10T12:00:00Z'),
+    manualEventLocation: `Sala ${token}`,
+    speakers: speaker(`Grace ${token}`),
+  });
+
+  // El login reescribe la fila de User, y eso vence el listado y el feed cacheados
+  const user = await factory.user();
+  await page.goto('/iniciar-sesion');
+  await fillSignIn(page, user.email, user.password);
+  await expect(page).toHaveURL('/');
+
+  await page.goto('/charlas');
+  await page.getByRole('textbox', { name: /Buscar charlas/ }).fill(token);
+  const cell = (title: string) =>
+    page.getByRole('article').filter({ has: page.getByText(title, { exact: true }) });
+  await expect(cell(inPerson)).toBeVisible();
+  await expect(cell(inPerson).getByRole('button', { name: 'después' })).toHaveCount(0);
+
+  const later = cell(online).getByRole('button', { name: 'después' });
+  await expect(async () => {
+    if ((await later.getAttribute('aria-pressed')) !== 'true') await later.click();
+    await expect(later).toHaveAttribute('aria-pressed', 'true', { timeout: 1_000 });
+  }).toPass();
+  const { id: userId } = await db.user.findUniqueOrThrow({
+    where: { email: user.email },
+    select: { id: true },
+  });
+  await expect
+    .poll(() =>
+      db.contentMark.findMany({
+        where: { userId, contentType: 'video' },
+        select: { contentId: true, mark: true },
+      }),
+    )
+    .toEqual([{ contentId: 'dQw4w9WgXcQ', mark: 'later' }]);
+
+  await page
+    .getByRole('group', { name: 'Filtrar charlas' })
+    .getByRole('button', { name: 'ver después' })
+    .click();
+  await expect(cell(online)).toBeVisible();
+  await expect(cell(inPerson)).toHaveCount(0);
+
+  // En el feed, la presencial avisa que no se graba y no trae reproductor
+  await page.goto('/feed');
+  const main = page.getByRole('main');
+  await expect(main.getByText(`Se dio presencial en Sala ${token}.`)).toBeVisible();
+  await expect(main.getByRole('button', { name: `Reproducir ${online}` })).toBeVisible();
+  await expect(main.getByRole('button', { name: `Reproducir ${inPerson}` })).toHaveCount(0);
+});
+
 const talkMenus = (page: Page) =>
   page.locator('section[aria-labelledby^="charlas-"] [aria-haspopup="menu"]');
 

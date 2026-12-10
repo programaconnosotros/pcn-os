@@ -1,5 +1,5 @@
 // Fixtures for the talk component tests.
-import type { TalkWithEvent } from '@/components/talks/community-talks';
+import type { TalkWithEvent } from '@/components/talks/talk-cell';
 
 type Speaker = TalkWithEvent['speakers'][number];
 

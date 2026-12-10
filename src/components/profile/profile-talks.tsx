@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { TalkCell, TalkMediaDialogs, type TalkWithEvent } from '@/components/talks/community-talks';
+import { TalkCell, TalkMediaDialogs, type TalkWithEvent } from '@/components/talks/talk-cell';
 import { FullRowsCell, RuledGrid } from '@/components/ui/ruled-grid';
 import { TALK_COLUMNS } from './profile-grid-columns';
 

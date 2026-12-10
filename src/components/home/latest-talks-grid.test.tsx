@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { TalkWithEvent } from '@/components/talks/community-talks';
+import type { TalkWithEvent } from '@/components/talks/talk-cell';
 import { LatestTalksGrid } from './latest-talks-grid';
 
-jest.mock('@/components/talks/community-talks', () => ({
+jest.mock('@/components/talks/talk-cell', () => ({
   TalkCell: ({
     talk,
     index,

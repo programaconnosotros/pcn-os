@@ -196,36 +196,91 @@ describe('fetchFeed', () => {
     expect(feed[1].description).toBe('Nuevo evento para el 2026-06-10. Sumate.');
   });
 
-  it('lists talks with their speakers and whether the recording is out', async () => {
+  it('tells online talks, which get recorded, from in-person ones, which do not', async () => {
+    const talk = (fields: Record<string, unknown>) => ({
+      title: 'Charla',
+      videoUrl: null,
+      manualEventDate: null,
+      manualEventLocation: null,
+      event: null,
+      speakers: [],
+      ...fields,
+    });
+    const event = (fields: Record<string, unknown>) => ({
+      id: 'e1',
+      date: at('2026-06-20T22:00:00Z'),
+      isOnline: false,
+      placeName: 'Once57',
+      city: 'Montevideo',
+      ...fields,
+    });
     prismaMock.talk.findMany.mockResolvedValue([
-      {
-        id: 't1',
+      talk({
+        id: 'recorded',
         title: 'Testing',
-        createdAt: at('2026-06-02T15:00:00Z'),
+        createdAt: at('2026-06-06T15:00:00Z'),
         videoUrl: 'https://youtu.be/SlGRN8jh2RI',
+        event: event({ isOnline: true, date: at('2026-06-01T22:00:00Z') }),
         speakers: [{ speakerName: 'Ana' }, { speakerName: 'Beto' }],
-      },
-      {
-        id: 't2',
-        title: 'No speakers',
-        createdAt: at('2026-06-01T15:00:00Z'),
-        videoUrl: null,
-        speakers: [],
-      },
+      }),
+      talk({
+        id: 'vimeo',
+        createdAt: at('2026-06-05T15:00:00Z'),
+        videoUrl: 'https://vimeo.com/1',
+      }),
+      talk({ id: 'live', createdAt: at('2026-06-04T15:00:00Z'), event: event({}) }),
+      talk({
+        id: 'past',
+        createdAt: at('2026-06-03T15:00:00Z'),
+        manualEventDate: at('2025-04-01T22:00:00Z'),
+        manualEventLocation: 'Sinergia',
+      }),
+      talk({
+        id: 'online',
+        createdAt: at('2026-06-02T15:00:00Z'),
+        event: event({ isOnline: true }),
+      }),
+      talk({ id: 'unknown', createdAt: at('2026-06-01T15:00:00Z') }),
     ] as never);
-    const [withVideo, plain] = await fetchFeed();
-    expect(withVideo).toMatchObject({
-      id: 'charla-t1',
+    const [recorded, vimeo, live, past, online, unknown] = await fetchFeed();
+
+    expect(recorded).toMatchObject({
+      id: 'charla-recorded',
       kind: 'charla',
+      tag: 'charla online',
       meta: 'Ana, Beto',
       description: 'Ya está la grabación disponible.',
       href: '/charlas',
       media: { type: 'youtube', videoId: 'SlGRN8jh2RI' },
       mark: { contentType: 'video', contentId: 'SlGRN8jh2RI' },
     });
-    expect(plain.meta).toBeUndefined();
-    expect(plain.media).toBeUndefined();
-    expect(plain.description).toBeUndefined();
+    expect(vimeo).toMatchObject({ url: 'https://vimeo.com/1', href: '/charlas' });
+    expect(vimeo.media).toBeUndefined();
+
+    // In-person talks never get a player or watch marks.
+    expect(live).toMatchObject({
+      tag: 'charla presencial',
+      description: 'Presencial en Once57, Montevideo, el 2026-06-20. No se graba: se ve en vivo.',
+      href: '/eventos/e1',
+    });
+    expect(live.media).toBeUndefined();
+    expect(live.mark).toBeUndefined();
+    expect(past).toMatchObject({
+      tag: 'charla presencial',
+      description: 'Se dio presencial en Sinergia.',
+      href: '/charlas',
+    });
+
+    expect(online).toMatchObject({
+      tag: 'charla online',
+      description: 'Online, el 2026-06-20. Después queda la grabación.',
+      href: '/eventos/e1',
+    });
+    expect(online.mark).toBeUndefined();
+
+    expect(unknown.tag).toBeUndefined();
+    expect(unknown.meta).toBeUndefined();
+    expect(unknown.description).toBeUndefined();
   });
 
   it('groups gallery uploads by day and event and signs their thumbnails', async () => {

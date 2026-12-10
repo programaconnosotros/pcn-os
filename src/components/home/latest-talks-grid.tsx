@@ -1,6 +1,6 @@
 'use client';
 
-import { TalkCell, TalkMediaDialogs, type TalkWithEvent } from '@/components/talks/community-talks';
+import { TalkCell, TalkMediaDialogs, type TalkWithEvent } from '@/components/talks/talk-cell';
 import { RuledGrid } from '@/components/ui/ruled-grid';
 import { useState } from 'react';
 

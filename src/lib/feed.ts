@@ -109,6 +109,28 @@ const eventItems = async (): Promise<FeedItem[]> => {
   }));
 };
 
+/**
+ * Online talks are recorded and in-person ones aren't, so only a talk with a recording gets the
+ * player and the watch marks; the rest say where to catch it live. A manual event (an old meetup
+ * typed in by hand) counts as online only when its location says so.
+ */
+const talkModality = (talk: {
+  event: { isOnline: boolean } | null;
+  manualEventLocation: string | null;
+}): 'online' | 'presencial' | null => {
+  if (talk.event) return talk.event.isOnline ? 'online' : 'presencial';
+  if (!talk.manualEventLocation) return null;
+  return /online|virtual|remot/i.test(talk.manualEventLocation) ? 'online' : 'presencial';
+};
+
+const talkPlace = (talk: {
+  event: { placeName: string | null; city: string | null } | null;
+  manualEventLocation: string | null;
+}) =>
+  talk.event
+    ? [talk.event.placeName, talk.event.city].filter(Boolean).join(', ')
+    : (talk.manualEventLocation ?? '');
+
 const talkItems = async (): Promise<FeedItem[]> => {
   const talks = await prisma.talk.findMany({
     orderBy: { createdAt: 'desc' },
@@ -118,25 +140,49 @@ const talkItems = async (): Promise<FeedItem[]> => {
       title: true,
       createdAt: true,
       videoUrl: true,
+      manualEventDate: true,
+      manualEventLocation: true,
+      event: {
+        select: { id: true, date: true, isOnline: true, placeName: true, city: true },
+      },
       speakers: { select: { speakerName: true }, orderBy: { order: 'asc' } },
     },
   });
   return talks.map((talk) => {
     const videoId = youtubeId(talk.videoUrl);
+    const modality = talkModality(talk);
+    const date = talk.event?.date ?? talk.manualEventDate;
+    // Added before it happens: an announcement of what's coming, not of what was.
+    const upcoming = !!date && toFeedDay(date) >= toFeedDay(talk.createdAt);
+    const place = talkPlace(talk);
+    const description = talk.videoUrl
+      ? 'Ya está la grabación disponible.'
+      : modality === 'presencial'
+        ? upcoming
+          ? `Presencial${place ? ` en ${place}` : ''}, el ${toFeedDay(date!)}. No se graba: se ve en vivo.`
+          : `Se dio presencial${place ? ` en ${place}` : ''}.`
+        : modality === 'online'
+          ? upcoming
+            ? `Online, el ${toFeedDay(date!)}. Después queda la grabación.`
+            : 'Fue online: la grabación va a quedar en /charlas.'
+          : undefined;
     return {
       id: `charla-${talk.id}`,
       kind: 'charla' as const,
+      ...(modality && { tag: `charla ${modality}` }),
       day: toFeedDay(talk.createdAt),
       sortKey: talk.createdAt.toISOString(),
       title: talk.title,
       meta: talk.speakers.map((speaker) => speaker.speakerName).join(', ') || undefined,
-      description: talk.videoUrl ? 'Ya está la grabación disponible.' : undefined,
-      href: '/charlas',
+      description,
+      href: !talk.videoUrl && upcoming && talk.event ? `/eventos/${talk.event.id}` : '/charlas',
       // The recording plays right on the feed; marks are keyed by its YouTube id, like every video.
       ...(videoId && {
         media: { type: 'youtube' as const, videoId },
         mark: { contentType: 'video' as const, contentId: videoId },
       }),
+      // A recording that isn't on YouTube can't be embedded, so it opens where it lives.
+      ...(talk.videoUrl && !videoId && { url: talk.videoUrl }),
     };
   });
 };

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { TalkCell, TalkMediaDialogs, type TalkWithEvent } from '@/components/talks/community-talks';
+import { TalkCell, TalkMediaDialogs, type TalkWithEvent } from '@/components/talks/talk-cell';
 import { RuledGrid } from '@/components/ui/ruled-grid';
 
 /** The talks given at the event, in their running order, playable in place. */
