@@ -8,6 +8,15 @@ subjects or bodies, metadata, notifications, data files or docs. Lowercase `prog
 only for domains, handles and repo names. `src/lib/community-name.test.ts` fails on any other
 spelling.
 
+## Changelog
+
+The feed announces new features only through `src/data/changelog.ts`: nothing is generated from
+commits. Every `feat` a user can see (a new page, section, action or option) adds an entry in the
+same commit or PR — in Spanish, written for the people who use the site, with the day it ships,
+the GitHub logins who built it and an `href` where to see it. Admin-only tools take
+`audience: 'admins'` (they stay off the feed); refactors, fixes, tests, content updates and newly
+listed partners get no entry.
+
 ## Development
 
 - Package manager: pnpm

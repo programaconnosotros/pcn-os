@@ -8,7 +8,8 @@
       "`pnpm format:check` passes",
       "`pnpm test` passes",
       "`pnpm build` passes",
-      "`pnpm test:db` passes (when the change touches queries, the schema or server actions)"
+      "`pnpm test:db` passes (when the change touches queries, the schema or server actions)",
+      "`src/data/changelog.ts` has an entry for every user-visible `feat` (it is what /feed announces)"
     ],
     "screenshots": {
       "mode": "auto",

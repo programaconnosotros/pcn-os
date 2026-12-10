@@ -30,6 +30,33 @@ export const changelog: ChangelogEntry[] = [
     href: '/feed',
   },
   {
+    date: '2026-12-08',
+    area: 'wrapped',
+    title: 'El wrapped, en video para tus redes',
+    description:
+      'Cada pantalla del wrapped se descarga como imagen o como video, en formato post (1080×1350) o historia (1080×1920), desde el botón de descarga de la pantalla. El video se sigue armando aunque pases a otra pantalla, y cuando está listo se descarga solo.',
+    authors: ['MaxiR23'],
+    href: '/wrapped',
+  },
+  {
+    date: '2026-12-07',
+    area: 'wrapped',
+    title: 'El año de la comunidad en /wrapped',
+    description:
+      'Doce pantallas con el año de programaConNosotros: eventos, charlas, conversaciones, temas, opiniones, links, consejos, la comunidad y el repo, y un resumen para cerrar. Avanzan solas como una historia, se pausan manteniendo apretado o con la barra espaciadora, y cada una entra como la salida de una terminal. Lo abrís desde la cinta de la home.',
+    authors: ['MaxiR23'],
+    href: '/wrapped',
+  },
+  {
+    date: '2026-11-19',
+    area: 'eventos',
+    title: 'Códigos de descuento para miembros',
+    description:
+      'Los eventos con inscripción externa pueden traer un código de descuento solo para la comunidad. Con la sesión iniciada, en la página del evento aparece "Ver código de descuento" para copiarlo; los canjes son limitados, así que conviene usarlo cuanto antes.',
+    authors: ['agustin-sanc'],
+    href: '/eventos',
+  },
+  {
     date: '2026-10-19',
     area: 'admin',
     title: 'Servidor MCP para Claude',
