@@ -61,8 +61,15 @@ git status --short --untracked-files=all -- src/data/whatsapp-conversations/ src
 ```
 
 It must print nothing. If it prints something, stop and tell the user what is uncommitted: this
-run would commit changes it did not make. They decide whether to commit or discard them before
-running the skill again.
+run would commit changes it did not make. Tell them what to do with it before running the skill
+again:
+
+- A WhatsApp export left in `src/data/whatsapp-conversations/` (a `.txt` or a `.zip`) is never
+  committed: it has to be moved out of the repository.
+- What a run of this skill that did not finish left behind is discarded, not committed: the next
+  run writes it again. Committed as it is, its summaries can be skipped by the extraction of
+  later runs.
+- Any other change is theirs to commit or discard.
 
 ## 1. Prepare the transcripts
 
