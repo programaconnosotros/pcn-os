@@ -62,7 +62,7 @@ dist
 
 # PR screenshots (local capture dir; PNGs are uploaded with `gh pr create/edit --attach`)
 .pr-screenshots/
-# WhatsApp chat exports are private: never commit them (see .claude/skills/agregar-conversaciones)
+# WhatsApp chat exports are private: never commit them (see .claude/skills/extraer-generar-contenido)
 whatsapp-chat*.txt
 _chat.txt
 

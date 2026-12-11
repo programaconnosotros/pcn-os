@@ -93,17 +93,16 @@ El repo está preparado para trabajar con agentes de código como [Claude Code](
 
 Las skills son instrucciones empaquetadas para tareas que se repiten. Viven en `.agents/skills/` (con un symlink en `.claude/skills/`) y se activan pidiéndole la tarea al agente con tus palabras, o escribiendo `/nombre-de-la-skill`.
 
-| Skill                          | Qué hace                                                                                                                                          | Pedile por ejemplo                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| `commit`                       | Agrupa tus cambios en commits con [Conventional Commits](https://www.conventionalcommits.org/), uno por cambio lógico.                            | "commiteá los cambios"                   |
-| `verify-all`                   | Corre todos los checks (ESLint, TypeScript, Prettier, tests unitarios, de integración y e2e, y el build) y te dice qué falló.                     | "verificá que no rompí nada"             |
-| `pr-review`                    | Revisa tu rama o una PR buscando bugs, problemas de seguridad, convenciones del repo y tests faltantes. En una PR deja los comentarios en GitHub. | "revisá mi rama antes de pushear"        |
-| `create-pr`                    | Pushea la rama y abre la PR hacia `testing` con título convencional, descripción, checklist y capturas si cambió la UI.                           | "abrí la PR, cierra la issue #123"       |
-| `fix-e2e`                      | Encuentra y arregla tests de Playwright que fallan o son inestables.                                                                              | "arreglá los tests e2e"                  |
-| `verify-docker`                | Construye y prueba las imágenes de Docker (la de producción y el stack de desarrollo).                                                            | "probá que la imagen de Docker anda"     |
-| `actualizar-stats-github`      | Regenera el snapshot de estadísticas de GitHub que muestra el sitio.                                                                              | "actualizá las stats de GitHub"          |
-| `agregar-conversaciones`       | Convierte un export del grupo de WhatsApp en resúmenes para `/conversaciones`. Al terminar ofrece extraer los consejos y opiniones.               | "agregá estas conversaciones" + el zip   |
-| `extraer-consejos-y-opiniones` | Lee los resúmenes de `/conversaciones` y suma los consejos y las opiniones de tecnología que falten.                                              | "extraé los consejos y opiniones nuevos" |
+| Skill                       | Qué hace                                                                                                                                          | Pedile por ejemplo                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `commit`                    | Agrupa tus cambios en commits con [Conventional Commits](https://www.conventionalcommits.org/), uno por cambio lógico.                            | "commiteá los cambios"               |
+| `verify-all`                | Corre todos los checks (ESLint, TypeScript, Prettier, tests unitarios, de integración y e2e, y el build) y te dice qué falló.                     | "verificá que no rompí nada"         |
+| `pr-review`                 | Revisa tu rama o una PR buscando bugs, problemas de seguridad, convenciones del repo y tests faltantes. En una PR deja los comentarios en GitHub. | "revisá mi rama antes de pushear"    |
+| `create-pr`                 | Pushea la rama y abre la PR hacia `testing` con título convencional, descripción, checklist y capturas si cambió la UI.                           | "abrí la PR, cierra la issue #123"   |
+| `fix-e2e`                   | Encuentra y arregla tests de Playwright que fallan o son inestables.                                                                              | "arreglá los tests e2e"              |
+| `verify-docker`             | Construye y prueba las imágenes de Docker (la de producción y el stack de desarrollo).                                                            | "probá que la imagen de Docker anda" |
+| `actualizar-stats-github`   | Regenera el snapshot de estadísticas de GitHub que muestra el sitio.                                                                              | "actualizá las stats de GitHub"      |
+| `extraer-generar-contenido` | Convierte un export del grupo de WhatsApp en resúmenes para `/conversaciones` y extrae de ellos los consejos y las opiniones de tecnología.       | "procesá este export" + el zip       |
 
 ### Flujo recomendado
 
