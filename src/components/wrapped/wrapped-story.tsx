@@ -10,7 +10,7 @@ import {
   type PointerEvent,
 } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { isEmbedded } from '@/components/os/os-env';
 import type { WrappedScreen } from '@/lib/wrapped/screens';
@@ -42,6 +42,27 @@ const prefersReducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
+ * The last page of the site before this one in this tab, or in this window of PCN OS, or null
+ * when there is none to return to; `pathname` is the path of this page. Asked to the Navigation
+ * API, whose entries are only the ones of this tab or window and this origin: `history.length`
+ * also counts the pages of other sites, the blank page a tab starts with and what the other
+ * windows of PCN OS did. It looks back from the current entry for the first one of another path:
+ * the entries of this same page, with another #fragment or another ?query, are skipped, and one
+ * without an address counts as another page. Null too in a browser without the API.
+ */
+const sitePageBefore = (pathname: string): NavigationHistoryEntry | null => {
+  if (!('navigation' in window)) return null;
+  const current = window.navigation.currentEntry;
+  if (current === null) return null;
+  const entries = window.navigation.entries();
+  for (let index = current.index - 1; index >= 0; index--) {
+    const entry = entries[index];
+    if (entry && (!entry.url || new URL(entry.url).pathname !== pathname)) return entry;
+  }
+  return null;
+};
+
+/**
  * The frame every screen of the wrapped shares: the progress bar, the command line with its
  * way home, the date note, the navigation and the entrance. Each screen comes in like the
  * output of a terminal (terminal-entrance.ts); once it is in, the segment of the current screen
@@ -49,9 +70,21 @@ const prefersReducedMotion = () =>
  * stays. A tap or click (right 70% forward, left 30% back) and the arrow keys navigate, and the
  * new screen starts from zero; with the focus inside the open export menu the arrows do nothing.
  * Holding the pointer down pauses, the space bar pauses and resumes, and a hidden tab pauses
- * too: the entrance and the time of the screen alike, since both run on the same clock. On the full
- * screen page Escape goes home, like `cd ~`; inside a window of PCN OS it does nothing. Each screen
+ * too: the entrance and the time of the screen alike, since both run on the same clock. Each screen
  * is drawn by WrappedScreenBody and remounted when it comes in, so its entrance plays again.
+ *
+ * `cd ~` returns to the page the wrapped was opened from when that is a page of the site in this
+ * tab or this window of PCN OS (sitePageBefore), and is the plain link home otherwise: opened
+ * straight from its link, coming from another site, or in a browser without the Navigation API.
+ * That page is the last one of another path: a #fragment or a ?query added to the address of the
+ * wrapped is not a page to return to. On the full screen page it goes back in the history to that
+ * page, with the Navigation API. Inside a window of PCN OS it does not go back: the history of the
+ * tab is a single one, shared by every window, and going back in it also undoes what the other
+ * windows did since; the window goes on to the address of that page instead. Nothing is kept
+ * about a `cd ~` already asked for: once the browser is at the address of another page, this one
+ * is only waiting to be taken off the screen, and a click then does nothing. On the full screen
+ * page Escape goes home, once, and `cd ~` after it is the link home too; inside a window of PCN
+ * OS Escape does nothing.
  *
  * With `exportYear` (only an admin gets it) the command line also has the menu that downloads
  * the screen as an image or as a video; while it is open the story is paused. A video being
@@ -66,6 +99,7 @@ export function WrappedStory({
 }) {
   const [index, setIndex] = useState(0);
   const router = useRouter();
+  const pathname = usePathname();
   const [exportOpen, setExportOpen] = useState(false);
   // Kept here, over the screens: the menu is mounted again with each one, the video is not.
   const video = useWrappedVideo(exportYear, exportOpen, index + 1);
@@ -176,6 +210,45 @@ export function WrappedStory({
     wasHold.current = event.timeStamp - pressedAt.current >= HOLD_MS;
   };
 
+  // `cd ~`, both of them. A plain click, with another page of the site before this one in the
+  // tab or in the window of PCN OS, returns to it instead of following the link. In this order:
+  const onHomeClick = (event: MouseEvent<HTMLAnchorElement>) => {
+    // A click that opens the link somewhere else is the link's.
+    if (event.button !== 0) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    // Escape asked for home already: the link goes there too. Only read here, never written.
+    if (leaving.current) return;
+    // The browser is at the address of another page already: the way out is on its way and this
+    // page is only waiting to be taken off the screen, on the full screen page and inside a
+    // window alike. Before looking for the page before, which by now is another one or none: a
+    // second click neither returns again nor follows the link home.
+    if (window.location.pathname !== pathname) {
+      event.preventDefault();
+      return;
+    }
+    const before = sitePageBefore(pathname);
+    if (!before) return;
+    // A window of PCN OS does not go back. The history of the tab is a single one, shared by
+    // every window: going back to this window's page also takes back the windows that moved
+    // since. It goes on to the address of that page, a fixed place like home; without an
+    // address to go to, the link is followed.
+    if (isEmbedded()) {
+      if (!before.url) return;
+      const { pathname: path, search, hash } = new URL(before.url);
+      event.preventDefault();
+      router.push(`${path}${search}${hash}`);
+      return;
+    }
+    // The full screen page goes back in the history to that entry, through the Navigation API,
+    // over the entries of this same page in between. Nothing to remember: asked for again before
+    // the browser is there, it is the same way back.
+    event.preventDefault();
+    const { committed, finished } = window.navigation.traverseTo(before.key);
+    // A way back that fails rejects both: each is heard, so none is left unhandled.
+    void committed?.catch(() => {});
+    void finished?.catch(() => {});
+  };
+
   const onClick = (event: MouseEvent<HTMLDivElement>) => {
     // The link home and the button of the last screen do their own thing.
     if (isControl(event.target)) return;
@@ -263,7 +336,7 @@ export function WrappedStory({
                   )}
                 </div>
                 {exportYear === undefined ? (
-                  <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                  <Link href="/" onClick={onHomeClick} className="text-[12px] hover:text-pcnGreen">
                     cd ~
                   </Link>
                 ) : (
@@ -280,7 +353,11 @@ export function WrappedStory({
                         video={video}
                       />
                     </div>
-                    <Link href="/" className="text-[12px] hover:text-pcnGreen">
+                    <Link
+                      href="/"
+                      onClick={onHomeClick}
+                      className="text-[12px] hover:text-pcnGreen"
+                    >
                       cd ~
                     </Link>
                   </div>

@@ -5,7 +5,9 @@ import { collectPieces, CURSOR } from './terminal-entrance';
 import { SCREEN_MS, WrappedStory } from './wrapped-story';
 
 const push = jest.fn();
-jest.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+/** The address of the page the story is on, as the router tells it. */
+const PATHNAME = '/wrapped/2031';
+jest.mock('next/navigation', () => ({ useRouter: () => ({ push }), usePathname: () => PATHNAME }));
 
 jest.mock('./export-video', () => ({
   ...jest.requireActual('./export-video'),
@@ -97,14 +99,28 @@ const reduceMotion = (reduce: boolean) => {
   })) as never;
 };
 
+// jsdom can't follow links: stop the default navigation once the component's own click handlers
+// have run. `linkFollowed` keeps whether they had left the last click to the link.
+let linkFollowed = false;
+const stopNavigation = (event: Event) => {
+  linkFollowed = !event.defaultPrevented;
+  event.preventDefault();
+};
+
 describe('WrappedStory', () => {
   beforeEach(() => {
+    window.addEventListener('click', stopNavigation);
     jest.useFakeTimers();
     reduceMotion(false);
+    // The browser is at the page of the story, unless a test moves it.
+    window.history.replaceState(null, '', PATHNAME);
     // As in a browser that cannot encode: the menu has only the images, unless a test says so.
     jest.mocked(canRecordWrappedVideo).mockResolvedValue(false);
   });
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    window.removeEventListener('click', stopNavigation);
+    jest.useRealTimers();
+  });
 
   it('has one segment per screen and fills them up to the current one', () => {
     render(<WrappedStory screens={screens} />);
@@ -194,7 +210,7 @@ describe('WrappedStory', () => {
     beforeEach(() => push.mockClear());
     afterEach(() => document.documentElement.removeAttribute('data-embedded'));
 
-    it('goes home from the full screen page, like cd ~, and keeps the page from handling the key', () => {
+    it('goes home from the full screen page and keeps the page from handling the key', () => {
       render(<WrappedStory screens={screens} />);
       const escape = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
       act(() => void window.dispatchEvent(escape));
@@ -322,6 +338,310 @@ describe('WrappedStory', () => {
     frame.getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
     fireEvent.click(screen.getByRole('link', { name: 'cd ~' }), { clientX: 900 });
     expect(active()).toBe(1);
+  });
+
+  describe('cd ~', () => {
+    const home = () => screen.getByRole('link', { name: 'cd ~' });
+    /** Clicks `cd ~` and tells whether the link was followed, which here is the way to `/`. */
+    const clickHome = (init?: MouseEventInit) => {
+      fireEvent.click(home(), init);
+      return linkFollowed;
+    };
+
+    /** A way back the test can make fail: both promises of a `navigation.traverseTo()`. */
+    type WayBack = {
+      committed: Promise<void>;
+      finished: Promise<void>;
+      fail: () => void;
+    };
+    let waysBack: WayBack[] = [];
+    /**
+     * `navigation.traverseTo()`: each call is a way back that stays pending until a test fails it.
+     */
+    const traverseTo = jest.fn();
+    /** The key the Navigation API gives the entry at `index` of the pages a test went through. */
+    const keyOf = (index: number) => `key-${index}`;
+    /** The address of a page of the site, as the Navigation API gives it. */
+    const page = (path: string) => `${window.location.origin}${path}`;
+    /**
+     * The Navigation API of a tab or window that went through these pages of the site, by their
+     * addresses, the last one being the entry the browser is at: a single one is a page with no
+     * page of the site before it.
+     */
+    const sitePages = (...urls: (string | null)[]) => {
+      const entries = urls.map((url, index) => ({ index, url, key: keyOf(index) }));
+      Object.defineProperty(window, 'navigation', {
+        configurable: true,
+        value: { currentEntry: entries.at(-1), entries: () => entries, traverseTo },
+      });
+    };
+    /** How many entries the history of the tab has, pages of other sites included. */
+    let historyLength: jest.SpyInstance | undefined;
+    const historyOf = (length: number) => {
+      historyLength = jest.spyOn(window.history, 'length', 'get').mockReturnValue(length);
+    };
+    /**
+     * Leaves the address of the browser at `path`: another page once a way out was taken, or this
+     * same page with a #fragment or a ?query.
+     */
+    const browserAt = (path: string) => window.history.replaceState(null, '', path);
+    /** Lets the promises that are settled already be heard. */
+    const settle = () => act(async () => {});
+    const embed = () => document.documentElement.setAttribute('data-embedded', '');
+
+    beforeEach(() => {
+      push.mockClear();
+      waysBack = [];
+      traverseTo.mockReset().mockImplementation(() => {
+        // Two promises of their own, as in a browser: hearing one is not hearing the other.
+        const rejects: ((_error: Error) => void)[] = [];
+        const promise = () => new Promise<void>((_resolve, reject) => void rejects.push(reject));
+        const way: WayBack = {
+          committed: promise(),
+          finished: promise(),
+          fail: () => rejects.forEach((reject) => reject(new Error('the way back failed'))),
+        };
+        waysBack.push(way);
+        return { committed: way.committed, finished: way.finished };
+      });
+    });
+    afterEach(() => {
+      historyLength?.mockRestore();
+      window.history.replaceState(null, '', PATHNAME);
+      Reflect.deleteProperty(window, 'navigation');
+      document.documentElement.removeAttribute('data-embedded');
+    });
+
+    describe('on the full screen page', () => {
+      it('calls navigation.traverseTo() once with a plain click when the tab has a page of the site before the wrapped, and neither follows the link to / nor calls router.push', () => {
+        sitePages(page('/changelog'), page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        expect(traverseTo).toHaveBeenCalledWith(keyOf(0));
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('calls navigation.traverseTo() once from the cd ~ next to the export menu too, without following the link to / or calling router.push', async () => {
+        sitePages(page('/changelog'), page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} exportYear={2026} />);
+        await settle();
+        expect(clickHome()).toBe(false);
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('neither follows the link to / nor calls navigation.traverseTo() or router.push on a click with the address of the browser already at another page and a page of the site before it', () => {
+        // The way back was taken: the browser is at the changelog, the wrapped still on screen.
+        sitePages(page('/feed'), page('/changelog'));
+        browserAt('/changelog');
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('neither follows the link to / nor calls navigation.traverseTo() or router.push on a click with the address of the browser already at another page and no page of the site before it', () => {
+        sitePages(page('/changelog'));
+        browserAt('/changelog');
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('follows the link to / on a click after Escape asked for home, with a page of the site before the wrapped, without calling navigation.traverseTo() or asking router.push again', () => {
+        sitePages(page('/changelog'), page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(push).toHaveBeenCalledTimes(1);
+        expect(clickHome()).toBe(true);
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(push).toHaveBeenCalledTimes(1);
+      });
+
+      it('leaves no rejection unhandled when the way back fails, neither of committed nor of finished', async () => {
+        // The clock of the story aside: the rejections nobody heard are told a turn later.
+        jest.useRealTimers();
+        const unhandled: unknown[] = [];
+        const onUnhandled = (_reason: unknown, promise: unknown) => unhandled.push(promise);
+        process.on('unhandledRejection', onUnhandled);
+        try {
+          sitePages(page('/changelog'), page('/wrapped/2031'));
+          render(<WrappedStory screens={screens} />);
+          expect(clickHome()).toBe(false);
+          expect(traverseTo).toHaveBeenCalledTimes(1);
+          waysBack[0].fail();
+          await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+          expect(unhandled).toEqual([]);
+          // Both did reject, and both had someone listening.
+          await expect(waysBack[0].committed).rejects.toThrow('the way back failed');
+          await expect(waysBack[0].finished).rejects.toThrow('the way back failed');
+        } finally {
+          process.off('unhandledRejection', onUnhandled);
+        }
+      });
+
+      it('calls navigation.traverseTo() once, with the key of the last page of another path, on a click with entries of this same page in between, one with a #fragment and one with a ?query, and does not follow the link to /', () => {
+        sitePages(
+          page('/feed'),
+          page('/changelog'),
+          page('/wrapped/2031'),
+          page('/wrapped/2031#detalle'),
+          page('/wrapped/2031?x=1'),
+        );
+        browserAt('/wrapped/2031?x=1');
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        expect(traverseTo).toHaveBeenCalledWith(keyOf(1));
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('follows the link to / when the only entries before are of this same page, and calls neither navigation.traverseTo() nor router.push', () => {
+        sitePages(page('/wrapped/2031'), page('/wrapped/2031?x=1'), page('/wrapped/2031#detalle'));
+        browserAt('/wrapped/2031#detalle');
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(true);
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('calls navigation.traverseTo() with the key of the entry before when that entry has a null address, and does not follow the link to /', () => {
+        sitePages(null, page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(traverseTo).toHaveBeenCalledTimes(1);
+        expect(traverseTo).toHaveBeenCalledWith(keyOf(0));
+      });
+
+      it('follows the link to / in a browser without window.navigation, even with a history longer than 1, and calls nothing', () => {
+        historyOf(3);
+        render(<WrappedStory screens={screens} />);
+        expect('navigation' in window).toBe(false);
+        expect(clickHome()).toBe(true);
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('follows the link to / when the wrapped is the only page of the site in the tab, even with a history longer than 1, and calls neither navigation.traverseTo() nor router.push', () => {
+        sitePages(page('/wrapped/2031'));
+        historyOf(3);
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(true);
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('leaves Escape going home with a page of the site before the wrapped, without calling navigation.traverseTo()', () => {
+        sitePages(page('/changelog'), page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        fireEvent.keyDown(window, { key: 'Escape' });
+        expect(push).toHaveBeenCalledTimes(1);
+        expect(push).toHaveBeenCalledWith('/');
+        expect(traverseTo).not.toHaveBeenCalled();
+      });
+    });
+
+    describe('inside a window of PCN OS', () => {
+      beforeEach(embed);
+
+      it('calls router.push with the path, query and hash of the page the window showed before, never navigation.traverseTo(), and does not follow the link to /', () => {
+        sitePages(page('/changelog?area=wrapped#2026-12-07'), page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(push).toHaveBeenCalledTimes(1);
+        expect(push).toHaveBeenCalledWith('/changelog?area=wrapped#2026-12-07');
+        expect(traverseTo).not.toHaveBeenCalled();
+      });
+
+      it.each([
+        ['null', null],
+        ['empty', ''],
+      ])(
+        'follows the link to / when the address of the page before is %s, and calls neither router.push nor navigation.traverseTo()',
+        (_name, url) => {
+          sitePages(url, page('/wrapped/2031'));
+          render(<WrappedStory screens={screens} />);
+          expect(clickHome()).toBe(true);
+          expect(push).not.toHaveBeenCalled();
+          expect(traverseTo).not.toHaveBeenCalled();
+        },
+      );
+
+      it('calls router.push with the page of another path, over an entry of this same page with a #fragment in between, never navigation.traverseTo(), and does not follow the link to /', () => {
+        sitePages(
+          page('/changelog?area=wrapped'),
+          page('/wrapped/2031'),
+          page('/wrapped/2031#detalle'),
+        );
+        browserAt('/wrapped/2031#detalle');
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(push.mock.calls).toEqual([['/changelog?area=wrapped']]);
+        expect(traverseTo).not.toHaveBeenCalled();
+      });
+
+      it('neither follows the link to / nor calls router.push or navigation.traverseTo() on a click with the address of the browser already at another page', () => {
+        sitePages(page('/changelog'), page('/wrapped/2031'), page('/changelog'));
+        browserAt('/changelog');
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(push).not.toHaveBeenCalled();
+        expect(traverseTo).not.toHaveBeenCalled();
+      });
+
+      it('follows the link to / when the wrapped is the only page the window showed, and calls neither router.push nor navigation.traverseTo()', () => {
+        sitePages(page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(true);
+        expect(push).not.toHaveBeenCalled();
+        expect(traverseTo).not.toHaveBeenCalled();
+      });
+
+      it('follows the link to / in a browser without window.navigation, and calls nothing', () => {
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(true);
+        expect(push).not.toHaveBeenCalled();
+      });
+
+      it('never calls navigation.traverseTo() on a double click: each click asks router.push for the page before and neither follows the link to /', () => {
+        sitePages(page('/changelog'), page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        expect(clickHome()).toBe(false);
+        expect(clickHome()).toBe(false);
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(push.mock.calls).toEqual([['/changelog'], ['/changelog']]);
+      });
+    });
+
+    describe.each([
+      ['on the full screen page', () => {}],
+      ['inside a window of PCN OS', embed],
+    ])('%s', (_where, prepare) => {
+      beforeEach(prepare);
+
+      it.each(['altKey', 'ctrlKey', 'metaKey', 'shiftKey'])(
+        'leaves the link to open as any link with %s held, even with a page of the site before the wrapped: it calls neither navigation.traverseTo() nor router.push',
+        (modifier) => {
+          sitePages(page('/changelog'), page('/wrapped/2031'));
+          render(<WrappedStory screens={screens} />);
+          expect(clickHome({ [modifier]: true })).toBe(true);
+          expect(traverseTo).not.toHaveBeenCalled();
+          expect(push).not.toHaveBeenCalled();
+        },
+      );
+
+      it('leaves the link alone on a middle click, even with a page of the site before the wrapped: neither its auxclick nor a click of that button calls navigation.traverseTo() or router.push', () => {
+        sitePages(page('/changelog'), page('/wrapped/2031'));
+        render(<WrappedStory screens={screens} />);
+        // What a browser sends for the middle button, and a click that says it came from it.
+        const auxClick = new MouseEvent('auxclick', { button: 1, bubbles: true, cancelable: true });
+        expect(fireEvent(home(), auxClick)).toBe(true);
+        expect(clickHome({ button: 1 })).toBe(true);
+        expect(traverseTo).not.toHaveBeenCalled();
+        expect(push).not.toHaveBeenCalled();
+      });
+    });
   });
 
   describe('the export menu', () => {
