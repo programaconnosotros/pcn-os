@@ -1,5 +1,6 @@
 'use server';
 
+import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { eventSchema, EventFormData } from '@/schemas/event-schema';
 import { revalidatePath } from 'next/cache';
@@ -7,11 +8,6 @@ import { redirect } from 'next/navigation';
 import { canCreateEvents } from '@/lib/event-permissions';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { getCurrentSession } from '@/actions/auth/get-current-session';
-import { notifyEveryone } from '@/actions/notifications/notify-users';
-import { emailUsers } from '@/actions/notifications/email-users';
-import { EventNoticeEmail } from '@/components/events/event-notice-email';
-import { formatEventWhen, formatEventWhere } from '@/lib/event-notices';
-import { ACTIVE_USER } from '@/lib/active-user';
 
 /**
  * Designers of the event's flyer, deduplicated, with only user ids that exist (a stale id is
@@ -40,10 +36,12 @@ const flyerDesignerRows = async (
 };
 
 /**
- * Creates the event and notifies everyone, and returns it. The form calls `createEvent`, which
- * then opens the new event; the MCP server (src/lib/mcp) calls this one directly.
+ * Creates the event, published or as a draft (only whoever can edit it sees it), and returns it.
+ * Nobody is notified: announcing it to the community is a separate step (`announceEvent`). The
+ * form calls `createEvent`, which then opens the new event; the MCP server (src/lib/mcp) calls
+ * this one directly.
  */
-export const createEventRecord = async (data: EventFormData) => {
+export const createEventRecord = async (data: EventFormData, { draft = false } = {}) => {
   await enforceRateLimit('createContent');
 
   const validatedData = eventSchema.parse(data);
@@ -82,6 +80,7 @@ export const createEventRecord = async (data: EventFormData) => {
         : null,
       capacity: validatedData.capacity ?? null,
       createdById: session.user.id,
+      publishedAt: draft ? null : new Date(),
       // Quien crea el evento queda como organizador; el resto se suma desde su página.
       organizers: { create: { userId: session.user.id } },
       flyerDesigners: { create: designers },
@@ -98,56 +97,14 @@ export const createEventRecord = async (data: EventFormData) => {
     },
   });
 
-  // Un evento que ya pasó se carga para el archivo: no hay nada a qué anotarse.
-  if (date > new Date()) {
-    await notifyEveryone(
-      {
-        type: 'event_created',
-        push: true,
-        title: 'Nuevo evento',
-        message: `Se publicó "${event.name}", el ${date.toLocaleDateString('es-AR', {
-          day: 'numeric',
-          month: 'long',
-          timeZone: 'America/Argentina/Buenos_Aires',
-        })}.`,
-        href: `/eventos/${event.id}`,
-        metadata: { eventId: event.id },
-      },
-      session.user.id,
-    );
-
-    // Y por email a todos los que verificaron su dirección: en una sola tanda, de a lotes.
-    try {
-      const users = await prisma.user.findMany({
-        where: { ...ACTIVE_USER, emailVerified: true, id: { not: session.user.id } },
-        select: { name: true, email: true },
-      });
-      await emailUsers(users, `Nuevo evento: ${event.name}`, (firstName) =>
-        EventNoticeEmail({
-          userName: firstName,
-          eventName: event.name,
-          eventId: event.id,
-          path: 'eventos/nuevo',
-          title: 'Nuevo evento',
-          preview: `Se publicó ${event.name}`,
-          command: 'pcn eventos --nuevo',
-          intro: 'Se publicó un nuevo evento en la comunidad. Anotate desde su página.',
-          rows: [
-            { label: 'fecha', value: formatEventWhen(date) },
-            { label: 'lugar', value: formatEventWhere(event) },
-          ],
-        }),
-      );
-    } catch (error) {
-      console.error('Error emailing everyone about a new event:', error);
-    }
-  }
-
   revalidatePath('/eventos');
   return event;
 };
 
-export const createEvent = async (data: EventFormData) => {
-  const event = await createEventRecord(data);
-  redirect(`/eventos/${event.id}`);
+/** Creates the event and opens it; a published upcoming one opens offering to announce it. */
+export const createEvent = async (data: EventFormData, options: { draft?: boolean } = {}) => {
+  const draft = z.boolean().optional().parse(options.draft) ?? false;
+  const event = await createEventRecord(data, { draft });
+  const offerAnnouncement = !draft && event.date > new Date();
+  redirect(`/eventos/${event.id}${offerAnnouncement ? '?anunciar' : ''}`);
 };

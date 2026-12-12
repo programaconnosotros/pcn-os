@@ -29,6 +29,8 @@ export const buildEvent = (overrides: Partial<EventWithCounts> = {}): EventWithC
   coverFocusY: 50,
   coverZoom: 100,
   deletedAt: null,
+  publishedAt: new Date('2030-01-01T00:00:00.000Z'),
+  announcedAt: new Date('2030-01-01T00:00:00.000Z'),
   createdById: null,
   createdAt: new Date('2030-01-01T00:00:00.000Z'),
   updatedAt: new Date('2030-01-01T00:00:00.000Z'),

@@ -286,6 +286,11 @@ model Event {
   coverFocusY             Int       @default(50)
   coverZoom               Int       @default(100)
   deletedAt               DateTime? // Eliminación lógica
+  // Cuándo se publicó. Null es un borrador: solo lo ven quienes pueden editarlo.
+  publishedAt             DateTime? @default(now())
+  // Cuándo se anunció a toda la comunidad (notificación y email). Lo dispara a mano quien
+  // gestiona el evento, una sola vez.
+  announcedAt             DateTime?
   // Usuario que creó el evento. Null en eventos cargados antes de que se guardara.
   createdById             String?
   createdAt               DateTime  @default(now())
@@ -307,6 +312,7 @@ model Event {
 
   @@index([shortcut])
   @@index([createdById])
+  @@index([publishedAt])
   @@index([deletedAt, date])
 }
 

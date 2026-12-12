@@ -82,8 +82,10 @@ El catálogo completo, siempre al día, está en `/desarrollo#mcp` (sale de `MCP
 
 **Escritura**
 
-- **Eventos:** `create_event` y `update_event`. Un evento futuro nuevo **avisa a toda la
-  comunidad**, y cambiar la fecha o el lugar avisa a los inscriptos.
+- **Eventos:** `create_event` (publicado o como borrador), `update_event`, `set_event_draft`
+  (publicar o volver a borrador) y `announce_event`. Crear o publicar no avisa a nadie:
+  `announce_event` **avisa a toda la comunidad**, una sola vez por evento. Cambiar la fecha o el
+  lugar avisa a los inscriptos.
 - **Anuncios:** `create_announcement`, `update_announcement` y `delete_announcement`.
 - **Noticias:** `create_news`, `update_news` y `delete_news`. Las noticias publicadas salen en
   `/feed`, con el cuerpo en markdown (listas, links, negritas, código; sin imágenes ni HTML). No

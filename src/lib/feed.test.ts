@@ -154,14 +154,14 @@ describe('fetchFeed', () => {
         name: 'Visible',
         date: at('2026-06-10T22:00:00Z'),
         isOnline: false,
-        createdAt: at('2026-06-01T15:00:00Z'),
+        publishedAt: at('2026-06-01T15:00:00Z'),
       },
       {
         id: 'e2',
         name: 'Oculto',
         date: at('2026-06-20T22:00:00Z'),
         isOnline: false,
-        createdAt: at('2026-06-02T15:00:00Z'),
+        publishedAt: at('2026-06-02T15:00:00Z'),
       },
     ] as never);
     prismaMock.hiddenFeedItem.findMany.mockResolvedValue([{ itemId: 'evento-e2' }] as never);
@@ -169,28 +169,28 @@ describe('fetchFeed', () => {
     expect((await fetchFeed()).map((item) => item.id)).toEqual(['evento-e1']);
   });
 
-  it('announces events created on or before their date, skipping backfilled ones', async () => {
+  it('shows events published on or before their date, skipping backfilled ones', async () => {
     prismaMock.event.findMany.mockResolvedValue([
       {
         id: 'e1',
         name: 'Meetup',
         date: at('2026-06-10T22:00:00Z'),
         isOnline: false,
-        createdAt: at('2026-06-01T15:00:00Z'),
+        publishedAt: at('2026-06-01T15:00:00Z'),
       },
       {
         id: 'e2',
         name: 'Online talk',
         date: at('2026-06-20T22:00:00Z'),
         isOnline: true,
-        createdAt: at('2026-06-20T12:00:00Z'),
+        publishedAt: at('2026-06-20T12:00:00Z'),
       },
       {
         id: 'old',
         name: 'Backfilled',
         date: at('2024-01-01T22:00:00Z'),
         isOnline: false,
-        createdAt: at('2026-06-05T12:00:00Z'),
+        publishedAt: at('2026-06-05T12:00:00Z'),
       },
     ] as never);
     const feed = await fetchFeed();

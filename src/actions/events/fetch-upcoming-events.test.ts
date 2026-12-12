@@ -43,7 +43,10 @@ describe('fetchUpcomingEvents', () => {
     await fetchUpcomingEvents();
 
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { deletedAt: null }, orderBy: { date: 'asc' } }),
+      expect.objectContaining({
+        where: { deletedAt: null, publishedAt: { not: null } },
+        orderBy: { date: 'asc' },
+      }),
     );
   });
 });

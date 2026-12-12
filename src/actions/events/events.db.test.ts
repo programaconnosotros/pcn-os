@@ -9,6 +9,9 @@ import { fetchUpcomingEvents } from '@/actions/events/fetch-upcoming-events';
 import { fetchHomeEvents } from '@/actions/events/fetch-home-events';
 import { addEventOrganizer, removeEventOrganizer } from '@/actions/events/organizer-actions';
 import { getEventRegistrations } from '@/actions/events/get-event-registrations';
+import { setEventDraft } from '@/actions/events/event-publishing';
+import { registerEvent } from '@/actions/events/register-event';
+import { listEditableDrafts } from '@/lib/event-drafts';
 import { canManageEventById, canManageSomeEvent, getEventManager } from '@/lib/event-access';
 import type { EventFormData } from '@/schemas/event-schema';
 import { actAs } from '@/test/db/fixtures';
@@ -40,7 +43,7 @@ const createdEventId = async (data: EventFormData) => {
     () => null,
     (e: Error) => e,
   );
-  const match = error?.message.match(/^NEXT_REDIRECT:\/eventos\/(\w+)$/);
+  const match = error?.message.match(/^NEXT_REDIRECT:\/eventos\/(\w+)(\?anunciar)?$/);
   if (!match) throw error ?? new Error('createEvent no redirigió');
   return match[1];
 };
@@ -119,6 +122,51 @@ describe('createEvent', () => {
     ).rejects.toThrow('posterior a la fecha de inicio');
 
     expect(await prisma.event.count({ where: { name } })).toBe(0);
+  });
+});
+
+describe('draft events', () => {
+  it('a draft is created unannounced and stays out of every public list until published', async () => {
+    const admin = await createAdmin();
+    await actAs(admin.id);
+    const error = await createEvent(form(), { draft: true }).then(
+      () => null,
+      (e: Error) => e,
+    );
+    const id = error?.message.match(/^NEXT_REDIRECT:\/eventos\/(\w+)$/)?.[1];
+    expect(id).toBeDefined();
+
+    const row = await prisma.event.findUniqueOrThrow({ where: { id } });
+    expect(row).toMatchObject({ publishedAt: null, announcedAt: null });
+    expect(await prisma.notification.count({ where: { metadata: { contains: id } } })).toBe(0);
+    expect((await fetchEvents()).map((e) => e.id)).not.toContain(id);
+    expect((await fetchUpcomingEvents(1000)).map((e) => e.id)).not.toContain(id);
+    expect((await listEditableDrafts(admin)).map((e) => e.id)).toContain(id);
+
+    // Nobody can sign up to a draft.
+    const member = await createUser();
+    await actAs(member.id);
+    await expect(registerEvent(id!, { skipRedirect: true })).rejects.toThrow('no encontrado');
+    expect((await listEditableDrafts(member)).map((e) => e.id)).not.toContain(id);
+
+    await actAs(admin.id);
+    expect(await setEventDraft(id!, false)).toMatchObject({ draft: false, canAnnounce: true });
+    expect((await fetchEvents()).map((e) => e.id)).toContain(id);
+    expect((await fetchUpcomingEvents(1000)).map((e) => e.id)).toContain(id);
+    expect(await prisma.notification.count({ where: { metadata: { contains: id } } })).toBe(0);
+  });
+
+  it('only whoever can edit the event publishes it or takes it back to draft', async () => {
+    const event = await createTestEvent();
+    const stranger = await createUser();
+    await actAs(stranger.id);
+    await expect(setEventDraft(event.id, true)).rejects.toThrow('No tienes permisos');
+
+    const organizer = await createOrganizer(event.id);
+    await actAs(organizer.id);
+    expect(await setEventDraft(event.id, true)).toMatchObject({ draft: true });
+    expect((await fetchEvents()).map((e) => e.id)).not.toContain(event.id);
+    expect((await listEditableDrafts(organizer)).map((e) => e.id)).toContain(event.id);
   });
 });
 

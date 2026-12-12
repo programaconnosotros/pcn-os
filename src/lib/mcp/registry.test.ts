@@ -33,11 +33,11 @@ describe('MCP tool registry', () => {
   });
 
   // Each of these spends the small mcpNotify budget, so only tools whose action really notifies
-  // members belong here: creating an event or an announcement, and moving an event.
+  // members belong here: announcing an event, moving it, and creating an announcement.
   it('marks as notifying only the tools whose action notifies members', () => {
     expect(MCP_TOOLS.filter((tool) => tool.notifies).map((tool) => tool.name)).toEqual([
-      'create_event',
       'update_event',
+      'announce_event',
       'create_announcement',
     ]);
   });

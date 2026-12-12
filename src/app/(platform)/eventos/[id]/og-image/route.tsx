@@ -1,4 +1,5 @@
 import { fetchEvent } from '@/actions/events/fetch-event';
+import { isEventDraft } from '@/lib/event-visibility';
 import { renderTerminalCard } from '@/lib/og/terminal-card';
 
 // Link-preview card for events without a flyer. Not an `opengraph-image` file because that
@@ -7,7 +8,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const { id } = await params;
   const event = await fetchEvent(id);
 
-  if (!event) return new Response('Not found', { status: 404 });
+  if (!event || isEventDraft(event)) return new Response('Not found', { status: 404 });
 
   const date = new Intl.DateTimeFormat('es-AR', {
     day: 'numeric',

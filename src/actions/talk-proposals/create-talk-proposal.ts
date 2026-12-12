@@ -7,12 +7,13 @@ import { talkProposalSchema, TalkProposalFormData } from '@/schemas/talk-proposa
 import { notifyAdmins } from '@/actions/notifications/notify-admins';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { findSession } from '@/lib/session';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 export const createTalkProposal = async (eventId: string, data: TalkProposalFormData) => {
   await enforceRateLimit('createContent');
 
   const event = await prisma.event.findFirst({
-    where: { id: eventId, deletedAt: null },
+    where: { id: eventId, ...PUBLISHED_EVENT },
   });
 
   if (!event) {

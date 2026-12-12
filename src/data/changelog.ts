@@ -21,6 +21,26 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-12',
+    area: 'eventos',
+    title: 'Eventos en borrador y anuncio a mano',
+    description:
+      'Un evento se puede guardar como borrador: solo lo ven quienes pueden editarlo (en /eventos, en una sección "borradores"), no sale en el feed ni en el buscador y no acepta inscripciones. Desde su página se publica o se vuelve a borrador cuando quieras. Crear o publicar un evento ya no avisa a nadie: al publicarlo, un diálogo recomienda enviar el anuncio a toda la comunidad (notificación y email) y vos decidís si mandarlo ahora o más tarde, una sola vez por evento.',
+    authors: ['agustin-sanc'],
+    href: '/eventos',
+    audience: 'admins',
+  },
+  {
+    date: '2026-12-12',
+    area: 'mcp',
+    title: 'Borradores y anuncios de eventos desde el MCP',
+    description:
+      'create_event crea eventos como borrador con `draft: true` y ya no avisa a nadie; set_event_draft los publica o los vuelve a borrador, y announce_event manda el anuncio a toda la comunidad cuando lo pidas. list_events y get_event muestran si cada evento es borrador y cuándo se anunció.',
+    authors: ['agustin-sanc'],
+    href: '/admin/mcp',
+    audience: 'admins',
+  },
+  {
     date: '2026-12-10',
     area: 'feed',
     title: 'Noticias en el feed',

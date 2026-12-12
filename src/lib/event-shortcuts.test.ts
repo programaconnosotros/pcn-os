@@ -20,6 +20,7 @@ describe('findNextEventByShortcut', () => {
       expect.objectContaining({
         where: {
           deletedAt: null,
+          publishedAt: { not: null },
           shortcut: 'cowork',
           OR: [{ date: { gte: now } }, { endDate: { gte: now } }],
         },

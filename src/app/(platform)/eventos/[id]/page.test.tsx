@@ -4,6 +4,7 @@ import { fetchEvent } from '@/actions/events/fetch-event';
 import { getEventAnnouncements } from '@/actions/announcements/get-event-announcements';
 import { EventDetailClient } from '@/components/events/event-detail-client';
 import { EventPhotos } from '@/components/events/event-photos';
+import { EventPublishing } from '@/components/events/event-publishing';
 import { PastEventMemory } from '@/components/events/memory/past-event-memory';
 import { getEventCounts } from '@/lib/event-index';
 import { getWaitlistPosition } from '@/lib/event-waitlist';
@@ -53,6 +54,9 @@ jest.mock('@/components/announcements/event-announcements', () => ({
     </ul>
   ),
 }));
+jest.mock('@/components/events/event-publishing', () => ({
+  EventPublishing: jest.fn(() => <div data-testid="publishing" />),
+}));
 jest.mock('@/components/events/memory/past-event-memory', () => ({
   PastEventMemory: jest.fn(() => <div data-testid="memory" />),
 }));
@@ -81,9 +85,11 @@ const signIn = (user: { id?: string; role?: 'USER' | 'ADMIN' } = {}) => {
   jest.mocked(findSession).mockResolvedValue(session as never);
 };
 
-const renderPage = async (event: DetailEvent | null) => {
+const renderPage = async (event: DetailEvent | null, query: { anunciar?: string } = {}) => {
   jest.mocked(fetchEvent).mockResolvedValue(event);
-  return renderInPlatform((await EventDetailPage(params())) as ReactElement);
+  return renderInPlatform(
+    (await EventDetailPage({ ...params(), searchParams: Promise.resolve(query) })) as ReactElement,
+  );
 };
 
 const registrationProps = () => jest.mocked(EventDetailClient).mock.calls.at(-1)![0];
@@ -155,6 +161,49 @@ describe('EventDetailPage', () => {
   it('tells the visitor when the event does not exist', async () => {
     await renderPage(null);
     expect(screen.getByText('No encontramos este evento')).toBeInTheDocument();
+  });
+
+  it('hides a draft from anyone who cannot edit it, even its name in the metadata', async () => {
+    const draft = buildDetail({ publishedAt: null });
+    await renderPage(draft);
+    expect(screen.getByText('No encontramos este evento')).toBeInTheDocument();
+
+    signIn({ id: 'stranger' });
+    await renderPage(draft);
+    expect(screen.getAllByText('No encontramos este evento').length).toBeGreaterThan(0);
+
+    const metadata = await generateMetadata(params());
+    expect(metadata.title).toEqual({ absolute: MISSING_TAB_TITLE });
+    expect(metadata.robots).toEqual({ index: false });
+  });
+
+  it('shows a draft to whoever can edit it, with the controls to publish it', async () => {
+    signIn({ role: 'ADMIN' });
+    await renderPage(buildDetail({ publishedAt: null }));
+
+    expect(screen.getByTestId('publishing')).toBeInTheDocument();
+    expect(jest.mocked(EventPublishing).mock.calls.at(-1)![0]).toMatchObject({
+      eventId: 'e1',
+      isDraft: true,
+      isUpcoming: true,
+      offerAnnouncement: false,
+    });
+  });
+
+  it('offers to announce a newly created event, and shows no controls to visitors', async () => {
+    signIn({ role: 'ADMIN' });
+    await renderPage(buildDetail({ announcedAt: null }), { anunciar: '' });
+    expect(jest.mocked(EventPublishing).mock.calls.at(-1)![0]).toMatchObject({
+      isDraft: false,
+      announcedAt: null,
+      offerAnnouncement: true,
+    });
+
+    jest.mocked(EventPublishing).mockClear();
+    jest.mocked(findSession).mockResolvedValue(null as never);
+    mockCookies();
+    await renderPage(buildDetail());
+    expect(EventPublishing).not.toHaveBeenCalled();
   });
 
   it('shows an event that already ended as its memory', async () => {

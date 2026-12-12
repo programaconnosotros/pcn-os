@@ -20,6 +20,7 @@ import { visibleExtractedConsejos } from '@/lib/hidden-consejos';
 import { extractedTestimonials } from '@/data/testimonios-extraidos';
 import { technologyTimelines } from '@/data/opiniones-tecnologia';
 import type { RecommendationKind } from '@/generated/prisma/client';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 export type FeedKind =
   | 'evento'
@@ -94,20 +95,25 @@ const MAX_ITEMS = 80;
 
 const eventItems = async (): Promise<FeedItem[]> => {
   const events = await prisma.event.findMany({
-    where: { deletedAt: null },
-    orderBy: { createdAt: 'desc' },
+    where: PUBLISHED_EVENT,
+    orderBy: { publishedAt: 'desc' },
     // Extra rows make up for the past events filtered out below.
     take: PER_SOURCE * 2,
-    select: { id: true, name: true, date: true, isOnline: true, createdAt: true },
+    select: { id: true, name: true, date: true, isOnline: true, publishedAt: true },
   });
-  // An event loaded after it happened (e.g. backfilling history) isn't news on the day it was
-  // created, so only events announced on or before their own date show up.
-  const announced = events.filter((event) => toFeedDay(event.date) >= toFeedDay(event.createdAt));
-  return announced.slice(0, PER_SOURCE).map((event) => ({
+  // An event published after it happened (e.g. backfilling history) isn't news on the day it was
+  // published, so only events published on or before their own date show up. A draft enters the
+  // feed the day it's published.
+  const published = events.flatMap(({ publishedAt, ...event }) =>
+    publishedAt && toFeedDay(event.date) >= toFeedDay(publishedAt)
+      ? [{ ...event, publishedAt }]
+      : [],
+  );
+  return published.slice(0, PER_SOURCE).map((event) => ({
     id: `evento-${event.id}`,
     kind: 'evento',
-    day: toFeedDay(event.createdAt),
-    sortKey: event.createdAt.toISOString(),
+    day: toFeedDay(event.publishedAt),
+    sortKey: event.publishedAt.toISOString(),
     title: event.name,
     description: `Nuevo evento${event.isOnline ? ' online' : ''} para el ${toFeedDay(event.date)}. Sumate.`,
     href: `/eventos/${event.id}`,

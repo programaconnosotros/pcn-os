@@ -44,7 +44,7 @@ describe('GET /feed.xml', () => {
       expect.objectContaining({ where: { published: true }, take: 30 }),
     );
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { deletedAt: null }, take: 30 }),
+      expect.objectContaining({ where: { deletedAt: null, publishedAt: { not: null } }, take: 30 }),
     );
   });
 

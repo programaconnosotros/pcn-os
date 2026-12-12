@@ -5,6 +5,7 @@ import { cached } from '@/lib/cache';
 import { getAllCourses } from '@/lib/recommendations';
 import { visibleGalleryItem } from '@/lib/gallery';
 import { TRACKS } from './(platform)/entrevistas/questions/types';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://programaconnosotros.com';
 
@@ -63,7 +64,7 @@ const listSitemapRecords = cached(
     const [events, advice, testimonials, setups, projects, photos, threads, categories] =
       await Promise.all([
         prisma.event.findMany({
-          where: { deletedAt: null },
+          where: PUBLISHED_EVENT,
           select: { id: true, updatedAt: true },
         }),
         prisma.advice.findMany({ select: { id: true, updatedAt: true } }),

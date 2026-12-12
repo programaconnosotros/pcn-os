@@ -39,7 +39,7 @@ export type DbDomain =
   | 'auth'
   | 'sistema';
 
-export const DB_SCHEMA_UPDATED_AT = '2026-12-10';
+export const DB_SCHEMA_UPDATED_AT = '2026-12-12';
 
 export const dbEnums: { name: string; values: string[] }[] = [
   {
@@ -617,6 +617,16 @@ export const dbModels: DbModel[] = [
       },
       {
         name: 'deletedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'publishedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'announcedAt',
         type: 'DateTime',
         optional: true,
       },

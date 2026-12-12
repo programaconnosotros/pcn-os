@@ -29,6 +29,7 @@ const event = {
   capacity: 2,
   markedAsFull: false,
   externalRegistrationUrl: null,
+  publishedAt: new Date('2099-01-01T00:00:00Z'),
 };
 
 const waitingEntry = (id: string, userId: string) => ({

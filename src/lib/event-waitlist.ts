@@ -44,6 +44,7 @@ export const lockEvent = async (tx: Tx, eventId: string) => {
       capacity: true,
       markedAsFull: true,
       externalRegistrationUrl: true,
+      publishedAt: true,
     },
   });
 };

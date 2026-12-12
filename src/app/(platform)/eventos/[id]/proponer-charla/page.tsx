@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { fetchEvent } from '@/actions/events/fetch-event';
 import { NewTalkProposalForm } from '@/components/talk-proposals/new-talk-proposal-form';
 import { findSession } from '@/lib/session';
+import { isEventDraft } from '@/lib/event-visibility';
 import type { Metadata } from 'next';
 import { tabTitle } from '@/lib/tab-title';
 
@@ -28,7 +29,7 @@ const ProponerCharlaPage = async (props: { params: Promise<{ id: string }> }) =>
 
   const event = await fetchEvent(id);
 
-  if (!event || !event.callForSpeakersEnabled) {
+  if (!event || isEventDraft(event) || !event.callForSpeakersEnabled) {
     redirect(`/eventos/${id}`);
   }
 

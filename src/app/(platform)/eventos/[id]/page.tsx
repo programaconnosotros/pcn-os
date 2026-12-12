@@ -33,6 +33,8 @@ import { getEventCounts } from '@/lib/event-index';
 import { hasEventEnded } from '@/lib/event-status';
 import { PastEventMemory } from '@/components/events/memory/past-event-memory';
 import { MISSING_TAB_TITLE, tabTitle } from '@/lib/tab-title';
+import { isEventDraft } from '@/lib/event-visibility';
+import { EventPublishing } from '@/components/events/event-publishing';
 
 const Section = EventSection;
 
@@ -52,9 +54,11 @@ export async function generateMetadata(props: {
   const params = await props.params;
   const event = await getEvent(params.id);
 
-  if (!event) {
+  // A draft's name stays out of link previews and search engines.
+  if (!event || isEventDraft(event)) {
     return {
       title: { absolute: MISSING_TAB_TITLE },
+      ...(event && { robots: { index: false } }),
       description: 'El evento que buscas no existe o ha sido eliminado.',
     };
   }
@@ -90,13 +94,16 @@ export async function generateMetadata(props: {
   };
 }
 
-const EventDetailPage: React.FC<{ params: Promise<{ id: string }> }> = async (props) => {
+const EventDetailPage: React.FC<{
+  params: Promise<{ id: string }>;
+  searchParams?: Promise<{ anunciar?: string }>;
+}> = async (props) => {
   const params = await props.params;
   const id: string = params.id;
 
   // El evento y la sesión no dependen entre sí: se piden a la vez.
   const sessionId = (await cookies()).get('sessionId')?.value;
-  const [event, session] = await Promise.all([
+  const [found, session] = await Promise.all([
     getEvent(id),
     sessionId ? findSession(sessionId) : null,
   ]);
@@ -104,7 +111,11 @@ const EventDetailPage: React.FC<{ params: Promise<{ id: string }> }> = async (pr
   const isAdmin = session?.user.role === 'ADMIN';
   const userId: string | null = session?.userId ?? null;
   // Ambassadors editan los eventos que crearon; cualquier usuario, los que organiza
-  const canEdit = !!session && (isAdmin || (!!event && canEditEvent(session.user, event)));
+  const canEdit = !!session && (isAdmin || (!!found && canEditEvent(session.user, found)));
+  // Un borrador solo lo ven quienes pueden editarlo: para el resto no existe.
+  const event = found && (canEdit || !isEventDraft(found)) ? found : null;
+  // Recién creado (createEvent manda `?anunciar`): ofrece anunciarlo a la comunidad.
+  const offerAnnouncement = (await props.searchParams)?.anunciar !== undefined;
 
   if (!event) {
     return (
@@ -133,6 +144,17 @@ const EventDetailPage: React.FC<{ params: Promise<{ id: string }> }> = async (pr
   if (hasEventEnded(event)) {
     return <PastEventMemory event={event} canEdit={canEdit} isAdmin={isAdmin} />;
   }
+
+  const publishing = canEdit && (
+    <EventPublishing
+      eventId={event.id}
+      eventName={event.name}
+      isDraft={isEventDraft(event)}
+      announcedAt={event.announcedAt}
+      isUpcoming
+      offerAnnouncement={offerAnnouncement}
+    />
+  );
 
   // Verificar si el evento ya pasó
   const now = new Date();
@@ -255,6 +277,8 @@ const EventDetailPage: React.FC<{ params: Promise<{ id: string }> }> = async (pr
             }
           />
         </StickyHeader>
+
+        {publishing}
 
         <div className="mb-14 grid grid-cols-1 divide-y divide-pcnGreen-200 border border-pcnGreen-200 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:divide-x md:divide-y-0">
           {/* Columna principal — flyer */}

@@ -22,6 +22,12 @@ jest.mock('@/lib/youtube-metadata', () => ({
   })),
 }));
 
+// Announcing an event emails every member: nothing leaves the test.
+jest.mock('@/lib/email', () => ({
+  ...jest.requireActual('@/lib/email'),
+  sendEmails: jest.fn(async () => 0),
+}));
+
 /** Planted in every secret column; no tool output may contain any of them. */
 const CANARY = `canary-${uid()}`;
 
@@ -406,6 +412,51 @@ describe('tools', () => {
       capacity: 40,
       description: 'Un meetup virtual creado desde Claude.',
     });
+  });
+
+  it('creates a draft, publishes it and announces it once', async () => {
+    // Someone besides the admin, to receive the announcement.
+    await quickUser();
+    const date = new Date(Date.now() + 30 * 86_400_000).toISOString();
+    const created = await callTool(token, 'create_event', {
+      name: `Borrador MCP ${uid()}`,
+      description: 'Un evento que arranca como borrador.',
+      date,
+      isOnline: true,
+      draft: true,
+    });
+    expect(created.isError).toBe(false);
+    const { id } = created.json();
+    expect(await prisma.event.findUnique({ where: { id } })).toMatchObject({
+      publishedAt: null,
+      announcedAt: null,
+    });
+    const drafts = await callTool(token, 'list_events', { drafts: 'only', search: 'Borrador MCP' });
+    expect(drafts.json().items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id, draft: true })]),
+    );
+
+    // A draft can't be announced.
+    expect((await callTool(token, 'announce_event', { id })).isError).toBe(true);
+
+    const published = await callTool(token, 'set_event_draft', { id, draft: false });
+    expect(published.json()).toMatchObject({ draft: false, canAnnounce: true });
+    expect(await prisma.notification.count({ where: { metadata: { contains: id } } })).toBe(0);
+
+    const announced = await callTool(token, 'announce_event', { id });
+    expect(announced.isError).toBe(false);
+    expect((await prisma.event.findUnique({ where: { id } }))?.announcedAt).toBeInstanceOf(Date);
+    expect(
+      await prisma.notification.count({ where: { metadata: { contains: id } } }),
+    ).toBeGreaterThan(0);
+
+    const again = await callTool(token, 'announce_event', { id });
+    expect(again.isError).toBe(true);
+    expect(again.text).toContain('ya se anunció');
+
+    const backToDraft = await callTool(token, 'set_event_draft', { id, draft: true });
+    expect(backToDraft.json()).toMatchObject({ draft: true, canAnnounce: false });
+    expect((await prisma.event.findUnique({ where: { id } }))?.publishedAt).toBeNull();
   });
 
   it('explains what an in-person event is missing', async () => {

@@ -108,7 +108,11 @@ describe('getProfileTalks / getProfileEvents', () => {
     await expect(getProfileEvents('u1')).resolves.toEqual([{ id: 'e1' }]);
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { deletedAt: null, organizers: { some: { userId: 'u1' } } },
+        where: {
+          deletedAt: null,
+          publishedAt: { not: null },
+          organizers: { some: { userId: 'u1' } },
+        },
       }),
     );
   });

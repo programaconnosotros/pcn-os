@@ -15,7 +15,10 @@ describe('listEventIndex', () => {
     expect(result).toEqual(events);
     expect(result[0].date).toBeInstanceOf(Date);
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { deletedAt: null }, orderBy: { date: 'asc' } }),
+      expect.objectContaining({
+        where: { deletedAt: null, publishedAt: { not: null } },
+        orderBy: { date: 'asc' },
+      }),
     );
   });
 });
@@ -51,7 +54,7 @@ describe('getEventCounts', () => {
       catalogNumber: 7,
     });
     expect(prismaMock.event.count).toHaveBeenCalledWith({
-      where: { deletedAt: null, date: { lte: date } },
+      where: { deletedAt: null, publishedAt: { not: null }, date: { lte: date } },
     });
     expect(prismaMock.eventWaitlistEntry.count).toHaveBeenCalledWith({
       where: { eventId: 'e2', cancelledAt: null, promotedAt: null },

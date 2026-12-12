@@ -25,6 +25,7 @@ import { setupSelect } from '@/lib/setups';
 import { videoSpeakers } from '@/components/videos/videos';
 import { courseTeachers } from '@/app/(platform)/cursos/courses';
 import { getAllCourses, getArticles, getVideos } from '@/lib/recommendations';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 // One loader per profile section, so a tab only waits for its own data while the overview and
 // the tab counts reuse whatever the other loaders fetched. The ones that read the database are
@@ -124,7 +125,7 @@ export const getProfileEvents = cached(
   (userId: string) =>
     // Same shape as /eventos, so the profile shows them with its posters and exhibits.
     prisma.event.findMany({
-      where: { deletedAt: null, organizers: { some: { userId } } },
+      where: { ...PUBLISHED_EVENT, organizers: { some: { userId } } },
       include: {
         _count: {
           select: {

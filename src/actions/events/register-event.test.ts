@@ -57,6 +57,7 @@ const lockedEvent = {
   capacity: 2,
   markedAsFull: false,
   externalRegistrationUrl: null,
+  publishedAt: new Date('2099-01-01T00:00:00Z'),
 };
 
 const promotedUser = {
@@ -100,6 +101,15 @@ describe('registerEvent', () => {
   it('throws when the event is not found', async () => {
     signedIn();
     jest.mocked(lockEvent).mockResolvedValue(null);
+
+    await expect(registerEvent('event-1')).rejects.toThrow('Evento no encontrado');
+
+    expect(prismaMock.eventRegistration.create).not.toHaveBeenCalled();
+  });
+
+  it('treats a draft as not found', async () => {
+    signedIn();
+    jest.mocked(lockEvent).mockResolvedValue({ ...lockedEvent, publishedAt: null } as any);
 
     await expect(registerEvent('event-1')).rejects.toThrow('Evento no encontrado');
 

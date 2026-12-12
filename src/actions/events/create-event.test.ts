@@ -223,90 +223,29 @@ describe('createEvent dates and sponsors', () => {
     expect(data.capacity).toBeNull();
   });
 
-  it('notifies every other user about a future event, and nobody about a past one', async () => {
-    mockCookies({ sessionId: 'session-admin' });
-    prismaMock.session.findUnique.mockResolvedValue(adminSession as any);
-    prismaMock.event.create.mockResolvedValue({ id: 'event-5', name: 'Meetup' } as any);
-    prismaMock.user.findMany.mockResolvedValue([{ id: adminUser.id }, { id: 'u2' }] as any);
+  it('notifies nobody: announcing the event is a separate step', async () => {
     const date = new Date(Date.now() + 7 * 86_400_000).toISOString();
+    prismaMock.event.create.mockResolvedValue({ id: 'event-5', date: new Date(date) } as any);
 
     await expect(createEvent({ ...validEventData, date })).rejects.toThrow('NEXT_REDIRECT');
 
-    expect(prismaMock.user.findMany).toHaveBeenCalledWith({
-      where: { suspendedAt: null, deactivatedAt: null },
-      select: { id: true },
-    });
-    expect(prismaMock.notification.createMany).toHaveBeenCalledWith({
-      data: [
-        expect.objectContaining({
-          type: 'event_created',
-          userId: 'u2',
-          message: expect.stringContaining('"Meetup"'),
-          metadata: JSON.stringify({ eventId: 'event-5', href: '/eventos/event-5' }),
-        }),
-      ],
-    });
-
-    prismaMock.notification.createMany.mockClear();
-    await expect(createEvent(validEventData)).rejects.toThrow('NEXT_REDIRECT');
     expect(prismaMock.notification.createMany).not.toHaveBeenCalled();
-  });
-
-  it('emails every other verified user about a future event, and nobody about a past one', async () => {
-    mockCookies({ sessionId: 'session-admin' });
-    prismaMock.session.findUnique.mockResolvedValue(adminSession as any);
-    prismaMock.event.create.mockResolvedValue({
-      id: 'event-5',
-      name: 'Meetup',
-      isOnline: false,
-      placeName: 'GCBA HQ',
-      address: 'Diagonal Norte 1234',
-      city: 'Buenos Aires',
-    } as any);
-    prismaMock.user.findMany.mockResolvedValue([
-      { name: 'Ana López', email: 'ana@example.com' },
-      { name: 'Beto <b>', email: 'beto@example.com' },
-    ] as any);
-    const date = new Date(Date.now() + 7 * 86_400_000).toISOString();
-
-    await expect(createEvent({ ...validEventData, date })).rejects.toThrow('NEXT_REDIRECT');
-
-    expect(prismaMock.user.findMany).toHaveBeenCalledWith({
-      where: {
-        suspendedAt: null,
-        deactivatedAt: null,
-        emailVerified: true,
-        id: { not: adminUser.id },
-      },
-      select: { name: true, email: true },
-    });
-    const messages = jest.mocked(sendEmails).mock.calls[0][0];
-    expect(messages.map((message) => message.to)).toEqual(['ana@example.com', 'beto@example.com']);
-    expect(messages[0].subject).toBe('Nuevo evento: Meetup');
-    expect(messages[0].html).toContain('Ana');
-    expect(messages[0].html).toContain('GCBA HQ, Diagonal Norte 1234, Buenos Aires');
-    expect(messages[1].html).toContain('Beto');
-    expect(messages[1].html).not.toContain('<b>');
-
-    jest.mocked(sendEmails).mockClear();
-    await expect(createEvent(validEventData)).rejects.toThrow('NEXT_REDIRECT');
     expect(sendEmails).not.toHaveBeenCalled();
+    // A published upcoming event opens offering to announce it.
+    expect(redirect).toHaveBeenCalledWith('/eventos/event-5?anunciar');
+    expect((prismaMock.event.create.mock.calls[0][0] as any).data.publishedAt).toBeInstanceOf(Date);
   });
 
-  it('still creates the event and notifies in the app when the emails cannot go out', async () => {
-    mockCookies({ sessionId: 'session-admin' });
-    prismaMock.session.findUnique.mockResolvedValue(adminSession as any);
-    prismaMock.event.create.mockResolvedValue({ id: 'event-5', name: 'Meetup' } as any);
-    prismaMock.user.findMany.mockResolvedValue([
-      { id: 'u2', name: 'Ana', email: 'ana@example.com' },
-    ] as any);
-    jest.mocked(sendEmails).mockRejectedValueOnce(new Error('Resend: daily_quota_exceeded'));
+  it('saves a draft unpublished, without offering to announce it', async () => {
     const date = new Date(Date.now() + 7 * 86_400_000).toISOString();
+    prismaMock.event.create.mockResolvedValue({ id: 'event-6', date: new Date(date) } as any);
 
-    await expect(createEvent({ ...validEventData, date })).rejects.toThrow('NEXT_REDIRECT');
+    await expect(createEvent({ ...validEventData, date }, { draft: true })).rejects.toThrow(
+      'NEXT_REDIRECT',
+    );
 
-    expect(sendEmails).toHaveBeenCalled();
-    expect(prismaMock.notification.createMany).toHaveBeenCalled();
-    expect(redirect).toHaveBeenCalledWith('/eventos/event-5');
+    expect((prismaMock.event.create.mock.calls[0][0] as any).data.publishedAt).toBeNull();
+    expect(redirect).toHaveBeenCalledWith('/eventos/event-6');
+    expect(prismaMock.notification.createMany).not.toHaveBeenCalled();
   });
 });

@@ -5,6 +5,8 @@ import { RuledGrid } from '@/components/ui/ruled-grid';
 import { EventExhibit } from './event-exhibit';
 import { EventPoster } from './event-poster';
 import { hasEventEnded } from '@/lib/event-status';
+import { getCurrentSession } from '@/actions/auth/get-current-session';
+import { listEditableDrafts } from '@/lib/event-drafts';
 
 type EventWithCount = Awaited<ReturnType<typeof fetchEvents>>[number];
 
@@ -35,9 +37,12 @@ const SectionHeading = ({
 );
 
 export const EventsList: React.FC = async () => {
-  const events = await fetchEvents();
+  const [events, drafts] = await Promise.all([
+    fetchEvents(),
+    getCurrentSession().then((session) => listEditableDrafts(session?.user)),
+  ]);
 
-  if (events.length === 0) {
+  if (events.length === 0 && drafts.length === 0) {
     return (
       <EmptyState
         command="ls ~/eventos"
@@ -65,6 +70,21 @@ export const EventsList: React.FC = async () => {
 
   return (
     <div className="mb-14 flex flex-col gap-12">
+      {drafts.length > 0 && (
+        <section>
+          <SectionHeading
+            label="borradores"
+            count={drafts.length}
+            note="solo los ven quienes pueden editarlos. publicalos desde su página."
+          />
+          <RuledGrid className="grid-cols-1 md:grid-cols-2 2xl:grid-cols-3">
+            {drafts.map((event) => (
+              <EventPoster key={event.id} event={event} />
+            ))}
+          </RuledGrid>
+        </section>
+      )}
+
       <section>
         <SectionHeading label="en cartelera" count={upcoming.length} />
         {upcoming.length > 0 ? (

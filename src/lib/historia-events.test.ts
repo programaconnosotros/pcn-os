@@ -31,7 +31,11 @@ describe('getHistoriaEvents', () => {
     ]);
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { deletedAt: null, flyerImages: { hasSome: Object.values(HISTORIA_FLYERS) } },
+        where: {
+          deletedAt: null,
+          publishedAt: { not: null },
+          flyerImages: { hasSome: Object.values(HISTORIA_FLYERS) },
+        },
       }),
     );
   });

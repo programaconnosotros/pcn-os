@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { cached } from '@/lib/cache';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 /**
  * Every event that wasn't deleted, with just its name and dates, soonest first. Cached: the
@@ -9,7 +10,7 @@ export const listEventIndex = cached(
   'event-index',
   () =>
     prisma.event.findMany({
-      where: { deletedAt: null },
+      where: PUBLISHED_EVENT,
       orderBy: { date: 'asc' },
       select: { id: true, name: true, date: true, endDate: true },
     }),
@@ -43,7 +44,7 @@ export const getEventCounts = cached(
       prisma.eventWaitlistEntry.count({
         where: { eventId, cancelledAt: null, promotedAt: null },
       }),
-      event ? prisma.event.count({ where: { deletedAt: null, date: { lte: event.date } } }) : 0,
+      event ? prisma.event.count({ where: { ...PUBLISHED_EVENT, date: { lte: event.date } } }) : 0,
     ]);
     const active = registrations
       .filter((row) => row.cancelledAt === null)

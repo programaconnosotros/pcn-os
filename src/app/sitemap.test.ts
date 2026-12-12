@@ -63,7 +63,7 @@ describe('sitemap', () => {
       lastModified: new Date(extracted.conversation.date),
     });
     expect(prismaMock.event.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { deletedAt: null } }),
+      expect.objectContaining({ where: { deletedAt: null, publishedAt: { not: null } } }),
     );
   });
 

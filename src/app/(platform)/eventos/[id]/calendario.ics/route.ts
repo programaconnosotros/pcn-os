@@ -1,11 +1,12 @@
 import { fetchEvent } from '@/actions/events/fetch-event';
+import { isEventDraft } from '@/lib/event-visibility';
 import { createIcsFile } from '@/lib/ics';
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const event = await fetchEvent(id);
 
-  if (!event) return new Response('Not found', { status: 404 });
+  if (!event || isEventDraft(event)) return new Response('Not found', { status: 404 });
 
   return new Response(createIcsFile(event), {
     headers: {

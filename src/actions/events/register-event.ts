@@ -45,7 +45,8 @@ export const registerEvent = async (
       // Bloquear el evento: el chequeo de cupo y el alta pasan sin que nadie más se meta
       const event = await lockEvent(tx, eventId);
 
-      if (!event) {
+      // Un borrador todavía no acepta inscripciones: solo lo ven quienes lo gestionan
+      if (!event || !event.publishedAt) {
         throw new Error('Evento no encontrado');
       }
 

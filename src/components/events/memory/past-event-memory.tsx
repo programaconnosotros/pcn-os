@@ -20,6 +20,8 @@ import { FlyerCredits } from '@/components/events/flyer-credits';
 import { MemoryCoverFraming } from './memory-cover-framing';
 import { MemoryMosaic } from './memory-mosaic';
 import { MemoryTalks } from './memory-talks';
+import { EventPublishing } from '@/components/events/event-publishing';
+import { isEventDraft } from '@/lib/event-visibility';
 
 type Event = NonNullable<Awaited<ReturnType<typeof fetchEvent>>>;
 
@@ -102,6 +104,16 @@ export async function PastEventMemory({
           }
         />
       </StickyHeader>
+
+      {canEdit && (
+        <EventPublishing
+          eventId={event.id}
+          eventName={event.name}
+          isDraft={isEventDraft(event)}
+          announcedAt={event.announcedAt}
+          isUpcoming={false}
+        />
+      )}
 
       <article className="mb-14 divide-y divide-pcnGreen-200 border border-pcnGreen-200">
         <MemoryHero

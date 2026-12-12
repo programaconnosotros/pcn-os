@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma';
 import { cached } from '@/lib/cache';
 import { buildRssFeed, type FeedItem } from '@/lib/rss';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://programaconnosotros.com';
 const ITEMS_PER_SOURCE = 30;
@@ -29,8 +30,8 @@ const loadFeedSources = cached(
         select: { id: true, title: true, content: true, createdAt: true, eventId: true },
       }),
       prisma.event.findMany({
-        where: { deletedAt: null },
-        orderBy: { createdAt: 'desc' },
+        where: PUBLISHED_EVENT,
+        orderBy: { publishedAt: 'desc' },
         take: ITEMS_PER_SOURCE,
         select: {
           id: true,
@@ -41,6 +42,7 @@ const loadFeedSources = cached(
           placeName: true,
           city: true,
           createdAt: true,
+          publishedAt: true,
         },
       }),
       prisma.talk.findMany({
@@ -81,7 +83,7 @@ export async function GET() {
         description: [formatEventDate(e.date), place, truncate(e.description)]
           .filter(Boolean)
           .join(' · '),
-        date: e.createdAt,
+        date: e.publishedAt ?? e.createdAt,
         category: 'Eventos',
       };
     }),

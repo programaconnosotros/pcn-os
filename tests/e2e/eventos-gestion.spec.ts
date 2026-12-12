@@ -49,10 +49,11 @@ const fillInPersonEvent = async (page: Page, name: string) => {
   await page.getByLabel('Dirección').fill('Calle Falsa 123');
 };
 
-/** Un evento futuro avisa a toda la comunidad: el formulario lo confirma antes de crearlo. */
-const confirmNotice = async (page: Page, action: string) => {
-  const dialog = page.getByRole('alertdialog', { name: 'Esto le avisa a la comunidad' });
-  await dialog.getByRole('button', { name: `${action} y avisar` }).click();
+/** Crear un evento futuro no avisa a nadie: su página abre recomendando anunciarlo. */
+const skipAnnouncement = async (page: Page) => {
+  const dialog = page.getByRole('alertdialog', { name: '¿Anunciar el evento a la comunidad?' });
+  await dialog.getByRole('button', { name: 'ahora no' }).click();
+  await expect(dialog).toHaveCount(0);
 };
 
 /** Espera a que la edición termine y vuelva al detalle del evento. */
@@ -72,9 +73,9 @@ test.describe('as an admin', () => {
     await fillInPersonEvent(page, name);
     await page.getByLabel('Cupo máximo').fill('30');
     await page.getByRole('button', { name: 'crearEvento();' }).click();
-    await confirmNotice(page, 'crearEvento');
 
     await page.waitForURL((url) => /^\/eventos\/(?!nuevo)[^/]+$/.test(url.pathname));
+    await skipAnnouncement(page);
     const eventId = new URL(page.url()).pathname.split('/').pop()!;
     await expect(page.getByRole('heading', { name }).first()).toBeVisible();
     await expect(page.getByText('Quedan 30 lugares disponibles.')).toBeVisible();
@@ -90,6 +91,38 @@ test.describe('as an admin', () => {
     expect(event.city).toBe('Córdoba');
     expect(event.createdById).toBe(adminId);
     expect(event.organizers.map((organizer) => organizer.userId)).toEqual([adminId]);
+  });
+
+  test('saves a draft, publishes it and announces it only when asked', async ({ page, db }) => {
+    const name = `Borrador ${uniqueId(PREFIX)}`;
+    await gotoReady(page, '/eventos/nuevo');
+    await fillInPersonEvent(page, name);
+    await page.getByRole('button', { name: 'guardarBorrador();' }).click();
+
+    await page.waitForURL((url) => /^\/eventos\/(?!nuevo)[^/]+$/.test(url.pathname));
+    const main = page.getByRole('main');
+    await expect(main.getByText('borrador', { exact: true })).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    const eventId = new URL(page.url()).pathname.split('/').pop()!;
+    expect(await db.event.findUniqueOrThrow({ where: { id: eventId } })).toMatchObject({
+      publishedAt: null,
+      announcedAt: null,
+    });
+
+    await main.getByRole('button', { name: 'publicar();' }).click();
+    const dialog = page.getByRole('alertdialog', { name: '¿Anunciar el evento a la comunidad?' });
+    await expect(dialog).toBeVisible();
+    await expect
+      .poll(async () => (await db.event.findUniqueOrThrow({ where: { id: eventId } })).publishedAt)
+      .not.toBeNull();
+    expect((await db.event.findUniqueOrThrow({ where: { id: eventId } })).announcedAt).toBeNull();
+
+    await dialog.getByRole('button', { name: 'enviar anuncio' }).click();
+    await expect(dialog).toHaveCount(0);
+    await expect(main.getByText(/anunciado a la comunidad el/)).toBeVisible();
+    expect(
+      (await db.event.findUniqueOrThrow({ where: { id: eventId } })).announcedAt,
+    ).not.toBeNull();
   });
 
   test('TC-EVT-010 Validaciones del formulario de evento', async ({ page, db }) => {
@@ -165,9 +198,9 @@ test.describe('as an admin', () => {
     await expect(page.getByLabel('Dirección')).toHaveCount(0);
     await page.getByLabel('Link de transmisión').fill('https://meet.google.com/e2e-evt');
     await page.getByRole('button', { name: 'crearEvento();' }).click();
-    await confirmNotice(page, 'crearEvento');
 
     await page.waitForURL((url) => /^\/eventos\/(?!nuevo)[^/]+$/.test(url.pathname));
+    await skipAnnouncement(page);
     await expect(page.getByRole('link', { name: 'ver transmisión' })).toBeVisible();
     const event = await db.event.findFirstOrThrow({ where: { name } });
     expect(event.isOnline).toBe(true);

@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma';
 import { visibleGalleryItem } from '@/lib/gallery';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 /**
  * Finds the next upcoming event that has the given shortcut slug.
@@ -11,7 +12,7 @@ export async function findNextEventByShortcut(slug: string) {
 
   return prisma.event.findFirst({
     where: {
-      deletedAt: null,
+      ...PUBLISHED_EVENT,
       shortcut: slug.toLowerCase(),
       OR: [{ date: { gte: now } }, { endDate: { gte: now } }],
     },

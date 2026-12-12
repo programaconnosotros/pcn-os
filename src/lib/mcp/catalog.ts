@@ -21,6 +21,13 @@ export const MCP_TOOL_CATALOG: McpToolSummary[] = [
   },
   { name: 'create_event', title: 'Crear un evento', area: 'eventos', kind: 'write' },
   { name: 'update_event', title: 'Editar un evento', area: 'eventos', kind: 'write' },
+  {
+    name: 'set_event_draft',
+    title: 'Publicar o volver a borrador',
+    area: 'eventos',
+    kind: 'write',
+  },
+  { name: 'announce_event', title: 'Anunciar un evento', area: 'eventos', kind: 'write' },
   { name: 'list_announcements', title: 'Listar anuncios', area: 'anuncios', kind: 'read' },
   { name: 'create_announcement', title: 'Crear un anuncio', area: 'anuncios', kind: 'write' },
   { name: 'update_announcement', title: 'Editar un anuncio', area: 'anuncios', kind: 'write' },

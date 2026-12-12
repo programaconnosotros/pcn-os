@@ -2,6 +2,10 @@ import { z } from 'zod';
 import prisma from '@/lib/prisma';
 import { createEventRecord } from '@/actions/events/create-event';
 import { updateEventRecord } from '@/actions/events/update-event';
+import {
+  announceEvent as announceEventAction,
+  setEventDraft,
+} from '@/actions/events/event-publishing';
 import type { EventFormData } from '@/schemas/event-schema';
 import { UNTRUSTED_NOTE, defineTool } from '../define';
 import { ToolInputError } from '../output';
@@ -22,6 +26,8 @@ const EVENT_LIST_SELECT = {
   callForSpeakersEnabled: true,
   externalRegistrationUrl: true,
   shortcut: true,
+  publishedAt: true,
+  announcedAt: true,
   deletedAt: true,
   _count: {
     select: {
@@ -76,17 +82,23 @@ const listEvents = defineTool({
   area: 'eventos',
   kind: 'read',
   description:
-    'Eventos de la comunidad con su fecha, lugar, cupo e inscriptos activos. Por defecto los próximos primero; `when` elige próximos, pasados o todos.',
+    'Eventos de la comunidad con su fecha, lugar, cupo e inscriptos activos, si es borrador (`draft`) y cuándo se anunció a la comunidad (`announcedAt`). Por defecto los próximos primero; `when` elige próximos, pasados o todos.',
   input: z.object({
     when: z.enum(['upcoming', 'past', 'all']).default('upcoming'),
+    drafts: z
+      .enum(['include', 'only', 'exclude'])
+      .default('include')
+      .describe('Borradores: incluirlos (por defecto), solo ellos o ninguno.'),
     search: searchText.optional().describe('Parte del nombre del evento.'),
     includeDeleted: z.boolean().default(false).describe('Incluir los eventos borrados.'),
     ...page,
   }),
-  handler: async ({ when, search, includeDeleted, ...pagination }) => {
+  handler: async ({ when, drafts, search, includeDeleted, ...pagination }) => {
     const now = new Date();
     const where = {
       ...(includeDeleted ? {} : { deletedAt: null }),
+      ...(drafts === 'only' && { publishedAt: null }),
+      ...(drafts === 'exclude' && { publishedAt: { not: null } }),
       ...(when === 'upcoming' && { date: { gte: now } }),
       ...(when === 'past' && { date: { lt: now } }),
       ...(search && { name: { contains: search, mode: 'insensitive' as const } }),
@@ -103,6 +115,7 @@ const listEvents = defineTool({
     return listResult(
       items.map(({ _count, ...event }) => ({
         ...event,
+        draft: event.publishedAt === null,
         path: `/eventos/${event.id}`,
         registrations: _count.registrations,
         waitlist: _count.waitlistEntries,
@@ -156,6 +169,7 @@ const getEvent = defineTool({
     const { _count, organizers, ...rest } = event;
     return {
       ...rest,
+      draft: event.publishedAt === null,
       path: `/eventos/${event.id}`,
       organizers: organizers.map((organizer) => organizer.user),
       registrations: _count.registrations,
@@ -209,13 +223,24 @@ const createEvent = defineTool({
   title: 'Crear un evento',
   area: 'eventos',
   kind: 'write',
-  notifies: true,
   description:
-    'Crea un evento, con vos como organizador. Si es a futuro, AVISA A TODA LA COMUNIDAD (notificación y email a cada miembro): confirmá los datos con quien lo pidió antes de llamarla. Un evento presencial necesita ciudad, lugar y dirección.',
-  input: z.object(eventFields),
-  handler: async (args) => {
-    const event = await createEventRecord(args satisfies EventFormData);
-    return { id: event.id, name: event.name, path: `/eventos/${event.id}` };
+    'Crea un evento, con vos como organizador. Con `draft: true` queda como borrador: solo lo ven quienes pueden editarlo, hasta publicarlo con set_event_draft. No avisa a nadie: el anuncio a la comunidad es announce_event, aparte. Un evento presencial necesita ciudad, lugar y dirección.',
+  input: z.object({
+    ...eventFields,
+    draft: z.boolean().default(false).describe('true para crearlo como borrador, sin publicar.'),
+  }),
+  handler: async ({ draft, ...args }) => {
+    const event = await createEventRecord(args satisfies EventFormData, { draft });
+    return {
+      id: event.id,
+      name: event.name,
+      path: `/eventos/${event.id}`,
+      draft,
+      ...(!draft &&
+        event.date > new Date() && {
+          next: 'Publicado y sin anunciar. Preguntá si quiere anunciarlo a la comunidad (announce_event).',
+        }),
+    };
   },
 });
 
@@ -287,4 +312,41 @@ const updateEvent = defineTool({
   },
 });
 
-export const eventTools = [listEvents, getEvent, getEventRegistrations, createEvent, updateEvent];
+const setDraft = defineTool({
+  name: 'set_event_draft',
+  title: 'Publicar o volver a borrador',
+  area: 'eventos',
+  kind: 'write',
+  description:
+    'Publica un evento borrador (`draft: false`: aparece en /eventos, el feed y el buscador, y acepta inscripciones) o lo vuelve a borrador (`draft: true`: solo lo ven quienes pueden editarlo). No avisa a nadie. Si `canAnnounce` vuelve true, el evento todavía no se anunció: recomendá anunciarlo y preguntá antes de llamar a announce_event.',
+  input: z.object({ id: idArg, draft: z.boolean() }),
+  handler: async ({ id, draft }) => {
+    const result = await setEventDraft(id, draft);
+    return { ...result, path: `/eventos/${id}` };
+  },
+});
+
+const announceEvent = defineTool({
+  name: 'announce_event',
+  title: 'Anunciar un evento',
+  area: 'eventos',
+  kind: 'write',
+  notifies: true,
+  description:
+    'Anuncia un evento publicado y futuro a TODA LA COMUNIDAD: notificación en la app y email a cada miembro. Se manda una sola vez por evento. Confirmá con quien lo pidió antes de llamarla.',
+  input: z.object({ id: idArg }),
+  handler: async ({ id }) => {
+    const result = await announceEventAction(id);
+    return { ...result, path: `/eventos/${id}` };
+  },
+});
+
+export const eventTools = [
+  listEvents,
+  getEvent,
+  getEventRegistrations,
+  createEvent,
+  updateEvent,
+  setDraft,
+  announceEvent,
+];

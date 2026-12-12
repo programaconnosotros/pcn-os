@@ -22,6 +22,7 @@ import {
   searchForumPosts,
   searchMembers,
 } from '@/lib/search/full-text';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 const MAX_QUERY_LENGTH = 100;
 const DB_CANDIDATES = 20;
@@ -44,7 +45,7 @@ const loadSearchCorpus = cached(
       jobOffers,
     ] = await Promise.all([
       prisma.event.findMany({
-        where: { deletedAt: null },
+        where: PUBLISHED_EVENT,
         orderBy: { date: 'desc' },
         select: {
           id: true,

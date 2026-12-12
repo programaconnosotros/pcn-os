@@ -4,6 +4,7 @@ import { cached } from '@/lib/cache';
 import { HISTORIA_FLYERS } from '@/components/historia/event-flyers';
 import { visibleGalleryItem } from '@/lib/gallery';
 import { signGallerySrc } from '@/lib/gallery-signing';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 const PHOTOS_PER_EVENT = 8;
 
@@ -44,7 +45,7 @@ const listHistoriaEvents = cached(
   'historia-events',
   async () => {
     const events = await prisma.event.findMany({
-      where: { deletedAt: null, flyerImages: { hasSome: Object.values(HISTORIA_FLYERS) } },
+      where: { ...PUBLISHED_EVENT, flyerImages: { hasSome: Object.values(HISTORIA_FLYERS) } },
       select: {
         id: true,
         name: true,

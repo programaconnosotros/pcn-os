@@ -28,6 +28,7 @@ import {
   MapIcon,
   ImageIcon,
   TicketPercent,
+  FileText,
 } from 'lucide-react';
 import { MultiFileUpload } from '@/components/ui/multi-file-upload';
 import Link from 'next/link';
@@ -59,7 +60,7 @@ import {
 
 type EventFormProps = {
   defaultValues?: Partial<EventFormData>;
-  onSubmit: (_values: EventFormData) => Promise<void>;
+  onSubmit: (_values: EventFormData, _options: { draft: boolean }) => Promise<void>;
   submitLabel?: string;
   cancelHref?: string;
   // Botón para completar el evento con IA a partir de los flyers (solo admins: son quienes suben flyers).
@@ -69,6 +70,8 @@ type EventFormProps = {
    * confirm before sending, so nobody mails the whole community by accident.
    */
   notificationNotice?: (_values: EventFormData) => string | null;
+  /** Adds a "save as draft" button: the event is saved without publishing it. */
+  draftOption?: boolean;
 };
 
 export function EventForm({
@@ -78,6 +81,7 @@ export function EventForm({
   cancelHref = '/eventos',
   flyerAgent = false,
   notificationNotice,
+  draftOption = false,
 }: EventFormProps) {
   const form = useForm<EventFormData>({
     resolver: zodResolver(eventSchema),
@@ -130,14 +134,17 @@ export function EventForm({
     await submit(values);
   };
 
-  const submit = async (values: EventFormData) => {
+  const submit = async (values: EventFormData, draft = false) => {
     setIsSubmitting(true);
     try {
-      await onSubmit({
-        ...values,
-        date: toUtcIso(values.date),
-        endDate: values.endDate ? toUtcIso(values.endDate) : '',
-      });
+      await onSubmit(
+        {
+          ...values,
+          date: toUtcIso(values.date),
+          endDate: values.endDate ? toUtcIso(values.endDate) : '',
+        },
+        { draft },
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -764,6 +771,18 @@ export function EventForm({
               <Save className="mr-2 h-4 w-4" />
               {submitLabel}
             </Button>
+            {draftOption && (
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                disabled={isSubmitting}
+                onClick={form.handleSubmit((values) => submit(values, true))}
+              >
+                <FileText className="mr-2 h-4 w-4" />
+                guardarBorrador();
+              </Button>
+            )}
             <Link href={cancelHref} className="flex-1">
               <Button type="button" variant="outline" className="w-full" disabled={isSubmitting}>
                 cancelar();

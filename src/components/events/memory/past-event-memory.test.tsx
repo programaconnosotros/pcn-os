@@ -7,6 +7,10 @@ import { SidebarProvider } from '@/components/ui/sidebar';
 import { buildEvent } from '@/test/events';
 import { PastEventMemory } from './past-event-memory';
 
+jest.mock('@/actions/events/event-publishing', () => ({
+  setEventDraft: jest.fn(),
+  announceEvent: jest.fn(),
+}));
 jest.mock('@/actions/sponsors/track-sponsor-click', () => ({ trackSponsorClick: jest.fn() }));
 
 jest.mock('@/actions/talks/fetch-public-talks', () => ({ fetchPublicTalks: jest.fn() }));

@@ -3,14 +3,13 @@
 import prisma from '@/lib/prisma';
 import { cached } from '@/lib/cache';
 import { visibleGalleryItem } from '@/lib/gallery';
+import { PUBLISHED_EVENT } from '@/lib/event-visibility';
 
 const listEvents = cached(
   'events',
   () =>
     prisma.event.findMany({
-      where: {
-        deletedAt: null,
-      },
+      where: PUBLISHED_EVENT,
       orderBy: { date: 'desc' },
       include: {
         _count: {

@@ -1,9 +1,14 @@
 import { render, screen, within } from '@testing-library/react';
 import { fetchEvents } from '@/actions/events/fetch-events';
 import { buildEvent } from '@/test/events';
+import { listEditableDrafts } from '@/lib/event-drafts';
 import { EventsList } from './events-list';
 
 jest.mock('@/actions/events/fetch-events', () => ({ fetchEvents: jest.fn() }));
+jest.mock('@/actions/auth/get-current-session', () => ({
+  getCurrentSession: jest.fn(async () => null),
+}));
+jest.mock('@/lib/event-drafts', () => ({ listEditableDrafts: jest.fn(async () => []) }));
 
 const renderList = async () => render((await EventsList({})) as React.ReactElement);
 
@@ -62,5 +67,19 @@ describe('EventsList', () => {
     await renderList();
 
     expect(screen.queryByText(/museo/)).not.toBeInTheDocument();
+  });
+
+  it('lists the drafts whoever can edit them sees, apart from the published events', async () => {
+    jest.mocked(fetchEvents).mockResolvedValue([]);
+    jest
+      .mocked(listEditableDrafts)
+      .mockResolvedValue([buildEvent({ id: 'd1', name: 'Borrador', publishedAt: null })] as never);
+
+    await renderList();
+
+    const [drafts, upcoming] = screen.getAllByRole('heading', { level: 2 });
+    expect(drafts).toHaveTextContent('borradores(1)');
+    expect(upcoming).toHaveTextContent('en cartelera(0)');
+    expect(screen.getByRole('heading', { level: 3, name: 'Borrador' })).toBeInTheDocument();
   });
 });
