@@ -69,13 +69,29 @@ Unidad base: 8 px (el sitio usa 4 px; en 1080 se duplica).
 | Post IG cuadrado      | 1080 × 1080                | 72              | igual                                 | Solo para carruseles mixtos                                               |
 | Story IG              | 1080 × 1920                | 72              | 250 arriba, 340 abajo libres de texto | Dejar un hueco punteado para el sticker de link                           |
 | Post LinkedIn         | 1080 × 1350                | 72              | igual que IG                          | Se reutiliza la misma pieza que en IG                                     |
-| Carrusel LinkedIn     | PDF de páginas 1080 × 1350 | 72              | igual                                 | Una idea por página                                                       |
+| Carrusel LinkedIn     | PDF de páginas 1080 × 1350 | 72              | igual                                 | Siempre PDF, nunca imágenes sueltas. Una idea por página                  |
 | Preview de link       | 1200 × 627                 | 64              | centro                                | Solo si se comparte un link sin imagen propia                             |
 
 Estructura de un post:
 1. Fila superior (y = 72): solo el label de categoría (`// evento online`). Sin logo: el avatar y el nombre del perfil ya están arriba a la izquierda en el feed, y repetirlos se lee doble.
 2. Ventana PCN OS desde y = 128 hasta 120 px antes del borde inferior, con padding interno de 48.
 3. Pie (fuera de la ventana): una línea de label con datos chicos (gratis, cupos, cierre) y, si hace falta, la firma.
+
+### Carruseles
+
+- **Un anuncio, un carrusel.** Todo lo de un mismo tema va en una sola publicación: no se parte en un post con el flyer y otro con las preguntas frecuentes. Así los likes, comentarios y guardados quedan juntos y el que llega ve todo en un lugar.
+- **Orden de un anuncio de evento:**
+  1. Portada: el flyer (plantilla `post-evento`), con fecha, hora, dónde y el CTA.
+  2. Qué es y cómo funciona, en una o dos páginas.
+  3. Preguntas frecuentes: tres o cuatro preguntas cortas por página.
+  4. Cierre: el CTA otra vez y la firma.
+- **Largo:** de 4 a 7 páginas. Todas en 1080 × 1350, con la misma ventana y el mismo fondo, para que se lea como una sola pieza.
+- **Instagram:** se sube cada página como imagen, en orden.
+- **LinkedIn:** se sube como documento PDF con las mismas páginas, porque LinkedIn solo muestra un carrusel deslizable si es un PDF. El título del documento es el nombre de lo que se anuncia. Para armar el PDF desde las imágenes:
+
+```bash
+python3 -c "import sys; from PIL import Image; p=[Image.open(f).convert('RGB') for f in sys.argv[2:]]; p[0].save(sys.argv[1], save_all=True, append_images=p[1:])" carrusel.pdf 01.png 02.png 03.png
+```
 
 ## 6. Componentes
 
@@ -130,6 +146,8 @@ Estructura de un post:
 - Fondos `#000` o textos `#fff` puros.
 - Emojis dentro de la imagen.
 - Logo o nombre de la comunidad arriba a la izquierda (duplica el perfil).
+- Partir un mismo anuncio en varios posts (el flyer en uno, las preguntas frecuentes en otro).
+- Carruseles de LinkedIn subidos como imágenes sueltas en lugar de PDF.
 - Fotos de stock e ilustraciones genéricas de "programador con hoodie".
 
 ## 12. Plantillas
@@ -159,3 +177,4 @@ python3 scripts/redes/render-plantillas.py package/dist/fonts public/logo.webp d
 - [ ] Nada importante fuera de la zona segura del formato.
 - [ ] Copy con voseo, sin ciudad, sin emojis en la imagen.
 - [ ] Se lee a tamaño de celular (texto de 20 px o más).
+- [ ] Si es carrusel: todo el tema en una sola publicación; en LinkedIn, subido como PDF.
