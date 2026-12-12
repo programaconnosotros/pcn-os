@@ -111,14 +111,10 @@ def pie(d, W, H, M, s, c=MUTED, size=20):
     bottom = MONO(size, 'Medium').getbbox(s.upper())[3]
     return label(d, (M, H - M - bottom), s, c, size)
 
-def cta(d, xy, s, size=34):
-    f = MONO(size, 'Medium')
-    x, y = xy
-    tw = d.textlength(s, font=f)
-    box = [x, y, x + tw + 64, y + size + 44]
-    d.rectangle(box, fill=GREEN)
-    d.text((x + 32, y + 20), s, font=f, fill=BLACK)
-    return box
+def cta(d, xy, accion, destino='', size=28):
+    """CTA como línea de texto, no como botón: la imagen no se puede tocar.
+    Dice qué hacer y dónde: `> Inscribite en programaconnosotros.com/showcase`."""
+    return runs(d, xy, [('> ', GREEN), (accion, FG), (destino, GREEN)], MONO(size, 'Medium'))
 
 def ruled(d, x0, y0, w, cells, h=128):
     """RuledGrid: celdas que comparten hairlines, sin gap."""
@@ -148,15 +144,14 @@ def evento():
     y += 120
     ex = text(d, (x, y), 'de proyectos.', hf, GREEN, tracking=-0.03)
     caret(d, ex + 8, y + 22, 92, 50)
-    y += 160
+    y += 173  # título → bajada: 64 px
     sf = SANS(36)
     d.text((x, y), 'Mostrá lo que estás construyendo.', font=sf, fill=FG)
     d.text((x, y + 48), 'Demos de 7 minutos.', font=sf, fill=MUTED)
-    y += 150
+    y += 162  # bajada → panel de datos: 80 px
     ruled(d, x, y, W - 2 * x, [('fecha', 'vie 18 dic'), ('hora', '18:00'), ('dónde', 'Meet')])
-    y += 128 + 72
-    b = cta(d, (x, y), 'anotarme();')
-    text(d, (b[2] + 28, y + 26), '→ programaconnosotros.com/showcase', MONO(24), MUTED)
+    y += 128 + 76  # panel → CTA: 80 px
+    cta(d, (x, y), 'Inscribite en ', 'programaconnosotros.com/showcase')
     # La URL completa del CTA ya firma la pieza: no se repite abajo.
     # El resto (quién puede sumarse, cómo funciona) va en el caption.
     pie(d, W, H, M, 'gratis · anotate hasta el mié 16')
@@ -170,23 +165,22 @@ def recomendacion():
     window(d, (M, 128, W - M, H - 120), '~/lectura')
     x = M + 48; y = 128 + 64 + 64
     runs(d, (x, y), [('$ ', GREEN), ('cat recomendacion.md', FG)], MONO(26))
-    y += 76
+    y += 84  # prompt → línea de tipo: 64 px
     text(d, (x, y), '> libro · arquitectura · nivel intermedio', MONO(24), GREEN)
-    y += 60
+    y += 75  # línea de tipo → título: 64 px
     hf = MONO(80, 'SemiBold')
     for line in ['Designing', 'Data-Intensive', 'Applications']:
         text(d, (x, y), line, hf, FG, tracking=-0.03); y += 92
     y += 8
     runs(d, (x, y), [('@ ', GREEN), ('Martin Kleppmann', MUTED)], MONO(28))
-    y += 84
+    y += 110  # autor → lista con borde: 80 px
     # lista con borde izquierdo (como la del hero): border-l pcnGreen/30
     d.line([(x, y), (x, y + 190)], fill=g(0.3), width=2)
     bf = MONO(28)
     for item in ['qué pasa de verdad adentro de una base', 'replicación, particiones y consistencia', 'para decidir arquitectura con criterio']:
         runs(d, (x + 28, y + 10), [('+ ', GREEN), (item, MUTED)], bf); y += 62
-    y += 96
-    b = cta(d, (x, y), 'leer();')
-    text(d, (b[2] + 28, y + 26), '→ programaconnosotros.com/lectura', MONO(24), MUTED)
+    y += 80  # lista → CTA: 80 px
+    cta(d, (x, y), 'Leé la reseña en ', 'programaconnosotros.com/lectura')
     pie(d, W, H, M, 'recomendado por la comunidad')
     scanlines(im).save(os.path.join(OUT, 'post-recomendacion-1080x1350.png'))
 
@@ -199,21 +193,21 @@ def story():
     window(d, (M, TOP + 56, W - M, H - BOT - 64), '~/eventos/hoy')
     x = M + 48; y = TOP + 56 + 64 + 64
     runs(d, (x, y), [('$ ', GREEN), ('date --hoy', FG)], MONO(28))
-    y += 90
+    y += 88
     text(d, (x, y), 'hoy · viernes 18 de diciembre', MONO(26), MUTED)
-    y += 56
+    y += 49
     big = MONO(220, 'SemiBold')
     ex = text(d, (x - 8, y), '18:00', big, GREEN, tracking=-0.03)
-    y += 270
+    y += 259
     hf = MONO(64, 'SemiBold')
     text(d, (x, y), 'Showcase', hf, FG, tracking=-0.03); y += 76
     ex = text(d, (x, y), 'de proyectos', hf, FG, tracking=-0.03)
     caret(d, ex + 10, y + 12, 58, 32)
-    y += 120
+    y += 128  # título → bajada: 64 px
     d.text((x, y), 'Demos de la comunidad por Google Meet.', font=SANS(36), fill=MUTED)
-    y += 110
-    b = cta(d, (x, y), 'sumarme(); ↗', 38)
-    y = b[3] + 56
+    y += 98  # bajada → CTA: 64 px
+    cta(d, (x, y), 'Tocá el link de abajo para sumarte', size=30)
+    y += 112  # CTA → hueco del sticker: 80 px
     # lugar para el sticker de link: borde punteado = vacío
     bx0, by0, bx1, by1 = x, y, W - x, y + 150
     for xx in range(int(bx0), int(bx1), 22):
