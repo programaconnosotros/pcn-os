@@ -106,6 +106,11 @@ def label_right(d, x_end, y, s, c=MUTED, size=22):
     w = sum(d.textlength(ch, font=f) + size * 0.14 for ch in s) - size * 0.14
     return label(d, (x_end - w, y), s, c, size)
 
+def pie(d, W, H, M, s, c=MUTED, size=20):
+    """Label de pie: su borde inferior real termina justo en el margen."""
+    bottom = MONO(size, 'Medium').getbbox(s.upper())[3]
+    return label(d, (M, H - M - bottom), s, c, size)
+
 def cta(d, xy, s, size=34):
     f = MONO(size, 'Medium')
     x, y = xy
@@ -145,15 +150,16 @@ def evento():
     caret(d, ex + 8, y + 22, 92, 50)
     y += 160
     sf = SANS(36)
-    d.text((x, y), 'Mostrá lo que estás construyendo', font=sf, fill=FG)
-    d.text((x, y + 48), 'a toda la comunidad. Demos de 7 minutos.', font=sf, fill=MUTED)
+    d.text((x, y), 'Mostrá lo que estás construyendo.', font=sf, fill=FG)
+    d.text((x, y + 48), 'Demos de 7 minutos.', font=sf, fill=MUTED)
     y += 150
     ruled(d, x, y, W - 2 * x, [('fecha', 'vie 18 dic'), ('hora', '18:00'), ('dónde', 'Meet')])
     y += 128 + 72
     b = cta(d, (x, y), 'anotarme();')
     text(d, (b[2] + 28, y + 26), '→ programaconnosotros.com/showcase', MONO(24), MUTED)
     # La URL completa del CTA ya firma la pieza: no se repite abajo.
-    label(d, (M, H - 82), 'gratis · abierto a todos los miembros · hasta el mié 16', MUTED, 20)
+    # El resto (quién puede sumarse, cómo funciona) va en el caption.
+    pie(d, W, H, M, 'gratis · anotate hasta el mié 16')
     scanlines(im).save(os.path.join(OUT, 'post-evento-1080x1350.png'))
 
 # ---------- 2. Recomendación · post 1080x1350 ----------
@@ -165,7 +171,7 @@ def recomendacion():
     x = M + 48; y = 128 + 64 + 64
     runs(d, (x, y), [('$ ', GREEN), ('cat recomendacion.md', FG)], MONO(26))
     y += 76
-    label(d, (x, y), '> libro · arquitectura · nivel intermedio', GREEN, 22)
+    text(d, (x, y), '> libro · arquitectura · nivel intermedio', MONO(24), GREEN)
     y += 60
     hf = MONO(80, 'SemiBold')
     for line in ['Designing', 'Data-Intensive', 'Applications']:
@@ -181,7 +187,7 @@ def recomendacion():
     y += 96
     b = cta(d, (x, y), 'leer();')
     text(d, (b[2] + 28, y + 26), '→ programaconnosotros.com/lectura', MONO(24), MUTED)
-    label(d, (M, H - 82), 'recomendado por la comunidad', MUTED, 20)
+    pie(d, W, H, M, 'recomendado por la comunidad')
     scanlines(im).save(os.path.join(OUT, 'post-recomendacion-1080x1350.png'))
 
 # ---------- 3. Recordatorio · story 1080x1920 ----------
@@ -194,7 +200,7 @@ def story():
     x = M + 48; y = TOP + 56 + 64 + 64
     runs(d, (x, y), [('$ ', GREEN), ('date --hoy', FG)], MONO(28))
     y += 90
-    label(d, (x, y), 'hoy · viernes 18 de diciembre', MUTED, 24)
+    text(d, (x, y), 'hoy · viernes 18 de diciembre', MONO(26), MUTED)
     y += 56
     big = MONO(220, 'SemiBold')
     ex = text(d, (x - 8, y), '18:00', big, GREEN, tracking=-0.03)

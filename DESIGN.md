@@ -44,7 +44,7 @@ Cada pieza es una pantalla de PCN OS: fondo negro verdoso, un solo acento verde 
 
 ## 4. Tipografía
 
-Familia **Geist** (paquete npm `geist`, licencia OFL). Mono para todo lo que es "chrome" de terminal y títulos; Sans solo para frases de lectura.
+Familia **Geist** (paquete npm `geist` en la versión 1.3.1, la misma que fija el sitio; licencia OFL). Mono para todo lo que es "chrome" de terminal y títulos; Sans solo para frases de lectura.
 
 | Rol                   | Fuente     | Peso | Tamaño en 1080 px | Detalles                                                  |
 | --------------------- | ---------- | ---- | ----------------- | --------------------------------------------------------- |
@@ -133,7 +133,7 @@ python3 -c "import sys; from PIL import Image; p=[Image.open(f).convert('RGB') f
 - **Sin signos de exclamación de más.** Uno como máximo por pieza, idealmente ninguno.
 - **Sin ciudad.** PCN nació en Tucumán, pero el copy no la ata a una ciudad. El lugar va solo cuando es el dato del evento.
 - **Botones como funciones** en camelCase con `();`.
-- **Minúsculas** en labels cortos dentro de la ventana; MAYÚSCULAS con tracking solo en labels de categoría y pies.
+- **MAYÚSCULAS con tracking** en todos los labels: categoría, celdas de la RuledGrid y pies. Todo lo demás dentro de la ventana (prompts, valores, ítems, líneas de tipo como `> libro · arquitectura`) va en minúsculas.
 - **En la imagen**, máximo 25 palabras fuera del título. El resto va en el caption.
 - **Captions:** primera línea con el dato principal (qué y cuándo). Datos en líneas con glifos (`> viernes 18 de diciembre · 18:00`), no con emojis. Instagram: cierre con "Link en la bio" y 3 a 5 hashtags. LinkedIn: tono más explicativo, sin hashtags o con 2 como máximo.
 
@@ -163,7 +163,7 @@ En `docs/redes/plantillas/`:
 Se regeneran con `scripts/redes/render-plantillas.py` (Python + Pillow):
 
 ```bash
-npm pack geist && tar xzf geist-*.tgz
+npm pack geist@1.3.1 && tar xzf geist-1.3.1.tgz
 python3 scripts/redes/render-plantillas.py package/dist/fonts public/logo.webp docs/redes/plantillas/
 ```
 
