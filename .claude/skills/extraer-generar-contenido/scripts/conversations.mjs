@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Helper for the `agregar-conversaciones` skill. Three commands:
+// Helper for the `extraer-generar-contenido` skill. Three commands:
 //
 //   prepare <export.txt> <out-dir> [--since YYYY-MM-DD]
 //     Parses a WhatsApp chat export, keeps the messages after the last summarized day (or
@@ -14,7 +14,7 @@
 //     Validates every month file and reports people named in summaries who aren't in
 //     members.ts (so the participants chips and group-thread highlight keep working).
 //
-// Run from the repo root: node .claude/skills/agregar-conversaciones/scripts/conversations.mjs <cmd>
+// Run from the repo root: node .claude/skills/extraer-generar-contenido/scripts/conversations.mjs <cmd>
 
 import fs from 'node:fs';
 import path from 'node:path';

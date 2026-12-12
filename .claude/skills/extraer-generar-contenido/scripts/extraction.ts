@@ -1,4 +1,4 @@
-// Helper for the `extraer-consejos-y-opiniones` skill. Two commands:
+// Helper for the `extraer-generar-contenido` skill. Two commands:
 //
 //   pending [--since YYYY-MM-DD]
 //     Lists the conversations still to be read for consejos and opinions, with date, hash,
@@ -11,7 +11,7 @@
 //     `auto-<hash>-<miembro>`.
 //
 // Run from the repo root:
-//   pnpm exec tsx .claude/skills/extraer-consejos-y-opiniones/scripts/extraction.ts <cmd>
+//   pnpm exec tsx .claude/skills/extraer-generar-contenido/scripts/extraction.ts <cmd>
 
 import { shortHash } from '@/components/conversations/conversation-utils';
 import { EXTRACTED_ID_PREFIX, rawExtractedConsejos } from '@/data/consejos-extraidos';
