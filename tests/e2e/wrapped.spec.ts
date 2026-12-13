@@ -809,29 +809,65 @@ test('with motion allowed the command types itself and the note comes after it',
 }) => {
   await page.setViewportSize({ width: 1200, height: 760 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await enter(page, '// temas');
-  const note = page.locator('[data-wrapped-note]');
+  await page.goto('/wrapped/2026');
+  while (!(await page.getByText('// temas').count())) await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByText('// temas')).toHaveCount(0);
 
-  const typed: string[] = [];
-  for (let sample = 0; sample < 8; sample++) {
-    typed.push((await command(page).textContent()) ?? '');
-    await page.waitForTimeout(40);
-  }
+  // Cada frame se anota en la página misma, desde que entra la pantalla: leerlo desde el test, de
+  // a una llamada, en una máquina cargada puede tardar más de lo que dura la pantalla, y para
+  // entonces la historia ya siguió.
+  await page.evaluate(() => {
+    type Frame = { text: string; cursor: string; note: string | null };
+    const command = 'wrapped --temas';
+    (window as unknown as { wrappedFrames: Promise<Frame[]> }).wrappedFrames = new Promise(
+      (resolve) => {
+        const out: Frame[] = [];
+        const tick = () => {
+          if (!document.body.textContent?.includes('// temas')) {
+            requestAnimationFrame(tick);
+            return;
+          }
+          const text = document.querySelector('[data-wrapped-command]')?.textContent ?? '';
+          const cursor = document.querySelector('[data-wrapped-cursor]')?.textContent ?? '';
+          const noteNode = document.querySelector('[data-wrapped-note]');
+          const note = noteNode && getComputedStyle(noteNode).opacity;
+          out.push({ text, cursor, note });
+          // Hasta que el comando está escrito, sin cursor y con la nota adentro, o se fue.
+          const done = text === command && cursor === '' && (note === null || note === '1');
+          if (done || !command.startsWith(text)) resolve(out);
+          else requestAnimationFrame(tick);
+        };
+        tick();
+      },
+    );
+  });
+  await page.keyboard.press('ArrowRight');
+  const frames = await page.evaluate(
+    () =>
+      (
+        window as unknown as {
+          wrappedFrames: Promise<{ text: string; cursor: string; note: string | null }[]>;
+        }
+      ).wrappedFrames,
+  );
+
+  const typing = frames.filter((frame) => frame.text !== 'wrapped --temas');
   // Letra por letra: cada lectura es el comienzo del comando, y va creciendo.
-  for (const text of typed) expect('wrapped --temas'.startsWith(text)).toBe(true);
-  expect(new Set(typed).size).toBeGreaterThan(2);
-  expect(typed[0].length).toBeLessThan('wrapped --temas'.length);
-  // La nota solo existe mientras a los datos les falta parte del año: si la pantalla la tiene,
-  // entra después del comando (con datos de prueba lo cubre wrapped-story.test.tsx).
-  const hasNote = (await note.count()) > 0;
-  if (typed.at(-1) !== 'wrapped --temas') {
-    await expect(page.locator('[data-wrapped-cursor]')).toHaveText('▌');
-    if (hasNote) await expect(note).toHaveCSS('opacity', '0');
+  for (const { text } of frames) expect('wrapped --temas'.startsWith(text)).toBe(true);
+  expect(new Set(frames.map((frame) => frame.text)).size).toBeGreaterThan(2);
+  expect(frames[0].text.length).toBeLessThan('wrapped --temas'.length);
+  const lengths = frames.map((frame) => frame.text.length);
+  expect([...lengths].sort((a, b) => a - b)).toEqual(lengths);
+  // Mientras escribe, el cursor está y la nota (si los datos del año la piden) espera.
+  for (const frame of typing) expect(frame.cursor).toBe('▌');
+  for (const frame of frames.filter(({ cursor }) => cursor !== '')) {
+    if (frame.note !== null) expect(frame.note).toBe('0');
   }
 
-  await expect(command(page)).toHaveText('wrapped --temas');
-  await expect(page.locator('[data-wrapped-cursor]')).toHaveText('');
-  if (hasNote) await expect(note).toHaveCSS('opacity', '1');
+  // Termina de escribir: el cursor se va y la nota entra después del comando.
+  expect(frames.at(-1)).toMatchObject({ text: 'wrapped --temas', cursor: '' });
+  expect([null, '1']).toContain(frames.at(-1)!.note);
 });
 
 test('with motion allowed the pieces come in one by one, in reading order', async ({ page }) => {

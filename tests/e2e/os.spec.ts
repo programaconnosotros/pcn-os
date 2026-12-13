@@ -59,6 +59,21 @@ const doubleClickAt = async (page: Page, x: number, y: number) => {
 
 const box = async (page: Page, name: string) => (await osWindow(page, name).boundingBox())!;
 
+/**
+ * Maximizada y ya en su lugar: la ventana crece animada, y hasta que termina su barra de título
+ * no está arriba de todo (en una máquina cargada, un rato después de que aparece "Restaurar").
+ */
+const expectMaximized = async (page: Page, name: string) => {
+  await expect(osWindow(page, name).getByRole('button', { name: 'Restaurar' })).toBeVisible();
+  const viewport = page.viewportSize()!;
+  await expect
+    .poll(async () => {
+      const b = await box(page, name);
+      return [Math.round(b.y), Math.round(b.width), Math.round(b.height)];
+    })
+    .toEqual([MENU_BAR, viewport.width, viewport.height - MENU_BAR - DOCK]);
+};
+
 /** La ventana entera entre la barra de menú y el dock. */
 const expectInsideDesktop = async (page: Page, name: string) => {
   const viewport = page.viewportSize()!;
@@ -124,9 +139,7 @@ test.describe('full mode', () => {
     const restored = await box(page, 'Eventos');
 
     await doubleClickAt(page, restored.x + restored.width * 0.7, restored.y + 14);
-    await expect(eventos.getByRole('button', { name: 'Restaurar' })).toBeVisible({
-      timeout: 5_000,
-    });
+    await expectMaximized(page, 'Eventos');
     const viewport = page.viewportSize()!;
     await doubleClickAt(page, viewport.width * 0.7, MENU_BAR + 14);
     await expect(eventos.getByRole('button', { name: 'Maximizar' })).toBeVisible({
@@ -149,14 +162,8 @@ test.describe('full mode', () => {
 
     // Maximizar ocupa el escritorio, sin tapar la barra de menú ni el dock
     await eventos.getByRole('button', { name: 'Maximizar' }).click();
-    await expect(eventos.getByRole('button', { name: 'Restaurar' })).toBeVisible();
+    await expectMaximized(page, 'Eventos');
     const viewport = page.viewportSize()!;
-    await expect
-      .poll(async () => {
-        const b = await box(page, 'Eventos');
-        return [Math.round(b.y), Math.round(b.width), Math.round(b.height)];
-      })
-      .toEqual([MENU_BAR, viewport.width, viewport.height - MENU_BAR - DOCK]);
 
     await eventos.getByRole('button', { name: 'Restaurar' }).click();
     await expect(eventos.getByRole('button', { name: 'Maximizar' })).toBeVisible();
@@ -166,7 +173,7 @@ test.describe('full mode', () => {
 
     // Arrastrar una ventana maximizada la restaura bajo el puntero
     await eventos.getByRole('button', { name: 'Maximizar' }).click();
-    await expect(eventos.getByRole('button', { name: 'Restaurar' })).toBeVisible();
+    await expectMaximized(page, 'Eventos');
     const grabX = viewport.width * 0.8;
     await page.mouse.move(grabX, MENU_BAR + 14);
     await page.mouse.down();

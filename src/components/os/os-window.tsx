@@ -99,6 +99,13 @@ const trackPointer = (
   window.addEventListener('pointermove', move);
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', up);
+  /** Drops the gesture without applying it or calling `onEnd`. */
+  return () => {
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointerup', up);
+    window.removeEventListener('pointercancel', up);
+    cancelAnimationFrame(frame);
+  };
 };
 
 /**
@@ -260,6 +267,9 @@ export function OsWindow({
 
   /** When and where the title bar was last pressed, to tell a double click from a drag. */
   const lastPress = useRef<{ time: number; x: number; y: number } | null>(null);
+  /** Whether the latest press already toggled maximize, and how to drop the drag it started. */
+  const pressToggled = useRef(false);
+  const cancelDrag = useRef<(() => void) | null>(null);
 
   const startDrag = (event: React.PointerEvent) => {
     if (event.button !== 0) return;
@@ -277,9 +287,11 @@ export function OsWindow({
       Math.abs(event.clientY - previous.y) <= DOUBLE_CLICK_SLOP
     ) {
       lastPress.current = null;
+      pressToggled.current = true;
       onToggleMaximize();
       return;
     }
+    pressToggled.current = false;
     lastPress.current = { time: now, x: event.clientX, y: event.clientY };
     // Dragging a maximized window restores it under the pointer, like a desktop OS does.
     const ratio = (event.clientX - rect.x) / rect.w;
@@ -291,7 +303,7 @@ export function OsWindow({
     const pointerX = event.clientX;
     const pointerY = event.clientY;
     onInteractionChange('default');
-    trackPointer(
+    cancelDrag.current = trackPointer(
       event,
       (dx, dy) => {
         latest = clampRect({ ...start, x: start.x + dx, y: start.y + dy }, 'move');
@@ -303,6 +315,7 @@ export function OsWindow({
         }
       },
       () => {
+        cancelDrag.current = null;
         onInteractionChange(null);
         if (!latest) return;
         settling.current = true;
@@ -314,6 +327,22 @@ export function OsWindow({
         onRectChange(latest);
       },
     );
+  };
+
+  /**
+   * The browser counts a mouse's clicks with the system's double-click time and tells the second
+   * press apart (`detail` 2 on its mousedown, which follows the pointerdown). When the page was
+   * busy between the presses, the timing above can measure them as too far apart: this catches
+   * that double click, drops the drag its press started and toggles maximize.
+   */
+  const maximizeOnDoubleClick = (event: React.MouseEvent) => {
+    if (event.button !== 0 || event.detail !== 2 || pressToggled.current) return;
+    cancelDrag.current?.();
+    cancelDrag.current = null;
+    onInteractionChange(null);
+    lastPress.current = null;
+    pressToggled.current = true;
+    onToggleMaximize();
   };
 
   const startResize = (event: React.PointerEvent, direction: ResizeDirection) => {
@@ -398,6 +427,7 @@ export function OsWindow({
     >
       <header
         onPointerDown={startDrag}
+        onMouseDown={maximizeOnDoubleClick}
         className={cn(
           'relative flex h-7 shrink-0 cursor-default touch-none items-center border-b bg-black px-1.5 font-mono select-none',
           focused ? 'border-pcnGreen-400' : 'border-pcnGreen-200',

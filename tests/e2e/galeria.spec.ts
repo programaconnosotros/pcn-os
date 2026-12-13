@@ -245,7 +245,11 @@ test.describe('anonymous visitor', () => {
       `/galeria/${video.id}?tipo=videos&evento=${event.id}`,
     );
     await expect(page.getByRole('link', { name: /^Ver (foto|video): / })).toHaveCount(1);
-    await expect(page.getByText('1:05')).toBeVisible();
+    // La duración, en el video: la barra lateral muestra horas de eventos que también pueden
+    // terminar en 1:05
+    await expect(
+      page.getByRole('link', { name: /^Ver video: / }).getByText(/^1:05\b/),
+    ).toBeVisible();
 
     await page.goto(`/galeria?evento=${empty.id}`);
     await expect(

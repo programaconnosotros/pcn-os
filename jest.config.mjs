@@ -56,6 +56,12 @@ const jestConfig = async () => ({
     '!src/**/*.d.ts',
   ],
   coverageReporters: ['text-summary', 'json-summary', 'html'],
+  // Each worker leaves its event loop right away when the run ends (no timers or sockets left),
+  // but the process itself takes 200-400 ms more to go away: it frees a heap of 0.6-1.3 GB from
+  // hundreds of test files, and all the workers do it at once. Jest's default 500 ms then fell
+  // short now and then and printed "A worker process has failed to exit gracefully". A real leak
+  // keeps a worker alive for good, so it's still killed and reported after this.
+  workerGracefulExitTimeout: 3_000,
 });
 
 export default jestConfig;

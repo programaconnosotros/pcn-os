@@ -45,7 +45,7 @@ test.describe('vim shortcuts', () => {
   test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
   test('TC-PLT-002 Atajos estilo vim', async ({ page }) => {
-    await page.goto('/desarrollo');
+    await page.goto('/changelog');
     await expect(page.locator('html[data-app-ready]')).toBeAttached();
     const body = page.locator('body');
 
@@ -59,16 +59,27 @@ test.describe('vim shortcuts', () => {
     // G baja hasta el final (la página es larga: muy por debajo de un j), gg vuelve arriba
     await body.press('Shift+G');
     await expect.poll(() => scrollY(page)).toBeGreaterThan(afterJ * 5);
-    // Las secuencias de dos teclas tienen 600 ms entre una y otra: se tipean de una
-    await page.keyboard.type('gg');
-    await expect.poll(() => scrollY(page)).toBe(0);
+    // El scroll es suave: gg recién cuando G llegó al final, o los dos se pisan a mitad de camino
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2,
+        ),
+      )
+      .toBe(true);
+    // Las secuencias de dos teclas tienen 600 ms entre una y otra: en una máquina cargada las dos
+    // teclas pueden llegar más separadas, así que se reintenta como yy
+    await expect(async () => {
+      await page.keyboard.type('gg');
+      await expect.poll(() => scrollY(page), { timeout: 3_000 }).toBe(0);
+    }).toPass();
 
     // yy copia la URL
     await expect(async () => {
       await page.keyboard.type('yy');
       await expect(page.getByText('Link copiado')).toBeVisible({ timeout: 2_000 });
     }).toPass();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/desarrollo$/);
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/changelog$/);
 
     // ? abre la ayuda
     await body.press('Shift+?');

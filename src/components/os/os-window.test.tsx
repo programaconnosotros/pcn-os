@@ -175,6 +175,36 @@ describe('OsWindow', () => {
     expect(props.onToggleMaximize).toHaveBeenCalledTimes(1);
   });
 
+  it("toggles on the browser's double click when the presses measured too far apart", () => {
+    const press = (time: number, detail: number) => {
+      const event = createEvent.pointerDown(header(), { button: 0, clientX: 300, clientY: 60 });
+      Object.defineProperty(event, 'timeStamp', { value: time });
+      fireEvent(header(), event);
+      fireEvent.mouseDown(header(), { button: 0, clientX: 300, clientY: 60, detail });
+    };
+    const { props } = setup();
+    press(1_000, 1);
+    pointer('pointerup', 300, 60);
+    // A busy page: 900 ms between the presses, but the browser counts it as a double click
+    press(1_900, 2);
+    expect(props.onToggleMaximize).toHaveBeenCalledTimes(1);
+    // The drag that press started is dropped: moving the pointer doesn't move the window
+    pointer('pointermove', 360, 90);
+    pointer('pointerup', 360, 90);
+    expect(props.onRectChange).not.toHaveBeenCalled();
+    expect(props.onInteractionChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('toggles only once when both the timing and the browser see the double click', () => {
+    const { props } = setup();
+    fireEvent.pointerDown(header(), { button: 0, clientX: 300, clientY: 60 });
+    fireEvent.mouseDown(header(), { button: 0, clientX: 300, clientY: 60, detail: 1 });
+    pointer('pointerup', 300, 60);
+    fireEvent.pointerDown(header(), { button: 0, clientX: 300, clientY: 60 });
+    fireEvent.mouseDown(header(), { button: 0, clientX: 300, clientY: 60, detail: 2 });
+    expect(props.onToggleMaximize).toHaveBeenCalledTimes(1);
+  });
+
   it('focuses on any pointer down inside', () => {
     const { props } = setup({ focused: false });
     expect(dialog()).toHaveAttribute('data-focused', 'false');
