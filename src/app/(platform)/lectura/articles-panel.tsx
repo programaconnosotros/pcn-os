@@ -2,6 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
+import { itemAnchorId } from '@/lib/item-link';
 import { cn } from '@/lib/utils';
 import { MarkToggle } from '@/components/ui/mark-toggle';
 import { useContentMarks } from '@/hooks/use-content-marks';
@@ -176,6 +177,7 @@ export const ArticleRow = ({
 
   return (
     <article
+      id={itemAnchorId(article.id)}
       className={cn(
         ruledCellClassName,
         'relative flex group gap-3 p-3',

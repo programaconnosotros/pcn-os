@@ -437,6 +437,22 @@
   }
 }
 
+/* The item a link pointed at (`?item=`, see ScrollToItem): a green frame that fades away. */
+@keyframes item-focus {
+  0%,
+  40% {
+    background-color: rgba(4, 244, 190, 0.08);
+    box-shadow: inset 0 0 0 1px rgba(4, 244, 190, 0.9);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px transparent;
+  }
+}
+[data-item-focus] {
+  animation: item-focus 3s ease-out;
+}
+
 @utility animate-marquee {
   animation: marquee var(--duration) linear infinite;
 }

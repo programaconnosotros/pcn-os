@@ -11,6 +11,8 @@ import {
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
+import { itemAnchorId, requestedItem } from '@/lib/item-link';
+import { ScrollToItem } from '@/components/ui/scroll-to-item';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
@@ -91,11 +93,19 @@ const BookRow = ({ book }: { book: Book }) => {
   const className = cn(ruledCellClassName, 'group flex gap-4 overflow-hidden p-3');
 
   return book.url ? (
-    <Link href={book.url} target="_blank" rel="noopener noreferrer" className={className}>
+    <Link
+      id={itemAnchorId(book.id)}
+      href={book.url}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={className}
+    >
       {content}
     </Link>
   ) : (
-    <div className={className}>{content}</div>
+    <div id={itemAnchorId(book.id)} className={className}>
+      {content}
+    </div>
   );
 };
 
@@ -121,12 +131,24 @@ export const ReadingPage = ({ articles, books, articleWriters, isAdmin }: Readin
 
   // `/lectura?lista=para-leer` opens straight into the user's reading list (and any other
   // status filter), so it can be bookmarked or linked from elsewhere.
+  // `?tab=libros` opens the books, like a link to one book (`?item=`) that no article shares.
   useEffect(() => {
-    const lista = new URLSearchParams(window.location.search).get('lista');
+    const params = new URLSearchParams(window.location.search);
+    const lista = params.get('lista');
+    const item = requestedItem(window.location.search);
     if (isReadStatus(lista)) {
       setActiveTab('articulos');
       setReadStatus(lista);
+    } else if (
+      params.get('tab') === 'libros' ||
+      (item &&
+        books.some((book) => book.id === item) &&
+        !articles.some((article) => article.id === item))
+    ) {
+      setActiveTab('libros');
     }
+    // Only on load: later changes to the list don't move the reader to another tab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleReadStatusChange = (status: ReadStatus) => {
@@ -283,6 +305,8 @@ export const ReadingPage = ({ articles, books, articleWriters, isAdmin }: Readin
               </TabsContent>
             </Tabs>
           </div>
+
+          <ScrollToItem />
 
           <ArticleReaderDialog
             article={readerArticle}

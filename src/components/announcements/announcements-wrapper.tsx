@@ -20,6 +20,7 @@ import { Announcement, User } from '@/generated/prisma/browser';
 import { createAnnouncement } from '@/actions/announcements/create-announcement';
 import { AnnouncementFormData } from '@/schemas/announcement-schema';
 import { toast } from 'sonner';
+import { ScrollToItem } from '@/components/ui/scroll-to-item';
 import { actionErrorMessage } from '@/lib/rate-limit-messages';
 
 type AnnouncementWithAuthor = Announcement & {
@@ -61,6 +62,7 @@ export function AnnouncementsWrapper({
 
   return (
     <>
+      <ScrollToItem />
       <StickyHeader>
         <div className="mb-4 flex items-start justify-between gap-4">
           <PageTitle

@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/alert-dialog';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
+import { ScrollToItem } from '@/components/ui/scroll-to-item';
+import { requestedItem } from '@/lib/item-link';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Construction, MicVocal, Plus, Sparkles } from 'lucide-react';
 import Link from 'next/link';
@@ -50,10 +52,14 @@ export function CharlasAdminWrapper({ talks, externalTalks, isAdmin }: Props) {
   const [tab, setTab] = useState('comunidad');
 
   // `/charlas?tab=externas` (linked from the home) opens the recommended external talks, and
-  // `?tab=ideas` the ideas for a talk.
+  // `?tab=ideas` the ideas for a talk. A link to one external talk (`?item=`) opens its tab too.
   useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get('tab');
+    const item = requestedItem(window.location.search);
     if (requested === 'externas' || requested === 'ideas') setTab(requested);
+    else if (item && externalTalks.some((talk) => talk.id === item)) setTab('externas');
+    // Only on load: later changes to the list don't move the reader to another tab.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // El listado no trae los teléfonos de los oradores y el form los reescribe: se piden al editar
@@ -81,6 +87,7 @@ export function CharlasAdminWrapper({ talks, externalTalks, isAdmin }: Props) {
 
   return (
     <div className="mt-4">
+      <ScrollToItem />
       <Tabs value={tab} onValueChange={setTab}>
         <StickyHeader>
           <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">

@@ -21,6 +21,7 @@ import { extractedTestimonials } from '@/data/testimonios-extraidos';
 import { technologyTimelines } from '@/data/opiniones-tecnologia';
 import type { RecommendationKind } from '@/generated/prisma/client';
 import { PUBLISHED_EVENT } from '@/lib/event-visibility';
+import { itemHref } from '@/lib/item-link';
 
 export type FeedKind =
   | 'evento'
@@ -186,7 +187,10 @@ const talkItems = async (): Promise<FeedItem[]> => {
       title: talk.title,
       meta: talk.speakers.map((speaker) => speaker.speakerName).join(', ') || undefined,
       description,
-      href: !talk.videoUrl && upcoming && talk.event ? `/eventos/${talk.event.id}` : '/charlas',
+      href:
+        !talk.videoUrl && upcoming && talk.event
+          ? `/eventos/${talk.event.id}`
+          : itemHref('/charlas', talk.id),
       // The recording plays right on the feed; marks are keyed by its YouTube id, like every video.
       ...(videoId && {
         media: { type: 'youtube' as const, videoId },
@@ -426,7 +430,7 @@ const announcementItems = async (): Promise<FeedItem[]> => {
     sortKey: announcement.createdAt.toISOString(),
     title: announcement.title,
     description: excerpt(announcement.content, 160),
-    href: '/anuncios',
+    href: itemHref('/anuncios', announcement.id),
   }));
 };
 
@@ -496,7 +500,7 @@ const workPlaceItems = async (): Promise<FeedItem[]> => {
     title: `${place.name}, en ${place.city}`,
     meta: place.author.name,
     description: 'Un lugar nuevo para ir a laburar.',
-    href: '/lugares',
+    href: itemHref('/lugares', place.id),
   }));
 };
 
@@ -615,11 +619,19 @@ const recommendationItems = async (): Promise<FeedItem[]> => {
       // Whole, since the row folds it to a few lines with "ver más". A video's thumbnail says
       // enough; the others get a short lead when they have no description.
       description: row.description || (row.kind === 'VIDEO' ? undefined : config.lead),
+      // Straight to the item on its page: the lists key videos, articles and books by slug, and
+      // the series and influencers members recommended by `rec-<id>`.
       href: talk
-        ? '/charlas?tab=externas'
+        ? itemHref('/charlas?tab=externas', row.slug)
         : row.kind === 'COURSE'
           ? `/cursos/${encodeURIComponent(row.slug)}`
-          : config.href,
+          : row.kind === 'BOOK'
+            ? // An article can have the same slug, so the link names the tab.
+              itemHref('/lectura?tab=libros', row.slug)
+            : itemHref(
+                config.href,
+                row.kind === 'SERIES' || row.kind === 'INFLUENCER' ? `rec-${row.id}` : row.slug,
+              ),
       ...(row.url && row.kind !== 'VIDEO' && { url: row.url }),
       ...(row.kind === 'VIDEO'
         ? {

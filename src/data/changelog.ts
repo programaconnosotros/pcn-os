@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-12',
+    area: 'feed',
+    title: 'Del feed directo a lo que se anunció',
+    description:
+      'Al abrir un video, una charla, un artículo, un libro, una serie, un influencer, un anuncio o un lugar desde el feed, la página baja sola hasta ese ítem y lo resalta un momento, en vez de dejarte arriba de todo buscándolo. Los links con `?item=` se pueden compartir: llevan siempre al mismo lugar.',
+    authors: ['agustin-sanc'],
+    href: '/feed',
+  },
+  {
+    date: '2026-12-12',
     area: 'eventos',
     title: 'Eventos en borrador y anuncio a mano',
     description:

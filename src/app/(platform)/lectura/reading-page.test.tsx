@@ -151,6 +151,30 @@ describe('ReadingPage', () => {
     expect(articleTitles()).toEqual(['Monolitos modulares']);
   });
 
+  it('opens the books tab for a link to one book, and stays on the articles for one of them', () => {
+    window.history.replaceState(null, '', '/lectura?item=Refactoring');
+    const { unmount } = renderInPlatform(page());
+    expect(screen.getByRole('tab', { name: 'Libros' })).toHaveAttribute('aria-selected', 'true');
+    expect(document.getElementById('item-Refactoring')).toHaveTextContent('Refactoring');
+    unmount();
+
+    // A book sharing its slug with an article is linked with the tab.
+    const shared = [{ ...books[0], id: articles[0].id }];
+    window.history.replaceState(null, '', `/lectura?item=${articles[0].id}`);
+    const again = renderInPlatform(page({ books: shared }));
+    expect(screen.getByRole('tab', { name: /Artículos/ })).toHaveAttribute('aria-selected', 'true');
+    again.unmount();
+    window.history.replaceState(null, '', `/lectura?tab=libros&item=${articles[0].id}`);
+    const tabbed = renderInPlatform(page({ books: shared }));
+    expect(screen.getByRole('tab', { name: 'Libros' })).toHaveAttribute('aria-selected', 'true');
+    tabbed.unmount();
+
+    window.history.replaceState(null, '', `/lectura?item=${articles[0].id}`);
+    renderInPlatform(page());
+    expect(screen.getByRole('tab', { name: /Artículos/ })).toHaveAttribute('aria-selected', 'true');
+    expect(document.getElementById(`item-${articles[0].id}`)).toBeInTheDocument();
+  });
+
   it('ignores an unknown ?lista=', () => {
     window.history.replaceState(null, '', '/lectura?lista=otra');
     renderInPlatform(page());

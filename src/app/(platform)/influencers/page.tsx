@@ -1,4 +1,5 @@
 import { InfluencerCard } from '@/components/influencers/influencer-card';
+import { ScrollToItem } from '@/components/ui/scroll-to-item';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { RuledGrid } from '@/components/ui/ruled-grid';
@@ -393,6 +394,7 @@ export default async function InfluencersPage() {
 
   return (
     <>
+      <ScrollToItem />
       <div className="flex flex-1 flex-col p-4 pt-0">
         <StickyHeader className="mt-4">
           <PageTitle

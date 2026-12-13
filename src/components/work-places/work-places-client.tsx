@@ -15,6 +15,8 @@ import { StickyHeader } from '@/components/ui/sticky-header';
 import type { WorkPlaceWithAuthor } from '@/lib/work-places';
 import { actionErrorMessage } from '@/lib/rate-limit-messages';
 import { cn } from '@/lib/utils';
+import { itemAnchorId } from '@/lib/item-link';
+import { ScrollToItem } from '@/components/ui/scroll-to-item';
 import { WORK_PLACE_RATINGS } from '@/schemas/work-place-schema';
 import { WorkPlaceForm } from './work-place-form';
 
@@ -67,6 +69,7 @@ export function WorkPlacesClient({
 
   return (
     <div className="mt-4 mb-14">
+      <ScrollToItem />
       <StickyHeader>
         <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <PageTitle
@@ -115,7 +118,11 @@ export function WorkPlacesClient({
           {visible.map((place) => {
             const canChange = !!viewer && (viewer.isAdmin || viewer.id === place.authorId);
             return (
-              <article key={place.id} className={cn(ruledCellClassName, 'flex flex-col')}>
+              <article
+                key={place.id}
+                id={itemAnchorId(place.id)}
+                className={cn(ruledCellClassName, 'flex flex-col')}
+              >
                 {place.photoUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img

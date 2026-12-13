@@ -19,6 +19,7 @@ import { useVideoMarks } from '@/hooks/use-video-marks';
 import { normalizeSearchText } from '@/lib/search/search-index';
 import { fullRowsClassName } from '@/lib/full-rows';
 import { cn } from '@/lib/utils';
+import { itemAnchorId } from '@/lib/item-link';
 import { videoSpeakers, type Video } from './videos';
 
 const formatDuration = (seconds: number) => {
@@ -102,7 +103,10 @@ const VideoCell = ({
   onToggleLater: () => void;
   className?: string;
 }) => (
-  <div className={cn(ruledCellClassName, 'relative flex group flex-col gap-2 p-3', className)}>
+  <div
+    id={itemAnchorId(video.id)}
+    className={cn(ruledCellClassName, 'relative flex group flex-col gap-2 p-3', className)}
+  >
     <span className="relative block aspect-video overflow-hidden rounded-sm border border-pcnGreen-200 bg-black transition-colors group-hover:border-pcnGreen-500">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img

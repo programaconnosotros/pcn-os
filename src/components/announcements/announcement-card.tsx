@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { ruledCellClassName } from '@/components/ui/ruled-grid';
 import { cn } from '@/lib/utils';
+import { itemAnchorId } from '@/lib/item-link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
   DropdownMenu,
@@ -88,6 +89,7 @@ export function AnnouncementCard({
   return (
     <>
       <div
+        id={itemAnchorId(announcement.id)}
         className={cn(
           ruledCellClassName,
           'flex flex-col gap-1.5 p-3',

@@ -31,6 +31,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { ruledCellClassName } from '@/components/ui/ruled-grid';
+import { itemAnchorId } from '@/lib/item-link';
 import { MarkToggle } from '@/components/ui/mark-toggle';
 import { cn } from '@/lib/utils';
 import { parallaxStyle, useParallax } from '@/components/photo-gallery/use-parallax';
@@ -152,7 +153,10 @@ export const TalkCell = ({
   useParallax(frameRef);
 
   return (
-    <article className={cn(ruledCellClassName, 'relative flex group flex-col gap-2.5 p-3')}>
+    <article
+      id={itemAnchorId(talk.id)}
+      className={cn(ruledCellClassName, 'relative flex group flex-col gap-2.5 p-3')}
+    >
       {/* Same window as the gallery photos: a dimmed, scanlined cover that powers up on hover, with
           lit corner brackets and an oversized layer drifting with the scroll and the pointer. */}
       <span

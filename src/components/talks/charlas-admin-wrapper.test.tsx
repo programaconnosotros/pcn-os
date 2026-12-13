@@ -113,6 +113,18 @@ describe('CharlasAdminWrapper', () => {
     expect(screen.getByRole('tab', { name: 'Externas' })).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('opens the external tab for a link to one external talk, and stays put for a community one', () => {
+    window.history.replaceState(null, '', '/charlas?item=y');
+    const { unmount } = renderWrapper(false);
+    expect(screen.getByRole('tab', { name: 'Externas' })).toHaveAttribute('aria-selected', 'true');
+    unmount();
+
+    window.history.replaceState(null, '', '/charlas?item=t1');
+    renderWrapper(false);
+    expect(screen.getByRole('tab', { name: 'Comunidad' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Rust').closest('article')).toHaveAttribute('id', 'item-t1');
+  });
+
   it('opens the talk ideas from ?tab=ideas, inviting even admins to give one', () => {
     window.history.replaceState(null, '', '/charlas?tab=ideas');
     renderWrapper(true);

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
+import { ScrollToItem } from '@/components/ui/scroll-to-item';
 import { VideoGrid } from '@/components/videos/video-grid';
 import { RecommendButton } from '@/components/recommendations/recommend-button';
 import { getVideos } from '@/lib/recommendations';
@@ -43,6 +44,7 @@ const VideosPage = async () => {
           />
         </StickyHeader>
         <VideoGrid videos={videos} searchable speakerProfiles={speakerProfiles} />
+        <ScrollToItem />
       </div>
     </div>
   );

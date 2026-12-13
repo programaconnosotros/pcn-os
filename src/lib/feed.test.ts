@@ -258,11 +258,11 @@ describe('fetchFeed', () => {
       tag: 'charla online',
       meta: 'Ana, Beto',
       description: 'Ya está la grabación disponible.',
-      href: '/charlas',
+      href: '/charlas?item=recorded',
       media: { type: 'youtube', videoId: 'SlGRN8jh2RI' },
       mark: { contentType: 'video', contentId: 'SlGRN8jh2RI' },
     });
-    expect(vimeo).toMatchObject({ url: 'https://vimeo.com/1', href: '/charlas' });
+    expect(vimeo).toMatchObject({ url: 'https://vimeo.com/1', href: '/charlas?item=vimeo' });
     expect(vimeo.media).toBeUndefined();
 
     // In-person talks never get a player or watch marks.
@@ -276,7 +276,7 @@ describe('fetchFeed', () => {
     expect(past).toMatchObject({
       tag: 'charla presencial',
       description: 'Se dio presencial en Sinergia.',
-      href: '/charlas',
+      href: '/charlas?item=past',
     });
 
     expect(online).toMatchObject({
@@ -561,7 +561,7 @@ describe('fetchFeed', () => {
       sortKey: '2026-06-03T15:00:00.000Z',
       title: 'Charla de JSConf',
       meta: 'Ana · JSConf',
-      href: '/charlas?tab=externas',
+      href: '/charlas?tab=externas&item=SlGRN8jh2RI',
       media: { type: 'youtube', videoId: 'SlGRN8jh2RI', durationSeconds: 1800 },
       mark: { contentType: 'video', contentId: 'SlGRN8jh2RI' },
     });
@@ -569,7 +569,7 @@ describe('fetchFeed', () => {
       kind: 'lectura',
       tag: 'artículo',
       description: 'De qué se trata',
-      href: '/lectura',
+      href: '/lectura?item=42',
       url: 'https://example.com/a',
       media: { type: 'image', src: 'https://example.com/avatar.png', shape: 'avatar' },
       mark: { contentType: 'article', contentId: '42' },
@@ -582,6 +582,22 @@ describe('fetchFeed', () => {
     });
     expect(course.media).toBeUndefined();
     expect(course.mark).toBeUndefined();
+  });
+
+  it('links each recommendation to its own item on the page that lists it', async () => {
+    prismaMock.recommendation.findMany.mockResolvedValue([
+      recommendation({ id: 'v', kind: 'VIDEO', slug: 'abcdefghijk' }),
+      recommendation({ id: 'b', kind: 'BOOK', slug: 'clean-code' }),
+      recommendation({ id: 's', kind: 'SERIES', slug: 'mr-robot' }),
+      recommendation({ id: 'i', kind: 'INFLUENCER', slug: 'midudev' }),
+    ] as never);
+
+    expect((await fetchFeed()).map((item) => item.href)).toEqual([
+      '/videos?item=abcdefghijk',
+      '/lectura?tab=libros&item=clean-code',
+      '/series-y-peliculas?item=rec-s',
+      '/influencers?item=rec-i',
+    ]);
   });
 
   it('keeps the whole summary of a recommended talk, for the row to fold', async () => {
@@ -840,12 +856,15 @@ describe('fetchFeed', () => {
       href: '/foro/tema/f1',
     });
     expect(byKind.consejo).toMatchObject({ title: 'Leé el código de otros', href: '/consejos/a1' });
-    expect(byKind.anuncio).toMatchObject({ title: 'Nuevo sponsor', href: '/anuncios' });
+    expect(byKind.anuncio).toMatchObject({ title: 'Nuevo sponsor', href: '/anuncios?item=n1' });
     expect(byKind.testimonio).toMatchObject({
       title: 'Caro contó qué le dejó la comunidad',
       href: '/testimonios/t1',
     });
-    expect(byKind.lugar).toMatchObject({ title: 'Café Martínez, en Córdoba', href: '/lugares' });
+    expect(byKind.lugar).toMatchObject({
+      title: 'Café Martínez, en Córdoba',
+      href: '/lugares?item=w1',
+    });
     expect(prismaMock.announcement.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { published: true } }),
     );

@@ -3,6 +3,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ruledCellClassName } from '@/components/ui/ruled-grid';
 import { cn } from '@/lib/utils';
+import { itemAnchorId } from '@/lib/item-link';
 import { ExternalLink, Globe } from 'lucide-react';
 import { Github, Instagram, Linkedin, Youtube } from '@/components/icons/brand-icons';
 import Link from 'next/link';
@@ -36,7 +37,7 @@ export function InfluencerCard({ influencer }: { influencer: Influencer }) {
       : `/influencers/${influencer.image}`;
 
   return (
-    <div className={cn(ruledCellClassName, 'flex gap-3 p-3')}>
+    <div id={itemAnchorId(influencer.id)} className={cn(ruledCellClassName, 'flex gap-3 p-3')}>
       <Avatar className="h-9 w-9 shrink-0 rounded-sm">
         <AvatarImage src={imagePath} alt={influencer.name} />
         <AvatarFallback className="rounded-sm font-mono text-xs">

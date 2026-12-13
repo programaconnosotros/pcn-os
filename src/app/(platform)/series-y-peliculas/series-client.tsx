@@ -11,6 +11,8 @@ import {
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
+import { itemAnchorId } from '@/lib/item-link';
+import { ScrollToItem } from '@/components/ui/scroll-to-item';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
@@ -44,6 +46,7 @@ export function SeriesClient({ titles }: { titles: Title[] }) {
 
   return (
     <>
+      <ScrollToItem />
       <div className="flex flex-1 flex-col p-4 pt-0">
         <div className="mt-4">
           <div className="mb-14">
@@ -88,7 +91,11 @@ export function SeriesClient({ titles }: { titles: Title[] }) {
             {filteredTitles.length > 0 ? (
               <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
                 {filteredTitles.map((item) => (
-                  <div key={item.id} className={cn(ruledCellClassName, 'flex gap-3 p-3')}>
+                  <div
+                    key={item.id}
+                    id={itemAnchorId(item.id)}
+                    className={cn(ruledCellClassName, 'flex gap-3 p-3')}
+                  >
                     <div className="relative flex h-14 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-pcnGreen-200 bg-muted font-mono text-sm text-pcnGreen-600">
                       {item.poster?.startsWith('/') ? (
                         <Image
