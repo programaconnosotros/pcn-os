@@ -73,7 +73,7 @@ const sitePageBefore = (pathname: string): NavigationHistoryEntry | null => {
  * too: the entrance and the time of the screen alike, since both run on the same clock. Each screen
  * is drawn by WrappedScreenBody and remounted when it comes in, so its entrance plays again.
  *
- * `cd ~` returns to the page the wrapped was opened from when that is a page of the site in this
+ * `cerrar();` returns to the page the wrapped was opened from when that is a page of the site in this
  * tab or this window of PCN OS (sitePageBefore), and is the plain link home otherwise: opened
  * straight from its link, coming from another site, or in a browser without the Navigation API.
  * That page is the last one of another path: a #fragment or a ?query added to the address of the
@@ -81,9 +81,9 @@ const sitePageBefore = (pathname: string): NavigationHistoryEntry | null => {
  * page, with the Navigation API. Inside a window of PCN OS it does not go back: the history of the
  * tab is a single one, shared by every window, and going back in it also undoes what the other
  * windows did since; the window goes on to the address of that page instead. Nothing is kept
- * about a `cd ~` already asked for: once the browser is at the address of another page, this one
+ * about a `cerrar();` already asked for: once the browser is at the address of another page, this one
  * is only waiting to be taken off the screen, and a click then does nothing. On the full screen
- * page Escape goes home, once, and `cd ~` after it is the link home too; inside a window of PCN
+ * page Escape goes home, once, and `cerrar();` after it is the link home too; inside a window of PCN
  * OS Escape does nothing.
  *
  * With `exportYear` (only an admin gets it) the command line also has the menu that downloads
@@ -210,7 +210,7 @@ export function WrappedStory({
     wasHold.current = event.timeStamp - pressedAt.current >= HOLD_MS;
   };
 
-  // `cd ~`, both of them. A plain click, with another page of the site before this one in the
+  // `cerrar();`, both of them. A plain click, with another page of the site before this one in the
   // tab or in the window of PCN OS, returns to it instead of following the link. In this order:
   const onHomeClick = (event: MouseEvent<HTMLAnchorElement>) => {
     // A click that opens the link somewhere else is the link's.
@@ -337,7 +337,7 @@ export function WrappedStory({
                 </div>
                 {exportYear === undefined ? (
                   <Link href="/" onClick={onHomeClick} className="text-[12px] hover:text-pcnGreen">
-                    cd ~
+                    cerrar();
                   </Link>
                 ) : (
                   <div className="flex items-baseline gap-3">
@@ -358,7 +358,7 @@ export function WrappedStory({
                       onClick={onHomeClick}
                       className="text-[12px] hover:text-pcnGreen"
                     >
-                      cd ~
+                      cerrar();
                     </Link>
                   </div>
                 )}

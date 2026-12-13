@@ -185,7 +185,7 @@ test('taps go forward on the right and back on the left, arrows too', async ({ p
   await expect(activeSegments(page)).toHaveCount(1);
 });
 
-test('the last screen starts over and cd ~ goes home', async ({ page }) => {
+test('the last screen starts over and cerrar(); goes home', async ({ page }) => {
   await page.goto('/wrapped/2026');
   const total = await progress(page).locator('> div').count();
   for (let index = 1; index < total; index++) await page.keyboard.press('ArrowRight');
@@ -193,11 +193,11 @@ test('the last screen starts over and cd ~ goes home', async ({ page }) => {
   await page.getByRole('button', { name: 'verDeNuevo();' }).click();
   await expect(activeSegments(page)).toHaveCount(1);
 
-  await page.getByRole('link', { name: 'cd ~' }).click();
+  await page.getByRole('link', { name: 'cerrar();' }).click();
   await expect(page).toHaveURL(/\/$/);
 });
 
-test('opened from the title of a wrapped entry of the changelog, cd ~ goes back to the changelog instead of home, and forward is the wrapped again', async ({
+test('opened from the title of a wrapped entry of the changelog, cerrar(); goes back to the changelog instead of home, and forward is the wrapped again', async ({
   page,
 }) => {
   await page.goto('/changelog');
@@ -206,7 +206,7 @@ test('opened from the title of a wrapped entry of the changelog, cd ~ goes back 
   await expect(page).toHaveURL(/\/wrapped\/20\d\d$/);
   await expect(progress(page)).toBeVisible();
 
-  await page.getByRole('link', { name: 'cd ~' }).click();
+  await page.getByRole('link', { name: 'cerrar();' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(progress(page)).toBeHidden();
   // Volvió por el historial, no sumó una página: adelante sigue estando el wrapped.
@@ -214,7 +214,7 @@ test('opened from the title of a wrapped entry of the changelog, cd ~ goes back 
   await expect(page).toHaveURL(/\/wrapped\/20\d\d$/);
 });
 
-test('with a page of the site before the changelog, two clicks on cd ~ in the same instant leave the page on the changelog, not one page further back nor at home, and forward is the wrapped again', async ({
+test('with a page of the site before the changelog, two clicks on cerrar(); in the same instant leave the page on the changelog, not one page further back nor at home, and forward is the wrapped again', async ({
   page,
 }) => {
   await page.goto('/');
@@ -224,7 +224,7 @@ test('with a page of the site before the changelog, two clicks on cd ~ in the sa
   await expect(progress(page)).toBeVisible();
 
   // Los dos clics en la misma vuelta de la página: ninguno espera a que el otro termine.
-  await page.getByRole('link', { name: 'cd ~' }).evaluate((link: HTMLElement) => {
+  await page.getByRole('link', { name: 'cerrar();' }).evaluate((link: HTMLElement) => {
     link.click();
     link.click();
   });
@@ -236,7 +236,7 @@ test('with a page of the site before the changelog, two clicks on cd ~ in the sa
   await expect(progress(page)).toBeVisible();
 });
 
-test('with a page of the site before the changelog, a second click on cd ~ once the browser went back and before the page is drawn again leaves the page on the changelog, not one page further back nor at home, and forward is the wrapped again', async ({
+test('with a page of the site before the changelog, a second click on cerrar(); once the browser went back and before the page is drawn again leaves the page on the changelog, not one page further back nor at home, and forward is the wrapped again', async ({
   page,
 }) => {
   await page.goto('/');
@@ -247,7 +247,7 @@ test('with a page of the site before the changelog, a second click on cd ~ once 
 
   // El segundo clic llega con currententrychange: la dirección ya es la del changelog y el
   // router todavía no sacó el wrapped de pantalla. Se espera a que ese clic haya ocurrido.
-  const secondClickAt = await page.getByRole('link', { name: 'cd ~' }).evaluate(
+  const secondClickAt = await page.getByRole('link', { name: 'cerrar();' }).evaluate(
     (link: HTMLElement) =>
       new Promise<string>((resolve) => {
         window.navigation.addEventListener(
@@ -270,7 +270,7 @@ test('with a page of the site before the changelog, a second click on cd ~ once 
   await expect(progress(page)).toBeVisible();
 });
 
-test('opened from the changelog and with a #fragment added to the address of the wrapped, one click on cd ~ goes back to the changelog, not to the wrapped without the fragment, and forward is the wrapped again', async ({
+test('opened from the changelog and with a #fragment added to the address of the wrapped, one click on cerrar(); goes back to the changelog, not to the wrapped without the fragment, and forward is the wrapped again', async ({
   page,
 }) => {
   await page.goto('/changelog');
@@ -283,7 +283,7 @@ test('opened from the changelog and with a #fragment added to the address of the
   });
   await expect(page).toHaveURL(/\/wrapped\/20\d\d#detalle$/);
 
-  await page.getByRole('link', { name: 'cd ~' }).click();
+  await page.getByRole('link', { name: 'cerrar();' }).click();
   await expect(page).toHaveURL(/\/changelog$/);
   await expect(progress(page)).toBeHidden();
   await page.goForward();
@@ -297,7 +297,7 @@ const HOME_DELAY_MS = 1500;
 /**
  * Registra, desde que se la llama, los pedidos con los que la página sale al inicio, y hace que
  * cada uno tarde HOME_DELAY_MS. Una salida es el pedido de datos del router (`GET /?_rsc=…` con
- * la cabecera `rsc`) o la carga entera del documento. Las precargas del link `cd ~` son el mismo
+ * la cabecera `rsc`) o la carga entera del documento. Las precargas del link `cerrar();` son el mismo
  * GET con la cabecera `next-router-prefetch`: no cuentan ni se demoran.
  */
 const watchSlowExits = async (page: Page) => {
@@ -1071,7 +1071,7 @@ const pngSize = (png: Buffer) => ({ width: png.readUInt32BE(16), height: png.rea
 test.describe('as an admin', () => {
   test.use({ storageState: storageStatePath('admin') });
 
-  test('the export menu opens next to cd ~ without moving the story, and pauses it', async ({
+  test('the export menu opens next to cerrar(); without moving the story, and pauses it', async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -1079,9 +1079,9 @@ test.describe('as an admin', () => {
     await page.keyboard.press('ArrowRight');
     await expect(activeSegments(page)).toHaveCount(2);
 
-    // A la izquierda de cd ~, en la misma fila.
+    // A la izquierda de cerrar();, en la misma fila.
     const icon = await exportIcon(page).boundingBox();
-    const home = await page.getByRole('link', { name: 'cd ~' }).boundingBox();
+    const home = await page.getByRole('link', { name: 'cerrar();' }).boundingBox();
     expect(icon!.x + icon!.width).toBeLessThanOrEqual(home!.x);
     expect(Math.abs(icon!.y + icon!.height / 2 - (home!.y + home!.height / 2))).toBeLessThanOrEqual(
       1,
@@ -1224,7 +1224,7 @@ test.describe('as a member who is not an admin', () => {
 
   test('there is no export icon and the images are a 404', async ({ page }) => {
     await page.goto('/wrapped/2026');
-    await expect(page.getByRole('link', { name: 'cd ~' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'cerrar();' })).toBeVisible();
     await expect(exportIcon(page)).toHaveCount(0);
     await expect(page.locator('[data-wrapped-export]')).toHaveCount(0);
     for (const format of ['post', 'story']) {
@@ -1238,7 +1238,7 @@ test.describe('without a session', () => {
 
   test('there is no export icon and the images are a 404', async ({ page }) => {
     await page.goto('/wrapped/2026');
-    await expect(page.getByRole('link', { name: 'cd ~' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'cerrar();' })).toBeVisible();
     await expect(exportIcon(page)).toHaveCount(0);
     for (const format of ['post', 'story']) {
       expect((await page.request.get(`/wrapped/2026/export/1/${format}`)).status()).toBe(404);
@@ -1411,17 +1411,17 @@ test.describe('inside a window of PCN OS', () => {
       .locator('html')
       .evaluate(() => location.pathname);
 
-  test('opened from the title of a wrapped entry of the changelog in its window, cd ~ leaves that window on the changelog again', async ({
+  test('opened from the title of a wrapped entry of the changelog in its window, cerrar(); leaves that window on the changelog again', async ({
     page,
   }) => {
     const window = await openFromChangelog(page);
-    await window.getByRole('link', { name: 'cd ~' }).click();
+    await window.getByRole('link', { name: 'cerrar();' }).click();
     await expect(window.getByRole('progressbar')).toBeHidden();
     await expect.poll(() => pathOf(page, 'Changelog')).toBe('/changelog');
     await expect(osWindow(page, 'Changelog')).toBeVisible();
   });
 
-  test('with a #fragment added to the address of the wrapped inside the window, one click on cd ~ leaves that window on the changelog, not on the wrapped without the fragment', async ({
+  test('with a #fragment added to the address of the wrapped inside the window, one click on cerrar(); leaves that window on the changelog, not on the wrapped without the fragment', async ({
     page,
   }) => {
     const window = await openFromChangelog(page);
@@ -1431,12 +1431,12 @@ test.describe('inside a window of PCN OS', () => {
     });
     await expect.poll(() => window.locator('html').evaluate(() => location.hash)).toBe('#detalle');
 
-    await window.getByRole('link', { name: 'cd ~' }).click();
+    await window.getByRole('link', { name: 'cerrar();' }).click();
     await expect(window.getByRole('progressbar')).toBeHidden();
     await expect.poll(() => pathOf(page, 'Changelog')).toBe('/changelog');
   });
 
-  test('with another window that went to another page after the wrapped was opened, cd ~ takes its own window back to the changelog and the other one stays where it was', async ({
+  test('with another window that went to another page after the wrapped was opened, cerrar(); takes its own window back to the changelog and the other one stays where it was', async ({
     page,
   }) => {
     const window = await openFromChangelog(page);
@@ -1450,7 +1450,7 @@ test.describe('inside a window of PCN OS', () => {
     expect(homePath).toMatch(/^\/wrapped\/20\d\d$/);
 
     await toFront(page, 'Changelog');
-    await window.getByRole('link', { name: 'cd ~' }).click();
+    await window.getByRole('link', { name: 'cerrar();' }).click();
     await expect(window.getByRole('progressbar')).toBeHidden();
     await expect.poll(() => pathOf(page, 'Changelog')).toBe('/changelog');
     // La otra sigue en su página.

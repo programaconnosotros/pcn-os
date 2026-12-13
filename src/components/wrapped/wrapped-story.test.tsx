@@ -317,32 +317,32 @@ describe('WrappedStory', () => {
     render(<WrappedStory screens={screens} />);
     // The portada has no command, but has the way home like the rest.
     expect(commandText()).toBeNull();
-    expect(screen.getByRole('link', { name: 'cd ~' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'cerrar();' })).toHaveAttribute('href', '/');
 
     clickAt(0.9);
     wait(ENTRANCE_MS);
     expect(commandText()).toBe('wrapped --repo');
     expect(screen.getByText('> datos hasta el 2 de octubre')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'cd ~' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'cerrar();' })).toHaveAttribute('href', '/');
 
     clickAt(0.9);
     wait(ENTRANCE_MS);
     expect(commandText()).toBe('wrapped --resumen');
     expect(screen.queryByText('> datos hasta el 2 de octubre')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'cd ~' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'cerrar();' })).toHaveAttribute('href', '/');
   });
 
   it('does not turn the page when the link home is clicked', () => {
     render(<WrappedStory screens={screens} />);
     const frame = frameOf();
     frame.getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
-    fireEvent.click(screen.getByRole('link', { name: 'cd ~' }), { clientX: 900 });
+    fireEvent.click(screen.getByRole('link', { name: 'cerrar();' }), { clientX: 900 });
     expect(active()).toBe(1);
   });
 
-  describe('cd ~', () => {
-    const home = () => screen.getByRole('link', { name: 'cd ~' });
-    /** Clicks `cd ~` and tells whether the link was followed, which here is the way to `/`. */
+  describe('cerrar();', () => {
+    const home = () => screen.getByRole('link', { name: 'cerrar();' });
+    /** Clicks `cerrar();` and tells whether the link was followed, which here is the way to `/`. */
     const clickHome = (init?: MouseEventInit) => {
       fireEvent.click(home(), init);
       return linkFollowed;
@@ -422,7 +422,7 @@ describe('WrappedStory', () => {
         expect(push).not.toHaveBeenCalled();
       });
 
-      it('calls navigation.traverseTo() once from the cd ~ next to the export menu too, without following the link to / or calling router.push', async () => {
+      it('calls navigation.traverseTo() once from the cerrar(); next to the export menu too, without following the link to / or calling router.push', async () => {
         sitePages(page('/changelog'), page('/wrapped/2031'));
         render(<WrappedStory screens={screens} exportYear={2026} />);
         await settle();
@@ -667,7 +667,7 @@ describe('WrappedStory', () => {
 
     it('sits to the left of the way home', () => {
       render(<WrappedStory screens={screens} exportYear={2026} />);
-      const home = screen.getByRole('link', { name: 'cd ~' });
+      const home = screen.getByRole('link', { name: 'cerrar();' });
       expect(icon().compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       // In the same row, inside the box that centres it on the link.
       expect(icon().closest('[data-wrapped-export]')!.parentElement!.parentElement).toBe(
