@@ -635,7 +635,7 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
               <aside
                 aria-label="Destacados"
                 // Scrolls on its own if it's taller than the window, so its end stays reachable.
-                className="sticky top-[calc(var(--sticky-header-offset,0px)+1rem)] mb-14 hidden max-h-[calc(100dvh-var(--sticky-header-offset,0px)-2rem)] w-72 shrink-0 scrollbar-none overflow-y-auto *:shrink-0 @[68rem]:flex @[68rem]:flex-col @[68rem]:gap-3"
+                className="sticky top-[calc(var(--sticky-header-offset,0px)+1rem)] mb-14 hidden max-h-[calc(100dvh-var(--sticky-header-offset,0px)-var(--news-ticker-height)-2rem)] w-72 shrink-0 scrollbar-none overflow-y-auto *:shrink-0 @[68rem]:flex @[68rem]:flex-col @[68rem]:gap-3"
               >
                 {items.length > 0 && pulse({ weeks: 16 })}
                 {aside}
