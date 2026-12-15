@@ -1,3 +1,4 @@
+import { changelog } from '@/data/changelog';
 import { prismaMock } from '@/test/prisma';
 import { testArticles as articles } from '@/test/recommendations';
 import { conversations } from '@/data/whatsapp-conversations';
@@ -17,7 +18,10 @@ import {
   getProfileTimeline,
 } from './profile-data';
 
-jest.mock('@/lib/identity-links', () => ({ getUserIdentities: jest.fn() }));
+jest.mock('@/lib/identity-links', () => ({
+  getUserIdentities: jest.fn(),
+  getIdentityMap: jest.fn(async () => ({})),
+}));
 jest.mock('@/lib/recommendations', () => require('@/test/recommendations').mockRecommendations());
 jest.mock('@/lib/consejos-server', () => ({ listExtractedActivity: jest.fn(async () => ({})) }));
 jest.mock('@/lib/github-stats', () => ({ getCollaborationStats: jest.fn() }));
@@ -297,6 +301,22 @@ describe('getProfileCounts', () => {
     });
 
     expect((await getProfileCounts('u1')).contribuciones).toBe(5);
+  });
+
+  it('counts what they built (their changelog entries) as contributions', async () => {
+    mockEmptyProfile();
+    mockIdentities.mockResolvedValue({ ...noIdentities, github: ['agustin-sanc'] });
+    mockStats.mockResolvedValue({
+      mergedPrs: 9,
+      commits: 9,
+      topContributors: [{ login: 'agustin-sanc', mergedPrs: 5, commits: 8, linesAdded: 1 }],
+    });
+    const credited = changelog.filter((entry) => entry.authors.includes('agustin-sanc'));
+    const forEveryone = credited.filter((entry) => entry.audience !== 'admins');
+
+    expect((await getProfileCounts('u1')).contribuciones).toBe(forEveryone.length);
+    expect((await getProfileCounts('u2', true)).contribuciones).toBe(credited.length);
+    expect(forEveryone.length).toBeGreaterThan(5);
   });
 });
 
