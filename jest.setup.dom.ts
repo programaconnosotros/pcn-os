@@ -38,6 +38,18 @@ jest.mock('next/navigation', () => {
   };
 });
 
+// ─── Search debounce ─────────────────────────────────────────────────────────
+// Searches filter as soon as the input changes, so tests can assert right after typing. The
+// debounce itself is tested in use-debounced-value.test.tsx and search-bar.test.tsx.
+jest.mock('@/hooks/use-debounced-value', () => {
+  const actual = jest.requireActual('@/hooks/use-debounced-value');
+  return {
+    ...actual,
+    SEARCH_DEBOUNCE_MS: 0,
+    useDebouncedValue: <T>(value: T, delay = 0) => actual.useDebouncedValue(value, delay),
+  };
+});
+
 // ─── Browser APIs jsdom lacks ────────────────────────────────────────────────
 class ResizeObserverStub {
   observe() {}

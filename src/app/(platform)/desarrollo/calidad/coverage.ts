@@ -18,10 +18,10 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
     {
       folder: 'src/lib',
       detail: 'lógica compartida, seguridad, cache, S3',
-      files: 179,
-      lines: 84.9,
-      statements: 83.8,
-      functions: 81.1,
+      files: 180,
+      lines: 85,
+      statements: 83.9,
+      functions: 81.2,
       branches: 75.1,
     },
     {
@@ -45,11 +45,11 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
     {
       folder: 'src/hooks',
       detail: 'hooks de React',
-      files: 3,
+      files: 4,
       lines: 100,
-      statements: 97.9,
+      statements: 98.2,
       functions: 100,
-      branches: 90,
+      branches: 92.3,
     },
     {
       folder: 'src/components',

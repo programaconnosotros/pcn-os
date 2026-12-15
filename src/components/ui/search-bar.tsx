@@ -2,7 +2,8 @@
 
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 
 interface SearchBarProps {
   searchQuery: string;
@@ -18,7 +19,9 @@ const isTypingTarget = (target: EventTarget | null) =>
   (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 // A shell prompt (`$ grep`) instead of a boxed input. `/` focuses it from anywhere on the page
-// and Escape clears it.
+// and Escape clears it. Typing shows right away in the input, but the page only gets the query
+// once the visitor pauses (SEARCH_DEBOUNCE_MS): filtering long lists on every keystroke makes
+// typing stutter. Clearing goes through at once.
 export function SearchBar({
   searchQuery,
   setSearchQuery,
@@ -27,6 +30,21 @@ export function SearchBar({
   className,
 }: SearchBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [value, setValue] = useState(searchQuery);
+  const debounced = useDebouncedValue(value);
+
+  // The page changed the query itself (a reset button, a `?q=` prefill): show that.
+  const [prevQuery, setPrevQuery] = useState(searchQuery);
+  if (prevQuery !== searchQuery) {
+    setPrevQuery(searchQuery);
+    if (searchQuery !== debounced) setValue(searchQuery);
+  }
+
+  useEffect(() => {
+    if (debounced !== searchQuery) setSearchQuery(debounced);
+    // Only when the typed query settles, not when the page changes it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [debounced]);
 
   // Global search links here with `?q=`, so prefill the filter from the URL once on mount.
   useEffect(() => {
@@ -58,20 +76,20 @@ export function SearchBar({
       <input
         ref={inputRef}
         type="text"
-        value={searchQuery}
-        onChange={(e) => setSearchQuery(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && setSearchQuery('')}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => e.key === 'Escape' && setValue('')}
         placeholder={placeholder}
         aria-label={label}
         spellCheck={false}
         autoComplete="off"
         className="min-w-0 flex-1 bg-transparent text-pcnGreen caret-pcnGreen outline-hidden placeholder:text-muted-foreground/60"
       />
-      {searchQuery ? (
+      {value ? (
         <button
           type="button"
           onClick={() => {
-            setSearchQuery('');
+            setValue('');
             inputRef.current?.focus();
           }}
           className="shrink-0 text-muted-foreground transition-colors hover:text-pcnGreen"
