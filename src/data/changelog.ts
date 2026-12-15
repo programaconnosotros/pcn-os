@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    area: 'empleos',
+    title: 'Las ofertas de empleo muestran la bandera de su país',
+    description:
+      'En /empleos, cada oferta muestra junto a su ubicación la bandera de los países donde se puede trabajar (o un globo si es remota para una región entera), así ves de un vistazo dónde es. Además, ahora el contador y el buscador abarcan todas las ofertas abiertas, no solo las 200 más nuevas.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-15',
     area: 'conversaciones',
     title: 'Conversaciones se despliega en el menú',
     description:

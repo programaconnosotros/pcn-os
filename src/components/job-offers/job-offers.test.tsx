@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import { renderInPlatform as render } from '@/test/platform';
 import userEvent from '@testing-library/user-event';
 import {
@@ -8,7 +8,7 @@ import {
 } from '@/actions/job-offers/job-offers';
 import type { JobOfferWithAuthor } from '@/lib/job-offers';
 import { applyHref } from '@/schemas/job-offer-schema';
-import { JobOffersClient, salaryLabel } from './job-offers-client';
+import { JobOffersClient, OFFERS_PAGE_SIZE, salaryLabel } from './job-offers-client';
 
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/actions/job-offers/job-offers', () => ({
@@ -141,6 +141,50 @@ describe('JobOffersClient', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'Buscar ofertas' }), 'silver');
     expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('shows the flags of the countries an offer is in', () => {
+    render(
+      <JobOffersClient
+        offers={[offer({ location: 'London, UK, San Francisco, CA' })]}
+        viewer={null}
+      />,
+    );
+
+    const article = screen.getByRole('article');
+    expect(within(article).getByRole('img', { name: 'Reino Unido' })).toHaveTextContent('🇬🇧');
+    expect(within(article).getByRole('img', { name: 'Estados Unidos' })).toHaveTextContent('🇺🇸');
+  });
+
+  it('counts every open offer and mounts them a page at a time', () => {
+    let trigger = () => {};
+    const original = globalThis.IntersectionObserver;
+    globalThis.IntersectionObserver = class {
+      callback: IntersectionObserverCallback;
+      constructor(callback: IntersectionObserverCallback) {
+        this.callback = callback;
+      }
+      observe() {
+        trigger = () =>
+          this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+      }
+      disconnect() {}
+      unobserve() {}
+      takeRecords() {
+        return [];
+      }
+    } as unknown as typeof IntersectionObserver;
+
+    const many = Array.from({ length: 250 }, (_, i) =>
+      offer({ id: `j${i}`, title: `Puesto ${i}` }),
+    );
+    render(<JobOffersClient offers={many} viewer={null} />);
+
+    expect(screen.getByText('250 ofertas abiertas')).toBeInTheDocument();
+    expect(screen.getAllByRole('article')).toHaveLength(OFFERS_PAGE_SIZE);
+    act(() => trigger());
+    expect(screen.getAllByRole('article')).toHaveLength(OFFERS_PAGE_SIZE * 2);
+    globalThis.IntersectionObserver = original;
   });
 
   it('writes the pay range short', () => {
