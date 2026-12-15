@@ -23,7 +23,7 @@ import {
   monthName,
   shortHash,
 } from '@/components/conversations/conversation-utils';
-import { normalize } from '@/components/conversations/highlight';
+import { normalize } from '@/lib/search-highlight';
 
 const TOP_VOICES = 8;
 

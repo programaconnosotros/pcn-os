@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    area: 'búsqueda',
+    title: 'Las búsquedas marcan lo que encontraron',
+    description:
+      'En /empleos y en cada página con buscador, lo que escribís se ilumina en los resultados: cada palabra que coincide aparece seleccionada en verde, con un cursor que la recorre al aparecer, así ves de un vistazo por qué está cada resultado. Como en el buscador, no importan los acentos ni las mayúsculas.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-15',
     area: 'feed',
     title: 'El feed, como un log de la comunidad',
     description:

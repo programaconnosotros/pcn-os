@@ -4,6 +4,7 @@ import type { Course } from '@/app/(platform)/cursos/courses';
 import { CourseRow } from '@/components/courses/course-row';
 import { RuledGrid } from '@/components/ui/ruled-grid';
 import { SearchBar } from '@/components/ui/search-bar';
+import { SearchHighlight } from '@/components/ui/search-highlight';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { cn } from '@/lib/utils';
@@ -126,16 +127,18 @@ export const CoursesBrowser = ({ header, courses }: { header: ReactNode; courses
         </div>
 
         {sections.length > 0 ? (
-          sections.map((section) => (
-            <section key={section.label}>
-              <SectionHeading label={section.label} count={section.courses.length} />
-              <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-                {section.courses.map((course, i) => (
-                  <CourseRow key={course.id} course={course} index={i} />
-                ))}
-              </RuledGrid>
-            </section>
-          ))
+          <SearchHighlight query={searchQuery}>
+            {sections.map((section) => (
+              <section key={section.label}>
+                <SectionHeading label={section.label} count={section.courses.length} />
+                <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
+                  {section.courses.map((course, i) => (
+                    <CourseRow key={course.id} course={course} index={i} />
+                  ))}
+                </RuledGrid>
+              </section>
+            ))}
+          </SearchHighlight>
         ) : (
           <div className="border border-dashed border-pcnGreen-200 px-4 py-6 font-mono text-xs leading-relaxed text-muted-foreground">
             <p>

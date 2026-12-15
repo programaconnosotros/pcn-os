@@ -1,6 +1,7 @@
 import type { Course } from '@/app/(platform)/cursos/courses';
 import { Badge } from '@/components/ui/badge';
 import { ruledCellClassName } from '@/components/ui/ruled-grid';
+import { Highlight } from '@/components/ui/search-highlight';
 import { cn } from '@/lib/utils';
 import { ArrowUpRight, ChevronRight, Globe, PlayCircle } from 'lucide-react';
 import Image from 'next/image';
@@ -35,7 +36,7 @@ export const CourseRow = ({ course, index }: { course: Course; index: number }) 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:gap-1">
         <div className="flex items-start gap-2">
           <h3 className="min-w-0 flex-1 font-mono text-base leading-snug font-semibold transition-colors group-hover:text-pcnGreen sm:text-sm sm:leading-5">
-            {course.name}
+            <Highlight text={course.name} />
             {course.isMadeByCommunity && (
               <Badge className="ml-2 px-1.5 py-0 align-middle text-[10px]">pcn</Badge>
             )}
@@ -44,7 +45,7 @@ export const CourseRow = ({ course, index }: { course: Course; index: number }) 
         </div>
 
         <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground sm:line-clamp-2 sm:text-xs sm:leading-4">
-          {course.description}
+          <Highlight text={course.description} />
         </p>
 
         <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 font-mono text-xs text-muted-foreground/80 sm:text-[11px]">
@@ -64,7 +65,7 @@ export const CourseRow = ({ course, index }: { course: Course; index: number }) 
           )}
           <span className="max-w-full min-w-0 truncate">
             <span className="text-pcnGreen-500">@ </span>
-            {course.teachedBy}
+            <Highlight text={course.teachedBy} />
           </span>
         </div>
       </div>

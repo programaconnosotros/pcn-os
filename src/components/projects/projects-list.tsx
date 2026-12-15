@@ -41,6 +41,7 @@ import {
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { WebReaderDialog } from '@/components/web-reader/web-reader-dialog';
@@ -492,227 +493,232 @@ export function ProjectsList({ projects, currentUser }: Props) {
         />
       )}
 
-      <RuledGrid className="mb-14 grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-        {visible.map((project, index) => {
-          const people = peopleOf(project);
-          const isDragging = draggingId === project.id;
-          return (
-            <article
-              key={project.id}
-              draggable={reordering}
-              onDragStart={(event) => {
-                if (!reordering) return;
-                event.dataTransfer.effectAllowed = 'move';
-                orderBeforeDrag.current = items;
-                setDraggingId(project.id);
-              }}
-              onDragOver={(event) => {
-                if (!reordering || !draggingId) return;
-                event.preventDefault();
-                if (draggingId !== project.id) moveTo(draggingId, index);
-              }}
-              onDrop={(event) => event.preventDefault()}
-              onDragEnd={() => {
-                const previous = orderBeforeDrag.current;
-                setDraggingId(null);
-                orderBeforeDrag.current = null;
-                if (previous) void saveOrder(items, previous);
-              }}
-              style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
-              className={cn(
-                ruledCellClassName,
-                'relative flex group project-boot flex-col gap-3 overflow-hidden p-4',
-                'hover:shadow-[inset_2px_0_0_#04f4be]',
-                reordering && 'cursor-grab select-none active:cursor-grabbing',
-                isDragging && 'bg-pcnGreen/10 opacity-60 outline-1 outline-pcnGreen outline-dashed',
-              )}
-            >
-              {/* Scan line sweeping down the row while hovered. */}
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-1/4 article-scan bg-linear-to-b from-transparent via-pcnGreen/[0.07] to-transparent opacity-0 group-hover:opacity-100"
-              />
-
-              <header className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
-                {reordering && (
-                  <span className="flex items-center gap-0.5 text-pcnGreen">
-                    <GripVertical className="size-4" />
-                    <button
-                      type="button"
-                      onClick={() => nudge(project.id, -1)}
-                      disabled={index === 0 || savingOrder}
-                      aria-label={`Subir ${project.title}`}
-                      className="rounded-sm p-0.5 hover:bg-pcnGreen/10 disabled:opacity-30"
-                    >
-                      <ArrowUp className="size-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => nudge(project.id, 1)}
-                      disabled={index === visible.length - 1 || savingOrder}
-                      aria-label={`Bajar ${project.title}`}
-                      className="rounded-sm p-0.5 hover:bg-pcnGreen/10 disabled:opacity-30"
-                    >
-                      <ArrowDown className="size-3.5" />
-                    </button>
-                  </span>
+      <SearchHighlight query={reordering ? '' : searchQuery}>
+        <RuledGrid className="mb-14 grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
+          {visible.map((project, index) => {
+            const people = peopleOf(project);
+            const isDragging = draggingId === project.id;
+            return (
+              <article
+                key={project.id}
+                draggable={reordering}
+                onDragStart={(event) => {
+                  if (!reordering) return;
+                  event.dataTransfer.effectAllowed = 'move';
+                  orderBeforeDrag.current = items;
+                  setDraggingId(project.id);
+                }}
+                onDragOver={(event) => {
+                  if (!reordering || !draggingId) return;
+                  event.preventDefault();
+                  if (draggingId !== project.id) moveTo(draggingId, index);
+                }}
+                onDrop={(event) => event.preventDefault()}
+                onDragEnd={() => {
+                  const previous = orderBeforeDrag.current;
+                  setDraggingId(null);
+                  orderBeforeDrag.current = null;
+                  if (previous) void saveOrder(items, previous);
+                }}
+                style={{ animationDelay: `${Math.min(index, 12) * 45}ms` }}
+                className={cn(
+                  ruledCellClassName,
+                  'relative flex group project-boot flex-col gap-3 overflow-hidden p-4',
+                  'hover:shadow-[inset_2px_0_0_#04f4be]',
+                  reordering && 'cursor-grab select-none active:cursor-grabbing',
+                  isDragging &&
+                    'bg-pcnGreen/10 opacity-60 outline-1 outline-pcnGreen outline-dashed',
                 )}
-                <span className="text-pcnGreen-600 tabular-nums">{hex(index)}</span>
-                <span className="relative flex size-1.5">
-                  <span className="absolute inline-flex size-full animate-ping rounded-full bg-pcnGreen opacity-60" />
-                  <span className="relative inline-flex size-1.5 rounded-full bg-pcnGreen" />
-                </span>
-                <span className="min-w-0 truncate">{displayUrl(project.url)}</span>
-                {project.isOpenSource && (
-                  <span className="shrink-0 rounded-sm border border-pcnGreen-600 px-1 text-[10px] leading-4 text-pcnGreen">
-                    open-source
-                  </span>
-                )}
-                {yearsLabel(project) && (
-                  <span className="shrink-0 tabular-nums" title="Años del proyecto">
-                    {yearsLabel(project)}
-                  </span>
-                )}
+              >
+                {/* Scan line sweeping down the row while hovered. */}
+                <span
+                  aria-hidden
+                  className="pointer-events-none absolute inset-x-0 top-0 h-1/4 article-scan bg-linear-to-b from-transparent via-pcnGreen/[0.07] to-transparent opacity-0 group-hover:opacity-100"
+                />
 
-                {(canManage(project) || isCollaborator(project)) && !reordering && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" size="icon" className="ml-auto h-6 w-6 shrink-0">
-                        <MoreVertical className="h-3.5 w-3.5" />
-                        <span className="sr-only">Acciones de {project.title}</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={() => setEditingProject(project)}>
-                        <Edit className="mr-2 h-4 w-4" />
-                        Editar
-                      </DropdownMenuItem>
-                      {isCollaborator(project) && (
-                        <DropdownMenuItem onClick={() => setLeavingProject(project)}>
-                          <LogOut className="mr-2 h-4 w-4" />
-                          Salir del proyecto
-                        </DropdownMenuItem>
-                      )}
-                      {canManage(project) && (
-                        <DropdownMenuItem
-                          onClick={() => setDeletingProject(project)}
-                          className="text-destructive focus:text-destructive"
-                        >
-                          <Trash2 className="mr-2 h-4 w-4" />
-                          Eliminar
-                        </DropdownMenuItem>
-                      )}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </header>
-
-              <div className="flex items-start gap-3">
-                {/* App-icon rounding plus a slight zoom clips the square black corners some PNG
-                    logos have baked in around their own rounded artwork. */}
-                <div
-                  className={cn(
-                    'relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[22%] transition-shadow group-hover:shadow-[0_0_22px_-4px_rgba(4,244,190,0.75)]',
-                    !project.logoUrl && 'bg-white',
-                  )}
-                >
-                  {project.logoUrl ? (
-                    <Image
-                      src={project.logoUrl}
-                      alt={`Logo de ${project.title}`}
-                      width={112}
-                      height={112}
-                      className="h-full w-full scale-[1.06] object-cover"
-                    />
-                  ) : (
-                    <span className="font-mono text-lg font-bold text-black">
-                      {initials(project.title)}
-                    </span>
-                  )}
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                  <h2>
-                    <Link
-                      href={`/proyectos/${project.id}`}
-                      onClick={(event) => reordering && event.preventDefault()}
-                      className={cn(
-                        'project-glitch text-left font-mono text-base leading-snug font-semibold transition-colors group-hover:text-pcnGreen',
-                        reordering && 'pointer-events-none',
-                      )}
-                      data-text={project.title}
-                    >
-                      {project.title}
-                    </Link>
-                  </h2>
-                  <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-                    {project.description}
-                  </p>
-                </div>
-              </div>
-
-              {project.techStack.length > 0 && (
-                <ul className="flex flex-wrap gap-1 font-mono text-[10px]">
-                  {project.techStack.map((tech) => (
-                    <li key={tech}>
+                <header className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+                  {reordering && (
+                    <span className="flex items-center gap-0.5 text-pcnGreen">
+                      <GripVertical className="size-4" />
                       <button
                         type="button"
-                        onClick={() => !reordering && setStack(stack === tech ? null : tech)}
-                        className={cn(
-                          'rounded-sm border px-1.5 leading-5 transition-colors',
-                          stack === tech
-                            ? 'border-pcnGreen bg-pcnGreen/15 text-pcnGreen'
-                            : 'border-pcnGreen-200 text-muted-foreground hover:border-pcnGreen-600 hover:text-pcnGreen',
-                        )}
+                        onClick={() => nudge(project.id, -1)}
+                        disabled={index === 0 || savingOrder}
+                        aria-label={`Subir ${project.title}`}
+                        className="rounded-sm p-0.5 hover:bg-pcnGreen/10 disabled:opacity-30"
                       >
-                        {tech}
+                        <ArrowUp className="size-3.5" />
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
+                      <button
+                        type="button"
+                        onClick={() => nudge(project.id, 1)}
+                        disabled={index === visible.length - 1 || savingOrder}
+                        aria-label={`Bajar ${project.title}`}
+                        className="rounded-sm p-0.5 hover:bg-pcnGreen/10 disabled:opacity-30"
+                      >
+                        <ArrowDown className="size-3.5" />
+                      </button>
+                    </span>
+                  )}
+                  <span className="text-pcnGreen-600 tabular-nums">{hex(index)}</span>
+                  <span className="relative flex size-1.5">
+                    <span className="absolute inline-flex size-full animate-ping rounded-full bg-pcnGreen opacity-60" />
+                    <span className="relative inline-flex size-1.5 rounded-full bg-pcnGreen" />
+                  </span>
+                  <span className="min-w-0 truncate">
+                    <Highlight text={displayUrl(project.url)} />
+                  </span>
+                  {project.isOpenSource && (
+                    <span className="shrink-0 rounded-sm border border-pcnGreen-600 px-1 text-[10px] leading-4 text-pcnGreen">
+                      open-source
+                    </span>
+                  )}
+                  {yearsLabel(project) && (
+                    <span className="shrink-0 tabular-nums" title="Años del proyecto">
+                      {yearsLabel(project)}
+                    </span>
+                  )}
 
-              <footer className="mt-auto flex items-center gap-3 border-t border-dashed border-pcnGreen-200 pt-3">
-                <People people={people} />
-                <div className="ml-auto flex shrink-0 items-center gap-1.5 font-mono text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setReading(project)}
-                    disabled={reordering}
-                    className="flex items-center gap-1 rounded-sm border border-pcnGreen-600 bg-pcnGreen/10 px-2 py-1 text-pcnGreen transition-[box-shadow,background-color] hover:bg-pcnGreen/20 hover:shadow-[0_0_14px_-3px_rgba(4,244,190,0.8)] disabled:opacity-40"
+                  {(canManage(project) || isCollaborator(project)) && !reordering && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" className="ml-auto h-6 w-6 shrink-0">
+                          <MoreVertical className="h-3.5 w-3.5" />
+                          <span className="sr-only">Acciones de {project.title}</span>
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => setEditingProject(project)}>
+                          <Edit className="mr-2 h-4 w-4" />
+                          Editar
+                        </DropdownMenuItem>
+                        {isCollaborator(project) && (
+                          <DropdownMenuItem onClick={() => setLeavingProject(project)}>
+                            <LogOut className="mr-2 h-4 w-4" />
+                            Salir del proyecto
+                          </DropdownMenuItem>
+                        )}
+                        {canManage(project) && (
+                          <DropdownMenuItem
+                            onClick={() => setDeletingProject(project)}
+                            className="text-destructive focus:text-destructive"
+                          >
+                            <Trash2 className="mr-2 h-4 w-4" />
+                            Eliminar
+                          </DropdownMenuItem>
+                        )}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </header>
+
+                <div className="flex items-start gap-3">
+                  {/* App-icon rounding plus a slight zoom clips the square black corners some PNG
+                    logos have baked in around their own rounded artwork. */}
+                  <div
+                    className={cn(
+                      'relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-[22%] transition-shadow group-hover:shadow-[0_0_22px_-4px_rgba(4,244,190,0.75)]',
+                      !project.logoUrl && 'bg-white',
+                    )}
                   >
-                    <Terminal className="size-3" />
-                    ./run
-                  </button>
-                  {project.repoUrl && (
+                    {project.logoUrl ? (
+                      <Image
+                        src={project.logoUrl}
+                        alt={`Logo de ${project.title}`}
+                        width={112}
+                        height={112}
+                        className="h-full w-full scale-[1.06] object-cover"
+                      />
+                    ) : (
+                      <span className="font-mono text-lg font-bold text-black">
+                        {initials(project.title)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                    <h2>
+                      <Link
+                        href={`/proyectos/${project.id}`}
+                        onClick={(event) => reordering && event.preventDefault()}
+                        className={cn(
+                          'project-glitch text-left font-mono text-base leading-snug font-semibold transition-colors group-hover:text-pcnGreen',
+                          reordering && 'pointer-events-none',
+                        )}
+                        data-text={project.title}
+                      >
+                        <Highlight text={project.title} />
+                      </Link>
+                    </h2>
+                    <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
+                      <Highlight text={project.description} />
+                    </p>
+                  </div>
+                </div>
+
+                {project.techStack.length > 0 && (
+                  <ul className="flex flex-wrap gap-1 font-mono text-[10px]">
+                    {project.techStack.map((tech) => (
+                      <li key={tech}>
+                        <button
+                          type="button"
+                          onClick={() => !reordering && setStack(stack === tech ? null : tech)}
+                          className={cn(
+                            'rounded-sm border px-1.5 leading-5 transition-colors',
+                            stack === tech
+                              ? 'border-pcnGreen bg-pcnGreen/15 text-pcnGreen'
+                              : 'border-pcnGreen-200 text-muted-foreground hover:border-pcnGreen-600 hover:text-pcnGreen',
+                          )}
+                        >
+                          <Highlight text={tech} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
+                <footer className="mt-auto flex items-center gap-3 border-t border-dashed border-pcnGreen-200 pt-3">
+                  <People people={people} />
+                  <div className="ml-auto flex shrink-0 items-center gap-1.5 font-mono text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setReading(project)}
+                      disabled={reordering}
+                      className="flex items-center gap-1 rounded-sm border border-pcnGreen-600 bg-pcnGreen/10 px-2 py-1 text-pcnGreen transition-[box-shadow,background-color] hover:bg-pcnGreen/20 hover:shadow-[0_0_14px_-3px_rgba(4,244,190,0.8)] disabled:opacity-40"
+                    >
+                      <Terminal className="size-3" />
+                      ./run
+                    </button>
+                    {project.repoUrl && (
+                      <a
+                        href={project.repoUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={displayUrl(project.repoUrl)}
+                        className="flex items-center rounded-sm border border-pcnGreen-200 p-1 text-muted-foreground transition-colors hover:border-pcnGreen-500 hover:text-pcnGreen"
+                      >
+                        <Github className="size-3.5" />
+                        <span className="sr-only">
+                          Ver el repositorio de {project.title} en GitHub
+                        </span>
+                      </a>
+                    )}
                     <a
-                      href={project.repoUrl}
+                      href={project.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      title={displayUrl(project.repoUrl)}
+                      title="Abrir en una pestaña nueva"
                       className="flex items-center rounded-sm border border-pcnGreen-200 p-1 text-muted-foreground transition-colors hover:border-pcnGreen-500 hover:text-pcnGreen"
                     >
-                      <Github className="size-3.5" />
-                      <span className="sr-only">
-                        Ver el repositorio de {project.title} en GitHub
-                      </span>
+                      <ArrowUpRight className="size-3.5" />
+                      <span className="sr-only">Abrir {project.title} en una pestaña nueva</span>
                     </a>
-                  )}
-                  <a
-                    href={project.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title="Abrir en una pestaña nueva"
-                    className="flex items-center rounded-sm border border-pcnGreen-200 p-1 text-muted-foreground transition-colors hover:border-pcnGreen-500 hover:text-pcnGreen"
-                  >
-                    <ArrowUpRight className="size-3.5" />
-                    <span className="sr-only">Abrir {project.title} en una pestaña nueva</span>
-                  </a>
-                </div>
-              </footer>
-            </article>
-          );
-        })}
-      </RuledGrid>
+                  </div>
+                </footer>
+              </article>
+            );
+          })}
+        </RuledGrid>
+      </SearchHighlight>
 
       <WebReaderDialog
         open={!!reading}

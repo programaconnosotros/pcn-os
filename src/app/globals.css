@@ -494,6 +494,101 @@
   animation: item-focus 3s ease-out;
 }
 
+/* Search matches (`<Highlight>`): a neon selection that a cursor sweeps across while the letters
+   glitch into place, then a faint band of light keeps crossing it. The fill's last 2px are the
+   cursor; it ends just past the edge, so only the selection stays. */
+.search-hit {
+  --hit-delay: calc(var(--hit-i, 0) * 45ms);
+  position: relative;
+  padding-inline: 1px;
+  margin-inline: -1px;
+  border-radius: 2px;
+  color: #c8fff2;
+  text-shadow: 0 0 6px rgba(4, 244, 190, 0.85);
+  background-color: transparent;
+  background-image:
+    linear-gradient(105deg, transparent 42%, rgba(220, 255, 246, 0.42) 50%, transparent 58%),
+    linear-gradient(
+      90deg,
+      rgba(4, 244, 190, 0.16),
+      rgba(4, 244, 190, 0.3) calc(100% - 2px),
+      #04f4be calc(100% - 2px)
+    );
+  background-repeat: no-repeat;
+  background-size:
+    300% 100%,
+    calc(100% + 2px) 100%;
+  background-position:
+    150% 0,
+    0 0;
+  box-shadow:
+    inset 0 -1px 0 rgba(4, 244, 190, 0.9),
+    0 0 14px -3px rgba(4, 244, 190, 0.55);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  animation:
+    search-hit-sweep 420ms cubic-bezier(0.2, 0.7, 0.2, 1) var(--hit-delay) backwards,
+    search-hit-glitch 520ms steps(1) var(--hit-delay) backwards,
+    search-hit-shine 4.2s ease-in-out calc(var(--hit-delay) + 700ms) infinite;
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes search-hit-sweep {
+  from {
+    background-size:
+      300% 100%,
+      0% 100%;
+    box-shadow:
+      inset 0 -1px 0 transparent,
+      0 0 14px -3px transparent;
+  }
+  70% {
+    box-shadow:
+      inset 0 -1px 0 #04f4be,
+      0 0 22px -2px rgba(4, 244, 190, 0.9);
+  }
+}
+
+@keyframes search-hit-glitch {
+  0% {
+    color: inherit;
+    text-shadow:
+      -2px 0 rgba(255, 0, 110, 0.8),
+      2px 0 rgba(0, 200, 255, 0.8);
+  }
+  20% {
+    text-shadow:
+      2px 0 rgba(255, 0, 110, 0.8),
+      -2px 0 rgba(0, 200, 255, 0.8);
+  }
+  40% {
+    color: #ffffff;
+    text-shadow:
+      -1px 0 rgba(255, 0, 110, 0.6),
+      1px 0 rgba(0, 200, 255, 0.6),
+      0 0 10px #04f4be;
+  }
+  60% {
+    text-shadow: 0 0 12px #04f4be;
+  }
+}
+
+@keyframes search-hit-shine {
+  0%,
+  55% {
+    background-position:
+      150% 0,
+      0 0;
+  }
+  100% {
+    background-position:
+      -50% 0,
+      0 0;
+  }
+}
+
 @utility animate-marquee {
   animation: marquee var(--duration) linear infinite;
 }

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import {
   Select,
@@ -11,7 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { normalize } from '@/components/conversations/highlight';
+import { normalize } from '@/lib/search-highlight';
 import { cn } from '@/lib/utils';
 import {
   qualityAreas,
@@ -122,11 +123,15 @@ function CaseRow({
           )}
         />
         <span className="w-26 shrink-0 font-mono text-[11px] leading-5 text-pcnGreen">
-          {testCase.id}
+          <Highlight text={testCase.id} />
         </span>
-        <span className="min-w-0 flex-1 text-sm leading-5">{testCase.title}</span>
+        <span className="min-w-0 flex-1 text-sm leading-5">
+          <Highlight text={testCase.title} />
+        </span>
         <span className="flex shrink-0 items-center gap-1.5 font-mono text-[10px] leading-4 max-sm:hidden">
-          <span className="text-muted-foreground">{areaLabel(testCase.area)}</span>
+          <span className="text-muted-foreground">
+            <Highlight text={areaLabel(testCase.area)} />
+          </span>
           <span
             className={cn(
               'border px-1',
@@ -159,7 +164,9 @@ function CaseRow({
           className="space-y-3 border-t border-dashed border-pcnGreen-200 px-3 py-3 text-xs leading-relaxed sm:pl-35"
         >
           <p className="flex flex-wrap gap-1.5 font-mono text-[10px] sm:hidden">
-            <span className="text-muted-foreground">{areaLabel(testCase.area)}</span>
+            <span className="text-muted-foreground">
+              <Highlight text={areaLabel(testCase.area)} />
+            </span>
             <span>· {testCase.type}</span>
             <span>· prioridad {testCase.priority}</span>
           </p>
@@ -174,7 +181,7 @@ function CaseRow({
                 rel="noopener noreferrer"
                 className="break-all text-pcnGreen underline-offset-4 hover:underline"
               >
-                {testCase.automation.file} ↗
+                <Highlight text={testCase.automation.file} /> ↗
               </a>
             </div>
           )}
@@ -205,7 +212,7 @@ function CaseRow({
                 {testCase.preconditions.map((p) => (
                   <li key={p} className="flex gap-2">
                     <span className="font-mono text-pcnGreen-500">›</span>
-                    {p}
+                    <Highlight text={p} />
                   </li>
                 ))}
               </ul>
@@ -222,9 +229,11 @@ function CaseRow({
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   {testCase.automation ? (
-                    <code className="font-mono break-all text-foreground">$ {step}</code>
+                    <code className="font-mono break-all text-foreground">
+                      $ <Highlight text={step} />
+                    </code>
                   ) : (
-                    step
+                    <Highlight text={step} />
                   )}
                 </li>
               ))}
@@ -232,7 +241,9 @@ function CaseRow({
           </div>
           <div>
             <p className="font-mono text-pcnGreen-600"># resultado esperado</p>
-            <p className="text-foreground">{testCase.expected}</p>
+            <p className="text-foreground">
+              <Highlight text={testCase.expected} />
+            </p>
           </div>
         </div>
       )}
@@ -401,16 +412,18 @@ export function TestCaseBrowser({ updatedAt }: { updatedAt: string }) {
           <span className="text-pcnGreen-500">$ </span>0 casos con esos filtros
         </p>
       ) : (
-        <ul className="border-t border-l border-pcnGreen-200">
-          {filtered.slice(0, visible).map((c) => (
-            <CaseRow
-              key={c.id}
-              testCase={c}
-              open={openIds.has(c.id)}
-              onToggle={() => toggle(c.id)}
-            />
-          ))}
-        </ul>
+        <SearchHighlight query={query}>
+          <ul className="border-t border-l border-pcnGreen-200">
+            {filtered.slice(0, visible).map((c) => (
+              <CaseRow
+                key={c.id}
+                testCase={c}
+                open={openIds.has(c.id)}
+                onToggle={() => toggle(c.id)}
+              />
+            ))}
+          </ul>
+        </SearchHighlight>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-muted-foreground">

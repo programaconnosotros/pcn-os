@@ -6,6 +6,7 @@ import { StickyHeader } from '@/components/ui/sticky-header';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { SearchBar } from '@/components/ui/search-bar';
+import { SearchHighlight } from '@/components/ui/search-highlight';
 import { Button } from '@/components/ui/button';
 import { dateContainsString } from '@/lib/date-formatter';
 import type { GalleryFilterOptions, GalleryTile } from '@/lib/gallery';
@@ -280,48 +281,50 @@ export function Gallery({
       ) : (
         <div className="mb-14">
           {/* Big enough to see the photos: one per row on phones, up to three on large screens. */}
-          <RuledGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-            {shownItems.map((item, index) => {
-              const isSelected = selectedIds.has(item.id);
-              return (
-                <div key={item.id} className={cn(ruledCellClassName, 'relative p-1')}>
-                  <PhotoCard
-                    photo={item}
-                    index={index}
-                    total={filteredItems.length}
-                    priority={index < EAGER_TILES}
-                    href={`/galeria/${item.id}${query}`}
-                    onShare={() => setSharedItem(item)}
-                  />
-                  {isSelecting && (
-                    <button
-                      type="button"
-                      onClick={(event) => toggle(index, event.shiftKey)}
-                      aria-pressed={isSelected}
-                      aria-label={`Seleccionar ${photoCaption(item)}`}
-                      className={cn(
-                        'absolute inset-1 z-10 flex items-start justify-end p-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-pcnGreen focus-visible:outline-hidden focus-visible:ring-inset',
-                        isSelected
-                          ? 'bg-pcnGreen/15 ring-2 ring-pcnGreen ring-inset'
-                          : 'bg-black/30 hover:bg-black/10',
-                      )}
-                    >
-                      <span
+          <SearchHighlight query={searchQuery}>
+            <RuledGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+              {shownItems.map((item, index) => {
+                const isSelected = selectedIds.has(item.id);
+                return (
+                  <div key={item.id} className={cn(ruledCellClassName, 'relative p-1')}>
+                    <PhotoCard
+                      photo={item}
+                      index={index}
+                      total={filteredItems.length}
+                      priority={index < EAGER_TILES}
+                      href={`/galeria/${item.id}${query}`}
+                      onShare={() => setSharedItem(item)}
+                    />
+                    {isSelecting && (
+                      <button
+                        type="button"
+                        onClick={(event) => toggle(index, event.shiftKey)}
+                        aria-pressed={isSelected}
+                        aria-label={`Seleccionar ${photoCaption(item)}`}
                         className={cn(
-                          'flex size-5 items-center justify-center rounded-sm border transition-colors',
+                          'absolute inset-1 z-10 flex items-start justify-end p-1.5 transition-colors focus-visible:ring-2 focus-visible:ring-pcnGreen focus-visible:outline-hidden focus-visible:ring-inset',
                           isSelected
-                            ? 'border-pcnGreen bg-pcnGreen text-black'
-                            : 'border-white/70 bg-black/60',
+                            ? 'bg-pcnGreen/15 ring-2 ring-pcnGreen ring-inset'
+                            : 'bg-black/30 hover:bg-black/10',
                         )}
                       >
-                        {isSelected && <Check className="size-3.5" strokeWidth={3} />}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </RuledGrid>
+                        <span
+                          className={cn(
+                            'flex size-5 items-center justify-center rounded-sm border transition-colors',
+                            isSelected
+                              ? 'border-pcnGreen bg-pcnGreen text-black'
+                              : 'border-white/70 bg-black/60',
+                          )}
+                        >
+                          {isSelected && <Check className="size-3.5" strokeWidth={3} />}
+                        </span>
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </RuledGrid>
+          </SearchHighlight>
           {shownCount < filteredItems.length && (
             <div
               ref={sentinelRef}

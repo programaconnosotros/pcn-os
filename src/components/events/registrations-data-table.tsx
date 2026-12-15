@@ -24,6 +24,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { SearchBar } from '@/components/ui/search-bar';
+import { SearchHighlight } from '@/components/ui/search-highlight';
 import { personRowFilter } from '@/lib/people-search';
 
 interface RegistrationsDataTableProps {
@@ -86,34 +87,36 @@ export function RegistrationsDataTable({ data }: RegistrationsDataTableProps) {
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
-            {table.getRowModel().rows.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} className={row.original.cancelledAt ? 'opacity-60' : ''}>
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell
-                      key={cell.id}
-                      className={
-                        (cell.column.columnDef.meta as { className?: string } | undefined)
-                          ?.className
-                      }
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
+          <SearchHighlight query={globalFilter}>
+            <TableBody>
+              {table.getRowModel().rows.length ? (
+                table.getRowModel().rows.map((row) => (
+                  <TableRow key={row.id} className={row.original.cancelledAt ? 'opacity-60' : ''}>
+                    {row.getVisibleCells().map((cell) => (
+                      <TableCell
+                        key={cell.id}
+                        className={
+                          (cell.column.columnDef.meta as { className?: string } | undefined)
+                            ?.className
+                        }
+                      >
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={registrationColumns.length}
+                    className="h-24 text-center text-muted-foreground"
+                  >
+                    No se encontraron inscripciones.
+                  </TableCell>
                 </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={registrationColumns.length}
-                  className="h-24 text-center text-muted-foreground"
-                >
-                  No se encontraron inscripciones.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
+              )}
+            </TableBody>
+          </SearchHighlight>
         </Table>
       </div>
 

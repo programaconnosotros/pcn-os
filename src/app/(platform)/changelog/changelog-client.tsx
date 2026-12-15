@@ -8,7 +8,8 @@ import { StickyHeader } from '@/components/ui/sticky-header';
 import { RuledGrid } from '@/components/ui/ruled-grid';
 import { ChangelogRow } from '@/components/changelog/changelog-row';
 import { SearchBar } from '@/components/ui/search-bar';
-import { normalize } from '@/components/conversations/highlight';
+import { SearchHighlight } from '@/components/ui/search-highlight';
+import { normalize } from '@/lib/search-highlight';
 import type { VisibleChangelogEntry } from '@/lib/changelog';
 import { cn } from '@/lib/utils';
 
@@ -95,29 +96,31 @@ export function ChangelogClient({ entries, isAdmin }: ChangelogClientProps) {
             description="Probá con otra palabra o con el nombre de una sección."
           />
         ) : (
-          <div className="mb-14 space-y-6">
-            {byDay.map(([date, items]) => (
-              <section key={date}>
-                <h2 className="mb-2 flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                  <span className="text-pcnGreen">{'>'}</span>
-                  <time dateTime={date} className="text-foreground">
-                    {date}
-                  </time>
-                  <span className="max-sm:hidden">{dayLabel(date)}</span>
-                  <span
-                    aria-hidden
-                    className="h-px flex-1 bg-linear-to-r from-pcnGreen-400 to-transparent"
-                  />
-                  <span className="tabular-nums">[{items.length}]</span>
-                </h2>
-                <RuledGrid className="grid-cols-1 lg:grid-cols-2">
-                  {items.map((entry) => (
-                    <ChangelogRow key={`${entry.date}-${entry.title}`} entry={entry} />
-                  ))}
-                </RuledGrid>
-              </section>
-            ))}
-          </div>
+          <SearchHighlight query={searchTerm}>
+            <div className="mb-14 space-y-6">
+              {byDay.map(([date, items]) => (
+                <section key={date}>
+                  <h2 className="mb-2 flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                    <span className="text-pcnGreen">{'>'}</span>
+                    <time dateTime={date} className="text-foreground">
+                      {date}
+                    </time>
+                    <span className="max-sm:hidden">{dayLabel(date)}</span>
+                    <span
+                      aria-hidden
+                      className="h-px flex-1 bg-linear-to-r from-pcnGreen-400 to-transparent"
+                    />
+                    <span className="tabular-nums">[{items.length}]</span>
+                  </h2>
+                  <RuledGrid className="grid-cols-1 lg:grid-cols-2">
+                    {items.map((entry) => (
+                      <ChangelogRow key={`${entry.date}-${entry.title}`} entry={entry} />
+                    ))}
+                  </RuledGrid>
+                </section>
+              ))}
+            </div>
+          </SearchHighlight>
         )}
       </div>
     </div>

@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { METER_SLOTS, formatShortDate, isGroupThread, shortHash } from './conversation-utils';
 import { Link2 } from 'lucide-react';
 import { ConversationEventLink } from './conversation-event';
-import { Highlight } from './highlight';
+import { Highlight } from '@/components/ui/search-highlight';
 import { ParticipantChip } from './participant-chip';
 
 const COLLAPSED_PARTICIPANTS = 3;

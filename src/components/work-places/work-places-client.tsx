@@ -11,9 +11,11 @@ import { EmptyState } from '@/components/empty-state';
 import { PageTitle } from '@/components/ui/page-title';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import type { WorkPlaceWithAuthor } from '@/lib/work-places';
 import { actionErrorMessage } from '@/lib/rate-limit-messages';
+import { normalize } from '@/lib/search-highlight';
 import { cn } from '@/lib/utils';
 import { itemAnchorId } from '@/lib/item-link';
 import { ScrollToItem } from '@/components/ui/scroll-to-item';
@@ -36,8 +38,6 @@ const Score = ({ label, value }: { label: string; value: number | null }) => (
     )}
   </div>
 );
-
-const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function WorkPlacesClient({
   places,
@@ -114,88 +114,94 @@ export function WorkPlacesClient({
           onRefresh={() => setQuery('')}
         />
       ) : (
-        <RuledGrid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
-          {visible.map((place) => {
-            const canChange = !!viewer && (viewer.isAdmin || viewer.id === place.authorId);
-            return (
-              <article
-                key={place.id}
-                id={itemAnchorId(place.id)}
-                className={cn(ruledCellClassName, 'flex flex-col')}
-              >
-                {place.photoUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={place.photoUrl}
-                    alt={`Foto de ${place.name}`}
-                    loading="lazy"
-                    className="aspect-video w-full border-b border-pcnGreen-200 object-cover"
-                  />
-                )}
-                <div className="flex flex-1 flex-col gap-2 p-4">
-                  <div className="flex items-start gap-2">
-                    <div className="min-w-0 flex-1">
-                      <h2 className="font-mono text-sm font-semibold">{place.name}</h2>
-                      <p className="flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
-                        <MapPin className="size-3 shrink-0" />
-                        {[place.address, place.city].filter(Boolean).join(', ')}
-                      </p>
-                    </div>
-                    {canChange && (
-                      <div className="flex shrink-0 gap-2">
-                        <button
-                          type="button"
-                          aria-label={`Editar ${place.name}`}
-                          onClick={() => setEditing(place)}
-                          className="text-muted-foreground hover:text-pcnGreen"
-                        >
-                          <Pencil className="size-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Eliminar ${place.name}`}
-                          onClick={() => remove(place)}
-                          className="text-muted-foreground hover:text-destructive"
-                        >
-                          <Trash2 className="size-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="space-y-0.5">
-                    {WORK_PLACE_RATINGS.map(({ key, label }) => (
-                      <Score key={key} label={label} value={place[key]} />
-                    ))}
-                  </div>
-
-                  {place.notes && (
-                    <p className="text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
-                      {place.notes}
-                    </p>
+        <SearchHighlight query={query}>
+          <RuledGrid className="grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
+            {visible.map((place) => {
+              const canChange = !!viewer && (viewer.isAdmin || viewer.id === place.authorId);
+              return (
+                <article
+                  key={place.id}
+                  id={itemAnchorId(place.id)}
+                  className={cn(ruledCellClassName, 'flex flex-col')}
+                >
+                  {place.photoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={place.photoUrl}
+                      alt={`Foto de ${place.name}`}
+                      loading="lazy"
+                      className="aspect-video w-full border-b border-pcnGreen-200 object-cover"
+                    />
                   )}
+                  <div className="flex flex-1 flex-col gap-2 p-4">
+                    <div className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="font-mono text-sm font-semibold">
+                          <Highlight text={place.name} />
+                        </h2>
+                        <p className="flex items-center gap-1 font-mono text-[11px] text-muted-foreground">
+                          <MapPin className="size-3 shrink-0" />
+                          <Highlight
+                            text={[place.address, place.city].filter(Boolean).join(', ')}
+                          />
+                        </p>
+                      </div>
+                      {canChange && (
+                        <div className="flex shrink-0 gap-2">
+                          <button
+                            type="button"
+                            aria-label={`Editar ${place.name}`}
+                            onClick={() => setEditing(place)}
+                            className="text-muted-foreground hover:text-pcnGreen"
+                          >
+                            <Pencil className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={`Eliminar ${place.name}`}
+                            onClick={() => remove(place)}
+                            className="text-muted-foreground hover:text-destructive"
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
 
-                  <p className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[11px] text-muted-foreground/80">
-                    <Link href={`/perfil/${place.author.id}`} className="hover:text-pcnGreen">
-                      <span className="text-pcnGreen-500">@ </span>
-                      {place.author.name}
-                    </Link>
-                    {place.googleMapsUrl && (
-                      <a
-                        href={place.googleMapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-pcnGreen-600 hover:text-pcnGreen"
-                      >
-                        ver en el mapa ↗
-                      </a>
+                    <div className="space-y-0.5">
+                      {WORK_PLACE_RATINGS.map(({ key, label }) => (
+                        <Score key={key} label={label} value={place[key]} />
+                      ))}
+                    </div>
+
+                    {place.notes && (
+                      <p className="text-xs leading-relaxed whitespace-pre-wrap text-muted-foreground">
+                        <Highlight text={place.notes} />
+                      </p>
                     )}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
-        </RuledGrid>
+
+                    <p className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[11px] text-muted-foreground/80">
+                      <Link href={`/perfil/${place.author.id}`} className="hover:text-pcnGreen">
+                        <span className="text-pcnGreen-500">@ </span>
+                        {place.author.name}
+                      </Link>
+                      {place.googleMapsUrl && (
+                        <a
+                          href={place.googleMapsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-pcnGreen-600 hover:text-pcnGreen"
+                        >
+                          ver en el mapa ↗
+                        </a>
+                      )}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </RuledGrid>
+        </SearchHighlight>
       )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>

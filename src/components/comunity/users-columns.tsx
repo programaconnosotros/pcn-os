@@ -8,6 +8,7 @@ import { Github, Linkedin, Twitter } from '@/components/icons/brand-icons';
 import { UserWithoutPassword } from '@/actions/users/get-users';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { LocalDate } from '@/components/ui/local-date-time';
+import { Highlight } from '@/components/ui/search-highlight';
 import { TableTag } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { DeleteUserButton } from './delete-user-button';
@@ -50,7 +51,7 @@ function EmptyCell() {
 function Line({ text, className }: { text: string; className?: string }) {
   return (
     <span title={text} className={cn('block max-w-[220px] truncate', className)}>
-      {text}
+      <Highlight text={text} />
     </span>
   );
 }
@@ -72,7 +73,7 @@ const urlCell = () =>
         title={value}
         className="block max-w-[180px] truncate font-mono text-pcnGreen-700 hover:text-pcnGreen"
       >
-        {value.replace(/^https?:\/\/(www\.)?/, '')}
+        <Highlight text={value.replace(/^https?:\/\/(www\.)?/, '')} />
       </a>
     ) : (
       <EmptyCell />
@@ -107,7 +108,7 @@ export const columns: ColumnDef<UserWithoutPassword>[] = [
             <AvatarFallback className="rounded-sm text-[9px]">{initials}</AvatarFallback>
           </Avatar>
           <span className="font-medium transition-colors group-hover/name:text-pcnGreen">
-            {name}
+            <Highlight text={name} />
           </span>
         </Link>
       );
@@ -128,7 +129,7 @@ export const columns: ColumnDef<UserWithoutPassword>[] = [
             )}
           />
           <a href={`mailto:${email}`} className="truncate hover:text-pcnGreen">
-            {email}
+            <Highlight text={email} />
           </a>
           <span className="sr-only">{emailVerified ? 'verificado' : 'sin verificar'}</span>
         </span>
@@ -205,7 +206,7 @@ export const columns: ColumnDef<UserWithoutPassword>[] = [
           href={`tel:${v}`}
           className="font-mono text-[11px] whitespace-nowrap hover:text-pcnGreen"
         >
-          {v}
+          <Highlight text={v} />
         </a>
       ) : (
         <EmptyCell />
