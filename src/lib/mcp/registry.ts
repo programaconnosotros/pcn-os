@@ -50,7 +50,8 @@ const executeTool = async (
 
   if (tool.kind === 'write') {
     const familyKey = `family:${extra.familyId}`;
-    const notifies = typeof tool.notifies === 'function' ? tool.notifies(args) : !!tool.notifies;
+    const notifies =
+      typeof tool.notifies === 'function' ? await tool.notifies(args) : !!tool.notifies;
     const wait =
       consumeRateLimit(`mcpWrite:${familyKey}`, RATE_LIMITS.mcpWrite) ||
       (notifies ? consumeRateLimit(`mcpNotify:${familyKey}`, RATE_LIMITS.mcpNotify) : 0);

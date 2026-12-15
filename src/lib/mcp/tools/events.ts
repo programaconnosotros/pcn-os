@@ -282,12 +282,31 @@ const createEvent = defineTool({
   },
 });
 
+// The fields whose change `updateEventRecord` tells the people signed up about.
+const WHEN_OR_WHERE = ['date', 'endDate', 'isOnline', 'city', 'placeName', 'address'] as const;
+
+/**
+ * Whether an edit can reach anyone: it touches the date or place of an event that is still to
+ * come and has people signed up. Editing a draft (no registrations) or its text never spends the
+ * mcpNotify budget.
+ */
+const editNotifies = async (args: Record<string, unknown>) => {
+  if (typeof args.id !== 'string' || !WHEN_OR_WHERE.some((field) => field in args)) return false;
+  const event = await prisma.event.findUnique({
+    where: { id: args.id },
+    select: { date: true, _count: { select: { registrations: { where: { cancelledAt: null } } } } },
+  });
+  if (!event || event._count.registrations === 0) return false;
+  const date = typeof args.date === 'string' ? new Date(args.date) : event.date;
+  return !(date <= new Date());
+};
+
 const updateEvent = defineTool({
   name: 'update_event',
   title: 'Editar un evento',
   area: 'eventos',
   kind: 'write',
-  notifies: true,
+  notifies: editNotifies,
   description:
     'Cambia los campos que le pases de un evento; el resto queda igual. Si cambia la fecha o el lugar de un evento futuro, les avisa a los inscriptos. `sponsors` y `flyerImages`, si vienen, reemplazan la lista entera.',
   input: z.object({ id: idArg, ...z.object(eventFields).partial().shape }),

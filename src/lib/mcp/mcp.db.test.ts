@@ -884,6 +884,55 @@ describe('tools', () => {
     expect(other.text).toBe('Recomendación no encontrada');
   });
 
+  it('only counts an event edit against the notify cap when it can reach someone signed up', async () => {
+    const fresh = await mcpAdmin();
+    const freshToken = await connect(fresh.id);
+    const inAWeek = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
+    const draft = await prisma.event.create({
+      data: {
+        name: `Borrador ${uid()}`,
+        description: 'Un borrador que todavía nadie puede ver',
+        date: new Date(inAWeek(7)),
+        isOnline: true,
+        createdById: fresh.id,
+      },
+    });
+    // A draft has no one signed up: moving it or editing its text notifies nobody.
+    for (let i = 0; i < 8; i++) {
+      const edit = await callTool(freshToken, 'update_event', {
+        id: draft.id,
+        ...(i % 2 ? { date: inAWeek(8 + i) } : { description: `Descripción número ${i}` }),
+      });
+      expect(edit.isError).toBe(false);
+    }
+
+    const member = await quickUser({ name: `Inscripto ${uid()}` });
+    const published = await prisma.event.create({
+      data: {
+        name: `Evento ${uid()}`,
+        description: 'Un evento publicado con gente inscripta',
+        date: new Date(inAWeek(7)),
+        isOnline: true,
+        publishedAt: new Date(),
+        createdById: fresh.id,
+        registrations: { create: { userId: member.id } },
+      },
+    });
+    const moves = [];
+    for (let i = 0; i < 6; i++)
+      moves.push(
+        await callTool(freshToken, 'update_event', { id: published.id, date: inAWeek(9 + i) }),
+      );
+    expect(moves.slice(0, 5).every((result) => !result.isError)).toBe(true);
+    expect(moves[5].text).toContain('avisos');
+    // Its text still goes through: only date and place changes reach the people signed up.
+    const text = await callTool(freshToken, 'update_event', {
+      id: published.id,
+      description: 'Una descripción nueva, sin avisos',
+    });
+    expect(text.isError).toBe(false);
+  });
+
   it('rate limits each connection', async () => {
     let status = 200;
     for (let i = 0; i < 301 && status === 200; i++)
