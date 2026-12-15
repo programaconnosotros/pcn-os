@@ -10,6 +10,7 @@ import { MarkToggle } from '@/components/ui/mark-toggle';
 import { ExpandableText } from '@/components/ui/expandable-text';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import {
   LanguageFilter,
   matchesLanguage,
@@ -49,7 +50,7 @@ const SpeakerProfilesContext = createContext<SpeakerProfiles>({});
 const Byline = ({ video }: { video: Video }) => {
   const profiles = useContext(SpeakerProfilesContext);
   const speakers = videoSpeakers(video);
-  if (!speakers.some((name) => profiles[name])) return <>{byline(video)}</>;
+  if (!speakers.some((name) => profiles[name])) return <Highlight text={byline(video)} />;
   return (
     <>
       {speakers.map((name, index) => (
@@ -61,15 +62,15 @@ const Byline = ({ video }: { video: Video }) => {
               onClick={(event) => event.stopPropagation()}
               className="relative z-10 text-pcnGreen-700 underline-offset-2 hover:text-pcnGreen hover:underline"
             >
-              {name}
+              <Highlight text={name} />
             </Link>
           ) : (
-            name
+            <Highlight text={name} />
           )}
         </Fragment>
       ))}
       {' · '}
-      {video.channel}
+      <Highlight text={video.channel} />
     </>
   );
 };
@@ -142,10 +143,10 @@ const VideoCell = ({
         onClick={onPlay}
         className="line-clamp-2 flex-1 text-left leading-snug font-semibold group-hover:text-pcnGreen after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-1 focus-visible:after:ring-pcnGreen focus-visible:after:ring-inset"
       >
-        {video.title}
+        <Highlight text={video.title} />
       </button>
       <span className="shrink-0 text-[10px] text-muted-foreground tabular-nums">
-        {formatDate(video.date)}
+        <Highlight text={formatDate(video.date)} />
       </span>
     </span>
     <span className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground/70">
@@ -309,22 +310,24 @@ export function VideoGrid({
         />
       )}
 
-      <RuledGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-        {visibleVideos.map((video, index) => (
-          <VideoCell
-            key={video.id}
-            className={
-              fillRows ? fullRowsClassName(index, visibleVideos.length, VIDEO_COLUMNS) : undefined
-            }
-            video={video}
-            onPlay={() => setPlaying(video)}
-            watched={watchedIds.has(video.id)}
-            onToggleWatched={() => marks.toggleWatched(video.id)}
-            later={laterIds.has(video.id)}
-            onToggleLater={() => marks.toggleLater(video.id)}
-          />
-        ))}
-      </RuledGrid>
+      <SearchHighlight query={query}>
+        <RuledGrid className="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleVideos.map((video, index) => (
+            <VideoCell
+              key={video.id}
+              className={
+                fillRows ? fullRowsClassName(index, visibleVideos.length, VIDEO_COLUMNS) : undefined
+              }
+              video={video}
+              onPlay={() => setPlaying(video)}
+              watched={watchedIds.has(video.id)}
+              onToggleWatched={() => marks.toggleWatched(video.id)}
+              later={laterIds.has(video.id)}
+              onToggleLater={() => marks.toggleLater(video.id)}
+            />
+          ))}
+        </RuledGrid>
+      </SearchHighlight>
 
       <Dialog open={!!playing} onOpenChange={(open) => !open && setPlaying(null)}>
         {playing && (

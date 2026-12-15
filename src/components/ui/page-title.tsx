@@ -1,4 +1,5 @@
 import { SidebarToggle } from '@/components/ui/sidebar-toggle';
+import { crumbText } from '@/lib/crumb-text';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 import { Fragment, type ReactNode } from 'react';
@@ -50,11 +51,11 @@ export const PageTitle = ({ path, meta, action, className }: PageTitleProps) => 
                     href={crumb.href}
                     className={cn(crumbLinkClassName, 'max-w-[14ch] shrink-0 truncate')}
                   >
-                    {crumb.label}
+                    {crumbText(crumb.label)}
                   </Link>
                 ) : (
                   <span aria-current="page" className="min-w-0 truncate">
-                    {crumb.label}
+                    {crumbText(crumb.label)}
                   </span>
                 )}
               </Fragment>

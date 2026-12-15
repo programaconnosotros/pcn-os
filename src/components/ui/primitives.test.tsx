@@ -370,6 +370,16 @@ describe('PageTitle', () => {
     expect(container.firstElementChild!.children).toHaveLength(1);
   });
 
+  it('writes crumbs in lowercase with hyphens instead of spaces', () => {
+    render(
+      <PageTitle
+        path={[{ label: 'Meetup PCN', href: '/eventos/e1' }, { label: ' Franco  Pérez ' }]}
+      />,
+    );
+    expect(screen.getByRole('link', { name: 'meetup-pcn' })).toHaveAttribute('href', '/eventos/e1');
+    expect(screen.getByText('franco-pérez')).toHaveAttribute('aria-current', 'page');
+  });
+
   it('renders only the action', () => {
     render(<PageTitle path="x" action={<span>acción</span>} />);
     expect(screen.getByText('acción')).toBeInTheDocument();

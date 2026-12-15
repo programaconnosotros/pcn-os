@@ -102,6 +102,8 @@ model User {
   setups               Setup[]
   flyerDesigns         EventFlyerDesigner[]
   eventBroadcasts      EventBroadcast[]
+  socialPosts          SocialPost[]          @relation("UserCreatedSocialPosts")
+  approvedSocialPosts  SocialPost[]          @relation("UserApprovedSocialPosts")
   setupLikes           SetupLike[]
   recommendations      Recommendation[]      @relation("RecommendationSubmitter")
   reviewedRecs         Recommendation[]      @relation("RecommendationReviewer")
@@ -309,6 +311,7 @@ model Event {
   announcements   Announcement[]
   talkProposals   TalkProposal[]
   talks           Talk[]
+  socialPosts     SocialPost[]
 
   @@index([shortcut])
   @@index([createdById])
@@ -480,22 +483,37 @@ model Like {
 /// Ofertas de trabajo de /empleos, publicadas por miembros de la comunidad. Las filas viejas sin
 /// autor (de antes de la bolsa) no se muestran.
 model JobOffers {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   title       String
   description String
   company     String
   /// Abierta: se muestra en /empleos. Quien la publicó la cierra cuando se cubre.
-  available   Boolean  @default(true)
+  available   Boolean   @default(true)
   tags        String[]
   location    String
   /// Jornada: full-time, part-time, freelance o pasantia.
   type        String
   /// remoto, hibrido o presencial.
-  modality    String   @default("remoto")
+  modality    String    @default("remoto")
   /// trainee, junior, semi-senior, senior o lead; vacío si no aplica.
   seniority   String?
   /// Dónde postularse: un link https o un email.
   applyUrl    String?
+  /// Cuándo se cerró; null mientras está abierta (o si se cerró antes de guardar la fecha).
+  closedAt    DateTime?
+
+  /// true si la cargó el asistente desde otra bolsa (por el MCP) y no un miembro.
+  imported      Boolean @default(false)
+  /// De dónde salió una oferta importada: "Ramp", "Silver.dev"...
+  sourceName    String?
+  /// Link oficial a la publicación original. Único: importar la misma no la duplica.
+  sourceUrl     String? @unique
+  /// Si toma gente desde Latinoamérica: yes, no o unknown.
+  latamFriendly String?
+  salaryMin     Int?
+  salaryMax     Int?
+  /// Código ISO de la moneda del salario, por ejemplo USD.
+  currency      String?
 
   author   User?   @relation("UserJobOffers", fields: [authorId], references: [id], onDelete: SetNull)
   authorId String?
@@ -1447,4 +1465,54 @@ model HiddenFeedItem {
   hiddenById String?
 
   createdAt DateTime @default(now())
+}
+
+// Dónde sale una publicación de redes que prepara el equipo (a mano o Claude por el MCP).
+enum SocialPostChannel {
+  INSTAGRAM_POST
+  INSTAGRAM_STORY
+  LINKEDIN
+}
+
+// Borrador → aprobado (alguien lo revisó) → programado (tiene fecha en la red) → publicado.
+enum SocialPostStatus {
+  DRAFT
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+}
+
+// Una publicación de redes guardada en el sitio para revisarla en /admin/redes. El sitio no
+// publica nada en las redes: guarda el texto, las piezas y en qué quedó.
+model SocialPost {
+  id           String            @id @default(cuid())
+  channel      SocialPostChannel
+  // Nombre interno para reconocerla en la lista ("Flyer meetup diciembre").
+  title        String?
+  text         String            @default("")
+  // URLs públicas de las imágenes del bucket, en el orden del carrusel.
+  images       String[]          @default([])
+  // El PDF de un carrusel de LinkedIn (documento), en el bucket.
+  pdfUrl       String?
+  status       SocialPostStatus  @default(DRAFT)
+  // Cuándo sale (o salió) en la red.
+  scheduledFor DateTime?
+  // Link a la publicación ya hecha.
+  publishedUrl String?
+  publishedAt  DateTime?
+  approvedAt   DateTime?
+  approvedById String?
+  eventId      String?
+  createdById  String?
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  event      Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  createdBy  User?  @relation("UserCreatedSocialPosts", fields: [createdById], references: [id], onDelete: SetNull)
+  approvedBy User?  @relation("UserApprovedSocialPosts", fields: [approvedById], references: [id], onDelete: SetNull)
+
+  @@index([status, scheduledFor])
+  @@index([eventId])
+  @@index([createdById])
+  @@index([approvedById])
 }

@@ -47,7 +47,7 @@ export const RATE_LIMITS = {
   mcp: { limit: 300, windowSeconds: 5 * 60 },
   // Writes through MCP tools per connection, admins included: an agent misled by text a member
   // wrote can't flood the site. Tools that notify the whole community get a tighter one.
-  mcpWrite: { limit: 60, windowSeconds: 60 * 60 },
+  mcpWrite: { limit: 200, windowSeconds: 60 * 60 },
   mcpNotify: { limit: 5, windowSeconds: 60 * 60 },
 } satisfies Record<string, RateLimitRule>;
 

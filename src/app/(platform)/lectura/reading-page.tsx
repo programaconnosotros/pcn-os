@@ -25,6 +25,8 @@ import { ArticleReaderDialog } from './article-reader-dialog';
 import { ArticlesPanel, isReadStatus, type ReadStatus } from './articles-panel';
 import { useContentMarks } from '@/hooks/use-content-marks';
 import { SearchBar } from '@/components/ui/search-bar';
+import { normalize } from '@/lib/search-highlight';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import {
   LanguageFilter,
@@ -56,7 +58,9 @@ const BookRow = ({ book }: { book: Book }) => {
           ) : (
             // A recommended book without a cover yet: a plain spine with its title.
             <div className="flex h-32 w-22 flex-col justify-end rounded-[2px] bg-muted p-2 font-mono text-[9px] leading-tight text-muted-foreground sm:h-36 sm:w-24">
-              <span className="line-clamp-4">{book.title}</span>
+              <span className="line-clamp-4">
+                <Highlight text={book.title} />
+              </span>
             </div>
           )}
           <span className="pointer-events-none absolute inset-y-0 left-0 w-2 bg-linear-to-r from-black/60 via-white/10 to-transparent" />
@@ -67,7 +71,9 @@ const BookRow = ({ book }: { book: Book }) => {
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-start gap-2 font-mono text-sm">
           {/* Long titles wrap on phones instead of being cut off. */}
-          <h2 className="font-semibold group-hover:text-pcnGreen md:truncate">{book.title}</h2>
+          <h2 className="font-semibold group-hover:text-pcnGreen md:truncate">
+            <Highlight text={book.title} />
+          </h2>
           <span className="ml-auto flex shrink-0 items-center gap-1 pt-0.5 text-[11px] text-muted-foreground group-hover:text-pcnGreen">
             {book.year}
             {book.url && <ArrowUpRight className="h-3 w-3" />}
@@ -75,12 +81,12 @@ const BookRow = ({ book }: { book: Book }) => {
         </div>
 
         <p className="line-clamp-3 text-xs leading-relaxed text-muted-foreground">
-          {book.description}
+          <Highlight text={book.description} />
         </p>
 
         <p className="truncate font-mono text-[11px] text-muted-foreground/70">
           <span className="text-pcnGreen-500">@ </span>
-          {book.author}
+          <Highlight text={book.author} />
           <span className="text-pcnGreen-500"> # </span>
           {book.categories.join(' · ')}
           {book.isbn && ` · isbn ${book.isbn}`}
@@ -162,9 +168,9 @@ export const ReadingPage = ({ articles, books, articleWriters, isAdmin }: Readin
   const filteredBooks = useMemo(() => {
     return books.filter((book) => {
       const matchesSearch =
-        book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        book.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        book.description.toLowerCase().includes(searchTerm.toLowerCase());
+        normalize(book.title).includes(normalize(searchTerm)) ||
+        normalize(book.author).includes(normalize(searchTerm)) ||
+        normalize(book.description).includes(normalize(searchTerm));
 
       const matchesCategory =
         selectedCategory === 'Todas las categorías' || book.categories.includes(selectedCategory);
@@ -176,12 +182,12 @@ export const ReadingPage = ({ articles, books, articleWriters, isAdmin }: Readin
   const filteredArticles = useMemo(() => {
     return articles.filter((article) => {
       const matchesSearch =
-        article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        normalize(article.title).includes(normalize(searchTerm)) ||
         articleAuthors(article).some((author) =>
-          author.toLowerCase().includes(searchTerm.toLowerCase()),
+          normalize(author).includes(normalize(searchTerm)),
         ) ||
-        article.source.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        article.description.toLowerCase().includes(searchTerm.toLowerCase());
+        normalize(article.source).includes(normalize(searchTerm)) ||
+        normalize(article.description).includes(normalize(searchTerm));
 
       const matchesCategory =
         selectedCategory === 'Todas las categorías' || article.category === selectedCategory;
@@ -266,43 +272,45 @@ export const ReadingPage = ({ articles, books, articleWriters, isAdmin }: Readin
                 </CollapsibleFilters>
               </StickyHeader>
 
-              {/* Tab: Artículos */}
-              <TabsContent value="articulos">
-                <ArticlesPanel
-                  articles={articles}
-                  filteredArticles={filteredArticles}
-                  category={selectedCategory}
-                  onCategoryChange={setSelectedCategory}
-                  onOpen={setReaderArticle}
-                  status={readStatus}
-                  onStatusChange={handleReadStatusChange}
-                  writers={articleWriters}
-                  isAdmin={isAdmin}
-                />
-              </TabsContent>
-
-              {/* Tab: Libros */}
-              <TabsContent value="libros">
-                {filteredBooks.length > 0 ? (
-                  <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-                    {filteredBooks.map((book) => (
-                      <BookRow key={book.id} book={book} />
-                    ))}
-                  </RuledGrid>
-                ) : (
-                  <EmptyState
-                    command={`grep -i "${searchTerm}" ~/lectura/libros`}
-                    output="0 coincidencias"
-                    title="Ningún libro coincide con los filtros"
-                    description="Probá con otra categoría o con otra búsqueda."
-                    showRefresh
-                    onRefresh={() => {
-                      setSearchTerm('');
-                      setSelectedCategory(ALL_BOOK_CATEGORIES);
-                    }}
+              <SearchHighlight query={searchTerm}>
+                {/* Tab: Artículos */}
+                <TabsContent value="articulos">
+                  <ArticlesPanel
+                    articles={articles}
+                    filteredArticles={filteredArticles}
+                    category={selectedCategory}
+                    onCategoryChange={setSelectedCategory}
+                    onOpen={setReaderArticle}
+                    status={readStatus}
+                    onStatusChange={handleReadStatusChange}
+                    writers={articleWriters}
+                    isAdmin={isAdmin}
                   />
-                )}
-              </TabsContent>
+                </TabsContent>
+
+                {/* Tab: Libros */}
+                <TabsContent value="libros">
+                  {filteredBooks.length > 0 ? (
+                    <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
+                      {filteredBooks.map((book) => (
+                        <BookRow key={book.id} book={book} />
+                      ))}
+                    </RuledGrid>
+                  ) : (
+                    <EmptyState
+                      command={`grep -i "${searchTerm}" ~/lectura/libros`}
+                      output="0 coincidencias"
+                      title="Ningún libro coincide con los filtros"
+                      description="Probá con otra categoría o con otra búsqueda."
+                      showRefresh
+                      onRefresh={() => {
+                        setSearchTerm('');
+                        setSelectedCategory(ALL_BOOK_CATEGORIES);
+                      }}
+                    />
+                  )}
+                </TabsContent>
+              </SearchHighlight>
             </Tabs>
           </div>
 

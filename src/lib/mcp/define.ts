@@ -15,9 +15,10 @@ export type McpTool<Shape extends ZodRawShape = ZodRawShape> = {
   destructive?: boolean;
   /**
    * Writes that notify or email members: a tighter rate limit (`mcpNotify`). A function decides
-   * per call, for tools that only notify with some arguments (a published event announcement).
+   * per call, for tools that only notify with some arguments or some data (a published event
+   * announcement, a date change of an event with people signed up).
    */
-  notifies?: boolean | ((_args: Record<string, unknown>) => boolean);
+  notifies?: boolean | ((_args: Record<string, unknown>) => boolean | Promise<boolean>);
   /** Reads of private data (contact details, logs): every call is audited. */
   sensitive?: boolean;
   input: ZodObject<Shape>;

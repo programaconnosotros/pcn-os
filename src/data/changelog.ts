@@ -21,6 +21,63 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-15',
+    area: 'búsqueda',
+    title: 'Las búsquedas marcan lo que encontraron',
+    description:
+      'En /empleos y en cada página con buscador, lo que escribís se ilumina en los resultados: cada palabra que coincide aparece seleccionada en verde, con un cursor que la recorre al aparecer, así ves de un vistazo por qué está cada resultado. Como en el buscador, no importan los acentos ni las mayúsculas.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-15',
+    area: 'feed',
+    title: 'El feed, como un log de la comunidad',
+    description:
+      'Arriba de /feed está el pulso de la comunidad: lo que pasó hoy y en la semana, los días seguidos con algo nuevo, un mapa de actividad de las últimas semanas (tocás un día y te lleva) y de qué está hecho el feed (tocás un tipo y lo filtra). El feed se lee como un `git log`: cada cosa cuelga de una línea con un punto del color de su tipo, su hora y su hash. Lo que llegó desde tu última visita viene marcado como nuevo, con una línea que separa lo que ya viste, y con el teclado lo recorrés como en vim: `j` y `k` para moverte, `enter` para abrir. Y si un día trae muchas cosas del mismo tipo, se ven las primeras y el resto se abre con "N más de este día".',
+    authors: ['agustin-sanc'],
+    href: '/feed',
+  },
+  {
+    date: '2026-12-14',
+    area: 'admin',
+    title: 'Publicaciones de redes en /admin/redes',
+    description:
+      'Las publicaciones de Instagram (post o story) y LinkedIn que prepara Claude quedan guardadas en el sitio: en /admin/redes se ve cada una con su texto tal cual sale, las imágenes en el orden del carrusel o el PDF de LinkedIn, la fecha programada y el evento del que habla. Desde ahí se aprueba un borrador, se marca como publicada con su link o se vuelve a borrador. El sitio no publica nada en las redes.',
+    authors: ['agustin-sanc'],
+    href: '/admin/redes',
+    audience: 'admins',
+  },
+  {
+    date: '2026-12-14',
+    area: 'mcp',
+    title: 'Subir imágenes y guardar publicaciones de redes desde el MCP',
+    description:
+      'El MCP suma `upload_file`, que guarda en el sitio una imagen o un PDF desde una URL o en base64 y devuelve su id y su url (y `create_upload_form` para subir un archivo local desde Claude Code). `create_event` y `update_event` aceptan esos ids como flyers y logos de sponsors, y `add_gallery_photo` agrega la imagen a la galería, incluso como portada de su evento. Para las redes, `create_social_post`, `list_social_posts`, `update_social_post` y `set_social_post_status` guardan los posts que prepara Claude y los mueven de borrador a publicado.',
+    authors: ['agustin-sanc'],
+    href: '/admin/mcp',
+    audience: 'admins',
+  },
+  {
+    date: '2026-12-14',
+    area: 'empleos',
+    title: 'Ofertas de otras bolsas en /empleos',
+    description:
+      'Además de las búsquedas que publican miembros, /empleos suma posiciones de ingeniería que encontramos en otras bolsas. Cada una dice de dónde salió, el rango de salario y si toma gente desde Latinoamérica cuando se sabe, y lleva a la publicación original con "verPublicacionOriginal();". Cuando la búsqueda se cierra, la oferta sale de la lista.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-14',
+    area: 'mcp',
+    title: 'Publicar y cerrar ofertas de empleo desde el MCP',
+    description:
+      'El MCP suma `create_job_offer`, que publica en /empleos una posición encontrada en otra bolsa con su fuente, un resumen y el link oficial (la misma url nunca se duplica: devuelve la oferta que ya estaba), y `close_job_offer`, que la cierra por id o por url sin borrarla y guarda la fecha de cierre. Las ofertas importadas no avisan a nadie.',
+    authors: ['agustin-sanc'],
+    href: '/admin/mcp',
+    audience: 'admins',
+  },
+  {
     date: '2026-12-12',
     area: 'feed',
     title: 'Del feed directo a lo que se anunció',

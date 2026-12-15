@@ -2,8 +2,15 @@ import prisma from '@/lib/prisma';
 import { listOpenJobOffers } from '@/lib/job-offers';
 import { actAs } from '@/test/db/fixtures';
 import { quickUser } from '@/test/db/actions-fixtures';
-import type { JobOfferInput } from '@/schemas/job-offer-schema';
-import { createJobOffer, deleteJobOffer, setJobOfferAvailable, updateJobOffer } from './job-offers';
+import type { ImportedJobOfferInput, JobOfferInput } from '@/schemas/job-offer-schema';
+import {
+  closeJobOffer,
+  createJobOffer,
+  deleteJobOffer,
+  importJobOffer,
+  setJobOfferAvailable,
+  updateJobOffer,
+} from './job-offers';
 
 // /empleos against a real Postgres: posting, editing, closing and deleting offers, and which ones
 // the board lists.
@@ -108,4 +115,116 @@ it('tells every other member about a new offer', async () => {
   expect(
     await prisma.notification.count({ where: { userId: author.id, type: 'job_offer_created' } }),
   ).toBe(0);
+});
+
+const imported = (overrides: Partial<ImportedJobOfferInput> = {}): ImportedJobOfferInput => ({
+  title: 'Senior backend engineer',
+  company: 'Ramp',
+  sourceName: 'Ramp',
+  url: `https://jobs.example.com/ramp/${Math.random().toString(36).slice(2)}`,
+  modality: 'remote',
+  location: 'Remoto (Américas)',
+  latamFriendly: 'yes',
+  seniority: 'senior',
+  salaryMin: 120000,
+  salaryMax: 150000,
+  currency: 'usd',
+  tags: ['backend', 'TypeScript'],
+  summary: 'Equipo de pagos: APIs en TypeScript y Postgres, guardias compartidas.',
+  ...overrides,
+});
+
+it('imports an offer once per original link, marked as imported and without notifying', async () => {
+  const [admin, member] = [await quickUser({ role: 'ADMIN' }), await quickUser()];
+  await actAs(admin.id);
+  const input = imported();
+
+  const first = await importJobOffer(input);
+  expect(first.created).toBe(true);
+  expect(await prisma.jobOffers.findUniqueOrThrow({ where: { id: first.offer.id } })).toMatchObject(
+    {
+      imported: true,
+      sourceName: 'Ramp',
+      sourceUrl: input.url,
+      applyUrl: input.url,
+      modality: 'remoto',
+      type: 'full-time',
+      latamFriendly: 'yes',
+      currency: 'USD',
+      description: input.summary,
+      authorId: admin.id,
+      available: true,
+      closedAt: null,
+    },
+  );
+  expect(await listedIds()).toContain(first.offer.id);
+  expect(
+    await prisma.notification.count({
+      where: { type: 'job_offer_created', metadata: { contains: first.offer.id } },
+    }),
+  ).toBe(0);
+
+  // The same posting again, even with another title or a #fragment, returns the same offer.
+  const again = await importJobOffer({ ...input, title: 'Otro título', url: `${input.url}#apply` });
+  expect(again).toEqual({ offer: first.offer, created: false });
+  expect(await prisma.jobOffers.count({ where: { sourceUrl: input.url } })).toBe(1);
+  expect(await prisma.jobOffers.findUniqueOrThrow({ where: { id: first.offer.id } })).toMatchObject(
+    {
+      title: 'Senior backend engineer',
+    },
+  );
+
+  await expect(importJobOffer(imported({ summary: 'x'.repeat(501) }))).rejects.toThrow(
+    /500 caracteres/,
+  );
+  await expect(importJobOffer(imported({ url: 'http://inseguro.dev/job' }))).rejects.toThrow(
+    /https/,
+  );
+  await expect(importJobOffer(imported({ salaryMin: 200000 }))).rejects.toThrow(/salaryMin/);
+
+  await actAs(member.id);
+  await expect(importJobOffer(imported())).rejects.toThrow(/Solo un admin/);
+});
+
+it('closes an offer by id or by its original link, keeping it and its closing date', async () => {
+  const [admin, member] = [await quickUser({ role: 'ADMIN' }), await quickUser()];
+  await actAs(admin.id);
+  const byUrl = (await importJobOffer(imported())).offer;
+  const byId = (await importJobOffer(imported())).offer;
+
+  await actAs(member.id);
+  await expect(closeJobOffer({ id: byId.id })).rejects.toThrow(/Solo un admin/);
+
+  await actAs(admin.id);
+  const closed = await closeJobOffer({ url: `${byUrl.sourceUrl}#top` });
+  expect(closed).toMatchObject({ alreadyClosed: false, offer: { id: byUrl.id, available: false } });
+  expect(closed.offer.closedAt).toBeInstanceOf(Date);
+  const { closedAt } = closed.offer;
+
+  const twice = await closeJobOffer({ id: byUrl.id });
+  expect(twice).toMatchObject({ alreadyClosed: true, offer: { closedAt } });
+
+  await closeJobOffer({ id: byId.id });
+  const ids = await listedIds();
+  expect(ids).not.toContain(byUrl.id);
+  expect(ids).not.toContain(byId.id);
+  expect(await prisma.jobOffers.count({ where: { id: { in: [byUrl.id, byId.id] } } })).toBe(2);
+
+  await expect(closeJobOffer({ url: 'https://jobs.example.com/no-existe' })).rejects.toThrow(
+    'La oferta no existe',
+  );
+  await expect(closeJobOffer({})).rejects.toThrow(/id o la url/);
+});
+
+it('records when a member closes their offer, and clears it when they open it again', async () => {
+  const member = await quickUser();
+  await actAs(member.id);
+  const { id } = await createJobOffer(offer());
+
+  await setJobOfferAvailable(id, false);
+  expect((await prisma.jobOffers.findUniqueOrThrow({ where: { id } })).closedAt).toBeInstanceOf(
+    Date,
+  );
+  await setJobOfferAvailable(id, true);
+  expect((await prisma.jobOffers.findUniqueOrThrow({ where: { id } })).closedAt).toBeNull();
 });

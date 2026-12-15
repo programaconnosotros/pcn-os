@@ -27,7 +27,7 @@ export function LearningPlatforms() {
                 alt={`logo de ${platform.name}`}
                 width={80}
                 height={80}
-                className="size-16 shrink-0 rounded-md bg-white object-cover ring-1 ring-pcnGreen-200 transition-shadow group-hover:shadow-[0_0_20px_-4px_rgba(4,244,190,0.7)] group-hover:ring-pcnGreen-600 sm:size-20"
+                className="size-16 shrink-0 rounded-md bg-black object-cover ring-1 ring-pcnGreen-200 transition-shadow group-hover:shadow-[0_0_20px_-4px_rgba(4,244,190,0.7)] group-hover:ring-pcnGreen-600 sm:size-20"
               />
               <span className="min-w-0 flex-1">
                 <span className="flex items-start gap-3">

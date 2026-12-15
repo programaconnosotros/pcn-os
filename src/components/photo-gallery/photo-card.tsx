@@ -7,6 +7,7 @@ import type { GalleryTile } from '@/lib/gallery';
 import { parallaxStyle, useParallax } from './use-parallax';
 import { formatPhotoDate, keyCapClassName, padIndex, photoCaption } from './photo-utils';
 import { DownloadKey } from './download-key';
+import { Highlight } from '@/components/ui/search-highlight';
 import { formatDuration } from '@/lib/gallery-filters';
 
 interface PhotoCardProps {
@@ -73,9 +74,11 @@ export function PhotoCard({ photo, index, total, href, onShare, priority }: Phot
           aria-hidden
           className="absolute inset-x-0 bottom-0 translate-y-full bg-linear-to-t from-black via-black/70 to-transparent px-2 pt-8 pb-1.5 text-left font-mono text-[10px] leading-tight transition-transform duration-300 ease-out group-focus-within:translate-y-0 group-hover:translate-y-0"
         >
-          <span className="block truncate text-pcnGreen">{photoCaption(photo)}</span>
+          <span className="block truncate text-pcnGreen">
+            <Highlight text={photoCaption(photo)} />
+          </span>
           <span className="block truncate text-white/50 tabular-nums">
-            {formatPhotoDate(photo.takenAt)}
+            <Highlight text={formatPhotoDate(photo.takenAt)} />
             {photo.tags.length > 0 &&
               ` · ${photo.tags.length} ${photo.tags.length === 1 ? 'persona' : 'personas'}`}
           </span>

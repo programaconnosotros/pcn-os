@@ -7,6 +7,7 @@ import { EventRegistrationRow } from '@/actions/events/get-event-registrations';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { LocalDateTime } from '@/components/ui/local-date-time';
+import { Highlight } from '@/components/ui/search-highlight';
 import { DeleteRegistrationButton } from '@/components/events/delete-registration-button';
 
 function SortableHeader({ label, onClick }: { label: string; onClick: () => void }) {
@@ -28,13 +29,21 @@ export const registrationColumns: ColumnDef<EventRegistrationRow>[] = [
         onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
       />
     ),
-    cell: ({ getValue }) => <span className="font-medium">{getValue<string>()}</span>,
+    cell: ({ getValue }) => (
+      <span className="font-medium">
+        <Highlight text={getValue<string>()} />
+      </span>
+    ),
   },
   {
     accessorKey: 'email',
     meta: { className: 'min-w-[280px]' },
     header: 'Email',
-    cell: ({ getValue }) => <span className="text-sm">{getValue<string>()}</span>,
+    cell: ({ getValue }) => (
+      <span className="text-sm">
+        <Highlight text={getValue<string>()} />
+      </span>
+    ),
   },
   {
     id: 'info',
@@ -53,10 +62,10 @@ export const registrationColumns: ColumnDef<EventRegistrationRow>[] = [
               Profesional
             </Badge>
             <p>
-              <span className="font-medium">Trabaja:</span> {jobTitle}
+              <span className="font-medium">Trabaja:</span> <Highlight text={jobTitle} />
             </p>
             <p>
-              <span className="font-medium">En:</span> {enterprise}
+              <span className="font-medium">En:</span> <Highlight text={enterprise} />
             </p>
           </div>
         );
@@ -69,10 +78,10 @@ export const registrationColumns: ColumnDef<EventRegistrationRow>[] = [
               Estudiante
             </Badge>
             <p>
-              <span className="font-medium">Estudia:</span> {career}
+              <span className="font-medium">Estudia:</span> <Highlight text={career} />
             </p>
             <p>
-              <span className="font-medium">Dónde:</span> {studyPlace}
+              <span className="font-medium">Dónde:</span> <Highlight text={studyPlace} />
             </p>
           </div>
         );

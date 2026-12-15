@@ -18,6 +18,8 @@ import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { useState, useMemo } from 'react';
 import { SearchBar } from '@/components/ui/search-bar';
+import { normalize } from '@/lib/search-highlight';
+import { Highlight } from '@/components/ui/search-highlight';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import { RecommendButton } from '@/components/recommendations/recommend-button';
 import type { Title } from './titles';
@@ -34,9 +36,9 @@ export function SeriesClient({ titles }: { titles: Title[] }) {
   const filteredTitles = useMemo(() => {
     return titles.filter((title) => {
       const matchesSearch =
-        title.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        title.director.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        title.description.toLowerCase().includes(searchTerm.toLowerCase());
+        normalize(title.title).includes(normalize(searchTerm)) ||
+        normalize(title.director).includes(normalize(searchTerm)) ||
+        normalize(title.description).includes(normalize(searchTerm));
 
       const matchesGenre = selectedGenre === 'Todos los géneros' || title.genre === selectedGenre;
 
@@ -120,7 +122,9 @@ export function SeriesClient({ titles }: { titles: Title[] }) {
 
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       <div className="flex items-center gap-2 font-mono text-sm">
-                        <h2 className="truncate font-semibold">{item.title}</h2>
+                        <h2 className="truncate font-semibold">
+                          <Highlight text={item.title} query={searchTerm} />
+                        </h2>
                         {item.type === 'Serie' && (
                           <Badge className="px-1.5 py-0 text-[10px]">serie</Badge>
                         )}
@@ -130,14 +134,14 @@ export function SeriesClient({ titles }: { titles: Title[] }) {
                       </div>
 
                       <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                        {item.description}
+                        <Highlight text={item.description} query={searchTerm} />
                       </p>
 
                       <p className="truncate font-mono text-[11px] text-muted-foreground/70">
                         {item.director && (
                           <>
                             <span className="text-pcnGreen-500">@ </span>
-                            {item.director}
+                            <Highlight text={item.director} query={searchTerm} />
                           </>
                         )}
                         <span className="text-pcnGreen-500"> # </span>

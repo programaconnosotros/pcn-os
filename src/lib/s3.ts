@@ -8,9 +8,11 @@ import {
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
+const S3_REGION = process.env.AWS_REGION || 'us-east-2';
+
 // Configuración del cliente S3
 const s3Client = new S3Client({
-  region: process.env.AWS_REGION || 'us-east-2',
+  region: S3_REGION,
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID || '',
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || '',
@@ -162,13 +164,39 @@ export async function getPresignedPost(key: string, contentType: string, maxByte
   });
 }
 
-/** Tamaño y tipo de un objeto del bucket, o null si no existe. */
+/** Dónde busca el sitio sus archivos, para los mensajes de error: `bucket programaconnosotros (us-east-2)`. */
+export const storageLocation = () => `bucket ${S3_BUCKET || '(sin AWS_S3_BUCKET)'} (${S3_REGION})`;
+
+type S3ErrorShape = { name?: string; Code?: string; $metadata?: { httpStatusCode?: number } };
+
+/** S3 no pudo decir si un objeto existe: permisos, región, credenciales o red. */
+export class S3CheckError extends Error {
+  constructor(
+    readonly key: string,
+    readonly code: string,
+    readonly status: number | null,
+  ) {
+    super(
+      `S3 no dejó revisar ${key} en el ${storageLocation()}: ${code}${status ? ` (HTTP ${status})` : ''}`,
+    );
+    this.name = 'S3CheckError';
+  }
+}
+
+/**
+ * Tamaño y tipo de un objeto del bucket, o null si no existe (404). Cualquier otra respuesta de S3
+ * (un 403 por permisos, una región equivocada, la red) lanza S3CheckError: no es lo mismo que
+ * "no existe", y confundirlos esconde la causa.
+ */
 export async function headObject(key: string) {
   try {
     const head = await s3Client.send(new HeadObjectCommand({ Bucket: S3_BUCKET, Key: key }));
     return { size: head.ContentLength ?? 0, contentType: head.ContentType ?? null };
-  } catch {
-    return null;
+  } catch (error) {
+    const { name, Code, $metadata } = (error ?? {}) as S3ErrorShape;
+    const status = $metadata?.httpStatusCode ?? null;
+    if (status === 404 || name === 'NotFound' || name === 'NoSuchKey') return null;
+    throw new S3CheckError(key, Code ?? name ?? 'Error', status);
   }
 }
 
@@ -182,4 +210,4 @@ export async function getPresignedDownloadUrl(key: string, fileName: string) {
   return getSignedUrl(s3Client, command, { expiresIn: 300 });
 }
 
-export { s3Client, S3_BUCKET, CLOUDFRONT_URL };
+export { s3Client, S3_BUCKET, S3_REGION, CLOUDFRONT_URL };

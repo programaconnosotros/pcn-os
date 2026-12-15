@@ -89,7 +89,11 @@ describe('TestCaseBrowser', () => {
     await userEvent.click(search);
     await userEvent.paste('GALERIA foto');
     expect(count()).toBe('1/53 casos');
-    expect(screen.getByText('Subir una foto a la galería')).toBeInTheDocument();
+    // The matches are lit in their own <mark>s, so the title spans several text nodes.
+    const title = screen.getByText(
+      (_, el) => el?.tagName === 'SPAN' && el.textContent === 'Subir una foto a la galería',
+    );
+    expect(title.querySelectorAll('mark')).toHaveLength(2);
 
     await userEvent.clear(search);
     await userEvent.paste('nada que ver');

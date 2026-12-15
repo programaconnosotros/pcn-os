@@ -114,11 +114,14 @@ describe('ReadingPage', () => {
     );
   });
 
-  it('searches articles by co-author, source and language', async () => {
+  it('searches articles by co-author, source and language, ignoring accents', async () => {
     const user = userEvent.setup();
     renderInPlatform(page());
 
     await user.type(search(), 'ana lópez');
+    expect(articleTitles()).toEqual(['Loop Engineering']);
+    await user.clear(search());
+    await user.type(search(), 'ana lopez');
     expect(articleTitles()).toEqual(['Loop Engineering']);
     await user.clear(search());
     await user.type(search(), 'martinfowler');

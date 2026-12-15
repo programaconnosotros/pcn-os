@@ -4,6 +4,9 @@ import { resetRateLimits } from '@/lib/rate-limit';
 import { quickUser, uid } from '@/test/db/actions-fixtures';
 import { hashSecret, newSecret } from '@/lib/oauth/crypto';
 import { OAUTH_TTL } from '@/lib/oauth/config';
+import sharp from 'sharp';
+import { S3_BUCKET, publicFileUrl, s3Client } from '@/lib/s3';
+import { safeFetch } from '@/lib/safe-fetch';
 import { handleMcpRequest } from './handler';
 import { MCP_TOOLS } from './registry';
 import { getMcpUsage } from './usage';
@@ -27,6 +30,71 @@ jest.mock('@/lib/email', () => ({
   ...jest.requireActual('@/lib/email'),
   sendEmails: jest.fn(async () => 0),
 }));
+// react-email loads its renderer with a dynamic import, which Jest can't run without a flag.
+jest.mock('@react-email/render', () => ({ render: jest.fn(async () => '<html></html>') }));
+
+// The bucket, in memory, behind the real S3 client: every command the site sends lands here, keyed
+// by the bucket and key it names, so a form signed for one key and a check of another can't agree.
+const bucket = new Map<string, { body: Buffer; contentType: string }>();
+const at = (Bucket: string, Key: string) => `${Bucket}/${Key}`;
+const s3Error = (name: string, status: number) =>
+  Object.assign(new Error('UnknownError'), { name, $metadata: { httpStatusCode: status } });
+
+jest.spyOn(s3Client, 'send').mockImplementation((async (command: {
+  constructor: { name: string };
+  input: Record<string, any>;
+}) => {
+  const { Bucket, Key } = command.input;
+  switch (command.constructor.name) {
+    case 'PutObjectCommand':
+      bucket.set(at(Bucket, Key), {
+        body: command.input.Body,
+        contentType: command.input.ContentType,
+      });
+      return {};
+    case 'HeadObjectCommand': {
+      const object = bucket.get(at(Bucket, Key));
+      if (!object) throw s3Error('NotFound', 404);
+      return { ContentLength: object.body.length, ContentType: object.contentType };
+    }
+    case 'GetObjectCommand': {
+      const object = bucket.get(at(Bucket, Key));
+      if (!object) throw s3Error('NoSuchKey', 404);
+      return { Body: { transformToByteArray: async () => new Uint8Array(object.body) } };
+    }
+    case 'DeleteObjectsCommand':
+      command.input.Delete.Objects.forEach(({ Key: key }: { Key: string }) =>
+        bucket.delete(at(Bucket, key)),
+      );
+      return {};
+    default:
+      throw new Error(`S3 de prueba: ${command.constructor.name} no está simulado`);
+  }
+}) as never);
+
+const stored = (key: string) => bucket.has(at(S3_BUCKET, key));
+
+/**
+ * What S3 does with a presigned POST: the bucket comes from the form's URL, the key and the
+ * Content-Type from its fields (which the signed policy pins), and the file is the last part.
+ */
+const postToS3 = (upload: { url: string; fields: Record<string, string> }, file: Buffer) => {
+  const { hostname } = new URL(upload.url);
+  const formBucket = hostname.split('.s3')[0];
+  const { key, 'Content-Type': contentType, Policy } = upload.fields;
+  const policy = JSON.parse(Buffer.from(Policy, 'base64').toString());
+  expect(policy.conditions).toContainEqual({ key });
+  expect(policy.conditions).toContainEqual({ bucket: formBucket });
+  bucket.set(at(formBucket, key), { body: file, contentType });
+  return 204;
+};
+
+jest.mock('@/lib/safe-fetch', () => ({ safeFetch: jest.fn() }));
+
+const pngFile = () =>
+  sharp({ create: { width: 12, height: 8, channels: 3, background: '#04f4be' } })
+    .png()
+    .toBuffer();
 
 /** Planted in every secret column; no tool output may contain any of them. */
 const CANARY = `canary-${uid()}`;
@@ -375,6 +443,44 @@ describe('tools', () => {
     expect(await prisma.news.findUnique({ where: { id } })).toBeNull();
   });
 
+  it('imports a job offer once per link and closes it by url', async () => {
+    const url = `https://jobs.example.com/silver/${uid()}`;
+    const args = {
+      title: 'Full-stack engineer',
+      company: 'Bowery',
+      sourceName: 'Silver.dev',
+      url,
+      modality: 'hybrid',
+      location: 'Buenos Aires',
+      tags: ['full-stack'],
+      summary: 'Producto B2B en Next.js y Go; equipo chico, mucha autonomía.',
+    };
+    const created = await callTool(token, 'create_job_offer', args);
+    expect(created.isError).toBe(false);
+    const { id, created: isNew } = created.json();
+    expect(isNew).toBe(true);
+    expect(await prisma.jobOffers.findUnique({ where: { id } })).toMatchObject({
+      imported: true,
+      sourceName: 'Silver.dev',
+      modality: 'hibrido',
+      latamFriendly: 'unknown',
+      authorId: adminId,
+    });
+
+    const duplicate = await callTool(token, 'create_job_offer', args);
+    expect(duplicate.json()).toMatchObject({ id, created: false });
+
+    const listed = await callTool(token, 'list_job_offers', {});
+    expect(listed.json().items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id, sourceUrl: url, imported: true })]),
+    );
+
+    expect((await callTool(token, 'close_job_offer', {})).isError).toBe(true);
+    const closed = await callTool(token, 'close_job_offer', { url });
+    expect(closed.json()).toMatchObject({ id, available: false, alreadyClosed: false });
+    expect((await prisma.jobOffers.findUniqueOrThrow({ where: { id } })).closedAt).not.toBeNull();
+  });
+
   it('adds, edits and deletes a place to work', async () => {
     const created = await callTool(token, 'create_work_place', {
       name: `Café MCP ${uid()}`,
@@ -530,6 +636,219 @@ describe('tools', () => {
     expect(unused.text).toContain('VIDEO no usa isbn');
   });
 
+  it('uploads files from a URL or base64 and uses them in an event and the gallery', async () => {
+    const png = await pngFile();
+    jest.mocked(safeFetch).mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: png,
+      headers: new Headers(),
+      url: 'https://cdn.example.com/flyer.png',
+    });
+    const fromUrl = await callTool(token, 'upload_file', {
+      url: 'https://cdn.example.com/flyer.png',
+    });
+    expect(fromUrl.isError).toBe(false);
+    const flyer = fromUrl.json();
+    expect(flyer).toMatchObject({ contentType: 'image/png', kind: 'image', width: 12, height: 8 });
+    expect(flyer.url).toBe(publicFileUrl(flyer.id));
+
+    const fromBase64 = await callTool(token, 'upload_file', { base64: png.toString('base64') });
+    const logo = fromBase64.json();
+
+    expect((await callTool(token, 'upload_file', {})).text).toBe(
+      'Pasá url o base64, uno de los dos',
+    );
+    const notImage = await callTool(token, 'upload_file', {
+      base64: Buffer.from('<svg/>').toString('base64'),
+    });
+    expect(notImage).toMatchObject({
+      isError: true,
+      text: 'Solo se pueden subir imágenes (JPG, PNG, WebP, GIF) o PDF',
+    });
+
+    const form = (
+      await callTool(token, 'create_upload_form', { contentType: 'application/pdf' })
+    ).json();
+    expect(form.id).toMatch(/^media\/.+\.pdf$/);
+    expect(form.upload.fields.key).toBe(form.id);
+    expect(form.curl).toContain(`-F 'key=${form.id}'`);
+    expect(form.curl).toContain(`-F 'file=@<ruta-del-archivo>' '${form.upload.url}'`);
+
+    const created = await callTool(token, 'create_event', {
+      name: `Con flyer ${uid()}`,
+      description: 'Un evento con flyer subido por Claude.',
+      date: '2020-01-10T19:00:00-03:00',
+      isOnline: true,
+      flyerImages: [flyer.id],
+      sponsors: [{ name: 'Acme', logo: logo.id }],
+    });
+    expect(created.isError).toBe(false);
+    const { id } = created.json();
+    const event = await prisma.event.findUniqueOrThrow({
+      where: { id },
+      select: { flyerImages: true, sponsors: { select: { logo: true } } },
+    });
+    expect(event).toEqual({ flyerImages: [flyer.url], sponsors: [{ logo: logo.url }] });
+
+    // The flyers it already had come back as they are, next to a new one.
+    const updated = await callTool(token, 'update_event', {
+      id,
+      flyerImages: [flyer.url, logo.id],
+    });
+    expect(updated.json().updated).toEqual(['flyerImages']);
+    expect(
+      (await prisma.event.findUniqueOrThrow({ where: { id }, select: { flyerImages: true } }))
+        .flyerImages,
+    ).toEqual([flyer.url, logo.url]);
+    const outside = await callTool(token, 'update_event', {
+      id,
+      flyerImages: ['https://evil.example/x.png'],
+    });
+    expect(outside.isError).toBe(true);
+    expect(outside.text).toContain('subilo primero con upload_file');
+
+    const photo = await callTool(token, 'add_gallery_photo', {
+      image: flyer.id,
+      takenAt: '2020-01-10T21:00:00-03:00',
+      eventId: id,
+      cover: true,
+    });
+    expect(photo.isError).toBe(false);
+    const { id: photoId, path } = photo.json();
+    expect(path).toBe(`/galeria/${photoId}`);
+    expect(await prisma.galleryItem.findUniqueOrThrow({ where: { id: photoId } })).toMatchObject({
+      eventId: id,
+      status: 'APPROVED',
+      uploadedById: adminId,
+      mimeType: 'image/webp',
+    });
+    expect(
+      (await prisma.event.findUniqueOrThrow({ where: { id }, select: { coverPhotoId: true } }))
+        .coverPhotoId,
+    ).toBe(photoId);
+    // The upload is still there for other uses.
+    expect(stored(flyer.id)).toBe(true);
+  });
+
+  it('takes a file posted to S3 with the upload form, by id and by url, in every tool', async () => {
+    const png = await pngFile();
+    const formFor = async () =>
+      (await callTool(token, 'create_upload_form', { contentType: 'image/png' })).json();
+    const form = await formFor();
+    expect(form.url).toBe(publicFileUrl(form.id));
+
+    const created = await callTool(token, 'create_event', {
+      name: `Flyer por formulario ${uid()}`,
+      description: 'Un evento con flyer subido directo a S3.',
+      date: '2020-02-10T19:00:00-03:00',
+      isOnline: true,
+    });
+    const { id } = created.json();
+
+    // Before the POST the file isn't there, and the error says where it looked.
+    const early = await callTool(token, 'update_event', { id, flyerImages: [form.id] });
+    expect(early.isError).toBe(true);
+    expect(early.text).toContain(
+      `${form.id} no existe en el storage del sitio (bucket ${S3_BUCKET}`,
+    );
+
+    expect(postToS3(form.upload, png)).toBe(204);
+
+    const flyers = async () =>
+      (await prisma.event.findUniqueOrThrow({ where: { id }, select: { flyerImages: true } }))
+        .flyerImages;
+    const byId = await callTool(token, 'update_event', { id, flyerImages: [form.id] });
+    expect(byId.text).not.toContain('no existe');
+    expect(byId.json().updated).toEqual(['flyerImages']);
+    expect(await flyers()).toEqual([form.url]);
+
+    const second = await formFor();
+    postToS3(second.upload, png);
+    const byUrl = await callTool(token, 'update_event', { id, flyerImages: [second.url] });
+    expect(byUrl.isError).toBe(false);
+    expect(await flyers()).toEqual([second.url]);
+
+    const post = await callTool(token, 'create_social_post', {
+      channel: 'INSTAGRAM_POST',
+      title: `Por formulario ${uid()}`,
+      text: 'Con imágenes subidas directo a S3',
+      images: [form.id, second.url],
+    });
+    expect(post.isError).toBe(false);
+    expect(post.json().images).toEqual([form.url, second.url]);
+
+    const photo = await callTool(token, 'add_gallery_photo', {
+      image: second.url,
+      takenAt: '2020-02-10T21:00:00-03:00',
+      eventId: id,
+    });
+    expect(photo.isError).toBe(false);
+  });
+
+  it('saves, lists, edits and moves along a social media post', async () => {
+    const png = (await pngFile()).toString('base64');
+    const first = (await callTool(token, 'upload_file', { base64: png })).json();
+    const second = (await callTool(token, 'upload_file', { base64: png })).json();
+
+    const created = await callTool(token, 'create_social_post', {
+      channel: 'INSTAGRAM_POST',
+      title: `Carrusel ${uid()}`,
+      text: 'Primera versión del caption',
+      images: [first.id, second.id],
+    });
+    expect(created.isError).toBe(false);
+    const post = created.json();
+    expect(post).toMatchObject({
+      status: 'DRAFT',
+      images: [first.url, second.url],
+      createdBy: { id: adminId },
+      path: `/admin/redes#${post.id}`,
+    });
+
+    const reordered = await callTool(token, 'update_social_post', {
+      id: post.id,
+      images: [second.url, first.id],
+      text: 'Caption final',
+    });
+    expect(reordered.json()).toMatchObject({
+      images: [second.url, first.url],
+      text: 'Caption final',
+      updated: ['text', 'images'],
+    });
+
+    const notLinkedIn = await callTool(token, 'update_social_post', { id: post.id, pdf: first.id });
+    expect(notLinkedIn.isError).toBe(true);
+
+    const scheduled = await callTool(token, 'set_social_post_status', {
+      id: post.id,
+      status: 'SCHEDULED',
+      scheduledFor: '2026-12-20T18:00:00-03:00',
+    });
+    expect(scheduled.json()).toMatchObject({
+      status: 'SCHEDULED',
+      approvedBy: { id: adminId },
+      scheduledFor: '2026-12-20T21:00:00.000Z',
+    });
+
+    const listed = await callTool(token, 'list_social_posts', { status: 'SCHEDULED' });
+    expect(listed.json().items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: post.id })]),
+    );
+    const drafts = await callTool(token, 'list_social_posts', { status: 'DRAFT' });
+    expect(drafts.json().items.map((item: { id: string }) => item.id)).not.toContain(post.id);
+
+    const published = await callTool(token, 'set_social_post_status', {
+      id: post.id,
+      status: 'PUBLISHED',
+      publishedUrl: 'https://www.instagram.com/p/abc',
+    });
+    expect(published.json()).toMatchObject({
+      status: 'PUBLISHED',
+      publishedUrl: 'https://www.instagram.com/p/abc',
+    });
+  });
+
   it('audits reads of private data, but not public reads', async () => {
     const fresh = await mcpAdmin();
     const freshToken = await connect(fresh.id);
@@ -582,6 +901,55 @@ describe('tools', () => {
     // Other writes still have their own, wider budget.
     const other = await callTool(freshToken, 'reject_recommendation', { id: 'no-such-item' });
     expect(other.text).toBe('Recomendación no encontrada');
+  });
+
+  it('only counts an event edit against the notify cap when it can reach someone signed up', async () => {
+    const fresh = await mcpAdmin();
+    const freshToken = await connect(fresh.id);
+    const inAWeek = (days: number) => new Date(Date.now() + days * 86400000).toISOString();
+    const draft = await prisma.event.create({
+      data: {
+        name: `Borrador ${uid()}`,
+        description: 'Un borrador que todavía nadie puede ver',
+        date: new Date(inAWeek(7)),
+        isOnline: true,
+        createdById: fresh.id,
+      },
+    });
+    // A draft has no one signed up: moving it or editing its text notifies nobody.
+    for (let i = 0; i < 8; i++) {
+      const edit = await callTool(freshToken, 'update_event', {
+        id: draft.id,
+        ...(i % 2 ? { date: inAWeek(8 + i) } : { description: `Descripción número ${i}` }),
+      });
+      expect(edit.isError).toBe(false);
+    }
+
+    const member = await quickUser({ name: `Inscripto ${uid()}` });
+    const published = await prisma.event.create({
+      data: {
+        name: `Evento ${uid()}`,
+        description: 'Un evento publicado con gente inscripta',
+        date: new Date(inAWeek(7)),
+        isOnline: true,
+        publishedAt: new Date(),
+        createdById: fresh.id,
+        registrations: { create: { userId: member.id } },
+      },
+    });
+    const moves = [];
+    for (let i = 0; i < 6; i++)
+      moves.push(
+        await callTool(freshToken, 'update_event', { id: published.id, date: inAWeek(9 + i) }),
+      );
+    expect(moves.slice(0, 5).every((result) => !result.isError)).toBe(true);
+    expect(moves[5].text).toContain('avisos');
+    // Its text still goes through: only date and place changes reach the people signed up.
+    const text = await callTool(freshToken, 'update_event', {
+      id: published.id,
+      description: 'Una descripción nueva, sin avisos',
+    });
+    expect(text.isError).toBe(false);
   });
 
   it('rate limits each connection', async () => {

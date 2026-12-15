@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { ruledCellClassName } from '@/components/ui/ruled-grid';
+import { Highlight } from '@/components/ui/search-highlight';
 import type { ChangelogAuthor, VisibleChangelogEntry } from '@/lib/changelog';
 import { cn } from '@/lib/utils';
 
@@ -11,7 +12,7 @@ function Author({ author }: { author: ChangelogAuthor }) {
     return (
       <span className="text-muted-foreground" title="Sin perfil vinculado en PCN">
         <span className="text-pcnGreen-600">@</span>
-        {author.login}
+        <Highlight text={author.login} />
       </span>
     );
   }
@@ -23,7 +24,7 @@ function Author({ author }: { author: ChangelogAuthor }) {
       className="text-pcnGreen-700 transition-colors hover:text-pcnGreen"
     >
       <span className="text-pcnGreen-600">@</span>
-      {author.user.name}
+      <Highlight text={author.user.name} />
     </Link>
   );
 }
@@ -61,7 +62,7 @@ export function ChangelogRow({
           </time>
         )}
         <span className="border border-pcnGreen-200 px-1 leading-4 text-pcnGreen-700">
-          {entry.area}
+          <Highlight text={entry.area} />
         </span>
         {entry.adminOnly && (
           <span className="border border-amber-400/60 px-1 text-[10px] leading-4 tracking-wider text-amber-400 uppercase">
@@ -81,14 +82,16 @@ export function ChangelogRow({
             href={entry.href}
             className="inline-flex group items-center gap-1 transition-colors hover:text-pcnGreen"
           >
-            {entry.title}
+            <Highlight text={entry.title} />
             <ArrowUpRight className="size-3.5 text-pcnGreen-600 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
           </Link>
         ) : (
-          entry.title
+          <Highlight text={entry.title} />
         )}
       </h3>
-      <p className="text-sm text-muted-foreground">{entry.description}</p>
+      <p className="text-sm text-muted-foreground">
+        <Highlight text={entry.description} />
+      </p>
     </article>
   );
 }

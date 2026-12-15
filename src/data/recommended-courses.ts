@@ -32,7 +32,7 @@ export const ENDPOINT_TRAININGS_URL = 'https://endpointsecurity.com.ar/capacitac
 /** Learning platforms the community recommends beyond single courses, shown on /cursos. */
 export interface LearningPlatform {
   name: string;
-  /** Square logo under /public. */
+  /** Square logo under /public: our own monochrome mark on a dark terminal tile, so every platform matches the site. */
   logo: string;
   /** What you get, short and factual. */
   description: string;
@@ -47,7 +47,7 @@ export interface LearningPlatform {
 export const learningPlatforms: LearningPlatform[] = [
   {
     name: "O'Reilly Learning",
-    logo: '/learning-platform-logos/oreilly.webp',
+    logo: '/learning-platform-logos/oreilly.svg',
     description:
       "La biblioteca técnica más completa: casi todos los libros de O'Reilly y de unas 200 editoriales más (con títulos en early release), miles de horas de video, cursos en vivo con expertos y laboratorios para practicar.",
     highlights: ['libros y early releases', 'cursos en vivo', 'labs interactivos', 'videos'],
@@ -57,7 +57,7 @@ export const learningPlatforms: LearningPlatform[] = [
   },
   {
     name: 'Platzi',
-    logo: '/learning-platform-logos/platzi.webp',
+    logo: '/learning-platform-logos/platzi.svg',
     description:
       'Cursos en español organizados en rutas de aprendizaje: programación, desarrollo web y mobile, datos, inteligencia artificial, cloud, diseño e inglés, con certificados al terminar cada curso.',
     highlights: ['en español', 'rutas de aprendizaje', 'certificados', 'inglés técnico'],
@@ -67,7 +67,7 @@ export const learningPlatforms: LearningPlatform[] = [
   },
   {
     name: 'Codely',
-    logo: '/learning-platform-logos/codely.webp',
+    logo: '/learning-platform-logos/codely.svg',
     description:
       'Cursos en español para escribir mejor software: arquitectura hexagonal, DDD, CQRS, testing, refactoring y buenas prácticas, con ejemplos en varios lenguajes y mucho código real.',
     highlights: ['arquitectura', 'DDD', 'testing', 'clean code'],
@@ -77,7 +77,7 @@ export const learningPlatforms: LearningPlatform[] = [
   },
   {
     name: 'EDteam',
-    logo: '/learning-platform-logos/edteam.webp',
+    logo: '/learning-platform-logos/edteam.svg',
     description:
       'Cursos y carreras en español de programación, desarrollo web, bases de datos, DevOps y diseño, dictados por profesionales de Latinoamérica, con proyectos prácticos y certificados.',
     highlights: ['en español', 'carreras completas', 'proyectos', 'certificados'],
@@ -87,7 +87,7 @@ export const learningPlatforms: LearningPlatform[] = [
   },
   {
     name: 'AlgoExpert',
-    logo: '/learning-platform-logos/algoexpert.webp',
+    logo: '/learning-platform-logos/algoexpert.svg',
     description:
       'Para preparar la entrevista técnica de algoritmos: cientos de problemas de entrevista con su explicación en video, un editor para resolverlos en varios lenguajes y tests para validar tu solución.',
     highlights: ['entrevistas técnicas', 'algoritmos', 'estructuras de datos', 'videos'],
@@ -97,7 +97,7 @@ export const learningPlatforms: LearningPlatform[] = [
   },
   {
     name: 'SystemsExpert',
-    logo: '/learning-platform-logos/systemsexpert.webp',
+    logo: '/learning-platform-logos/systemsexpert.svg',
     description:
       'Del mismo equipo que AlgoExpert, para la entrevista de diseño de sistemas: los fundamentos (escalado, caching, bases de datos, colas) y preguntas de diseño resueltas paso a paso en video.',
     highlights: ['system design', 'entrevistas técnicas', 'escalabilidad', 'videos'],

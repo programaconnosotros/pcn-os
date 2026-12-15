@@ -2,6 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
+import { Highlight } from '@/components/ui/search-highlight';
 import { itemAnchorId } from '@/lib/item-link';
 import { cn } from '@/lib/utils';
 import { MarkToggle } from '@/components/ui/mark-toggle';
@@ -141,10 +142,10 @@ const AuthorNames = ({ article, writers }: { article: Article; writers: Writer[]
           href={`/perfil/${writer.id}`}
           className="relative z-10 text-pcnGreen-600 hover:text-pcnGreen hover:underline"
         >
-          {name}
+          <Highlight text={name} />
         </Link>
       ) : (
-        name
+        <Highlight text={name} />
       )}
     </Fragment>
   ));
@@ -236,12 +237,12 @@ export const ArticleRow = ({
             onClick={onOpen}
             className="text-left transition-colors group-hover:text-pcnGreen group-hover:text-glow after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-1 focus-visible:after:ring-pcnGreen focus-visible:after:ring-inset"
           >
-            {article.title}
+            <Highlight text={article.title} />
           </button>
         </h2>
 
         <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-          {article.description}
+          <Highlight text={article.description} />
         </p>
 
         <ArticleWriters
@@ -257,7 +258,7 @@ export const ArticleRow = ({
             <span className="text-pcnGreen-500">@ </span>
             <AuthorNames article={article} writers={writers} />
             <span className="text-pcnGreen-500"> ~ </span>
-            {article.source}
+            <Highlight text={article.source} />
           </span>
           <span className="ml-auto flex shrink-0 items-center gap-0.5 text-pcnGreen-600 opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0.5 group-hover:opacity-100 max-sm:hidden">
             leer

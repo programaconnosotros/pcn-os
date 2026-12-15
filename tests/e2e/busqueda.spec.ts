@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { AUTH_PATH, EVENTS, PASSWORD, PROJECT } from './support/data';
 import { expect, test } from './support/fixtures';
 import { platformId } from './support/platform-helpers';
+import { crumbText } from '../../src/lib/crumb-text';
 import { displayName } from '../../src/lib/people-names';
 
 // Búsqueda global (⌘K / Ctrl+K, /api/search), la de /miembros y la barra `$ grep -i` de las páginas.
@@ -89,7 +90,7 @@ test('↑ on the first result and ↓ on the last stay put', async ({ page }) =>
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(new RegExp(`/eventos/${EVENTS.upcoming.id}$`));
   await expect(
-    page.getByRole('heading', { name: new RegExp(EVENTS.upcoming.name) }).first(),
+    page.getByRole('heading', { level: 1 }).filter({ hasText: crumbText(EVENTS.upcoming.name) }),
   ).toBeVisible();
 });
 

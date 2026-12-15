@@ -43,7 +43,7 @@ describe('/software-recomendado', () => {
     expect(within(card('Docker')).queryByText('popular')).not.toBeInTheDocument();
   });
 
-  it('searches by name, description, category or tag', async () => {
+  it('searches by name, description, category or tag, ignoring accents', async () => {
     const user = userEvent.setup();
     await renderPage(<SoftwareRecommendationsPage />);
     const search = screen.getByRole('textbox', { name: /Buscar software/ });
@@ -58,6 +58,9 @@ describe('/software-recomendado', () => {
     expect(names()).toEqual(['Slack']);
     await user.clear(search);
     await user.type(search, 'DISEÑO');
+    expect(names()).toEqual(['Figma', 'Adobe Photoshop']);
+    await user.clear(search);
+    await user.type(search, 'diseno');
     expect(names()).toEqual(['Figma', 'Adobe Photoshop']);
   });
 

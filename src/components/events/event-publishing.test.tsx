@@ -41,7 +41,10 @@ describe('EventPublishing', () => {
     expect(dialog).toHaveTextContent('¿Anunciar el evento a la comunidad?');
     expect(announceEvent).not.toHaveBeenCalled();
 
-    await userEvent.click(screen.getByRole('button', { name: /enviar anuncio/ }));
+    // The dialog opens while publishing is still pending, with its buttons disabled.
+    const send = screen.getByRole('button', { name: /enviar anuncio/ });
+    await waitFor(() => expect(send).toBeEnabled());
+    await userEvent.click(send);
     await waitFor(() => expect(announceEvent).toHaveBeenCalledWith('e1'));
     expect(toast.success).toHaveBeenCalledWith('Anuncio enviado a la comunidad');
   });
@@ -51,7 +54,9 @@ describe('EventPublishing', () => {
     render(<EventPublishing {...props} />);
 
     await userEvent.click(screen.getByRole('button', { name: /publicar\(\);/ }));
-    await userEvent.click(await screen.findByRole('button', { name: 'ahora no' }));
+    const skip = await screen.findByRole('button', { name: 'ahora no' });
+    await waitFor(() => expect(skip).toBeEnabled());
+    await userEvent.click(skip);
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
     expect(announceEvent).not.toHaveBeenCalled();

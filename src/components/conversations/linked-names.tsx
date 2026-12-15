@@ -3,7 +3,8 @@
 import { useContext, useMemo } from 'react';
 import Link from 'next/link';
 import { members } from '@/data/whatsapp-conversations/members';
-import { Highlight, normalize } from './highlight';
+import { Highlight } from '@/components/ui/search-highlight';
+import { normalize } from '@/lib/search-highlight';
 import { ProfileLinksContext } from './participant-chip';
 
 const isLetter = (char: string | undefined) => !!char && /\p{L}/u.test(char);

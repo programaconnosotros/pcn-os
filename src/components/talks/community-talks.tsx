@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { youtubeId } from '@/lib/youtube';
 import { RuledGrid } from '@/components/ui/ruled-grid';
 import { SearchBar } from '@/components/ui/search-bar';
+import { SearchHighlight } from '@/components/ui/search-highlight';
 import { cn } from '@/lib/utils';
 import { useVideoMarks } from '@/hooks/use-video-marks';
 import {
@@ -145,21 +146,23 @@ export function CommunityTalks({ talks, isAdmin, onEdit, onDelete }: Props) {
               </span>
             </h2>
             {/* Big cells: 3 per row on large screens (4 only on very wide ones), like the skeleton. */}
-            <RuledGrid className="grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-              {items.map((talk) => (
-                <TalkCell
-                  key={talk.id}
-                  talk={talk}
-                  index={numbers.get(talk.id) ?? 0}
-                  isAdmin={isAdmin}
-                  onPlay={() => setPlaying(talk)}
-                  onSlides={() => setSlides(talk)}
-                  onEdit={() => onEdit(talk)}
-                  onDelete={() => onDelete(talk)}
-                  marks={marksFor(talk)}
-                />
-              ))}
-            </RuledGrid>
+            <SearchHighlight query={query}>
+              <RuledGrid className="grid-cols-1 min-[480px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+                {items.map((talk) => (
+                  <TalkCell
+                    key={talk.id}
+                    talk={talk}
+                    index={numbers.get(talk.id) ?? 0}
+                    isAdmin={isAdmin}
+                    onPlay={() => setPlaying(talk)}
+                    onSlides={() => setSlides(talk)}
+                    onEdit={() => onEdit(talk)}
+                    onDelete={() => onDelete(talk)}
+                    marks={marksFor(talk)}
+                  />
+                ))}
+              </RuledGrid>
+            </SearchHighlight>
           </section>
         ))
       )}

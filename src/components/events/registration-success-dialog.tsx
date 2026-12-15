@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Clock } from 'lucide-react';
+import { StatusMark } from '@/components/ui/status-mark';
 
 type Props = {
   open: boolean;
@@ -20,19 +20,16 @@ type Props = {
 
 export function RegistrationSuccessDialog({ open, onClose, eventName, waitlistPosition }: Props) {
   const isWaitlisted = waitlistPosition != null;
-  const Icon = isWaitlisted ? Clock : CheckCircle2;
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/30">
-            <Icon className="h-10 w-10 text-pcnPurple dark:text-pcnGreen" />
-          </div>
-          <DialogTitle className="text-center text-xl">
+          <StatusMark variant={isWaitlisted ? 'waiting' : 'success'} className="mb-4" />
+          <DialogTitle className="text-xl text-balance">
             {isWaitlisted ? 'Estás en la lista de espera' : '¡Te has inscrito exitosamente! 🎉'}
           </DialogTitle>
-          <DialogDescription className="text-center">
+          <DialogDescription className="text-pretty">
             {isWaitlisted ? (
               <>
                 El cupo de <strong>{eventName}</strong> está completo y tu lugar en la fila es el #
@@ -46,7 +43,7 @@ export function RegistrationSuccessDialog({ open, onClose, eventName, waitlistPo
             )}
           </DialogDescription>
         </DialogHeader>
-        <div className="flex justify-center pt-4">
+        <div className="flex justify-center pt-2">
           <Button variant="pcn" onClick={onClose}>
             entendido();
           </Button>

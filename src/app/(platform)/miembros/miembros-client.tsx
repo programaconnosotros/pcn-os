@@ -7,6 +7,7 @@ import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import { searchTokens } from '@/lib/people-search';
 import { cn } from '@/lib/utils';
@@ -118,12 +119,18 @@ const MemberRow = memo(function MemberRow({
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-mono text-sm font-medium transition-colors group-hover:text-pcnGreen">
-          {member.name}
+          <Highlight text={member.name} />
         </span>
-        {role && <p className="truncate text-xs text-muted-foreground">{role}</p>}
+        {role && (
+          <p className="truncate text-xs text-muted-foreground">
+            <Highlight text={role} />
+          </p>
+        )}
         {member.slogan && (
           <p className="line-clamp-1 text-xs text-muted-foreground/80 italic">
-            &quot;{member.slogan}&quot;
+            &quot;
+            <Highlight text={member.slogan} />
+            &quot;
           </p>
         )}
         {stats.length > 0 && (
@@ -343,16 +350,18 @@ export function MiembrosClient({ members }: { members: DirectoryMember[] }) {
           />
         )}
         {sections.length > 0 && (
-          <div hidden={shownSections.length === 0} className="mb-14 space-y-6">
-            {sections.map((section) => (
-              <MemberSection
-                key={section.id}
-                section={section}
-                matches={matches}
-                numbers={numbers}
-              />
-            ))}
-          </div>
+          <SearchHighlight query={query}>
+            <div hidden={shownSections.length === 0} className="mb-14 space-y-6">
+              {sections.map((section) => (
+                <MemberSection
+                  key={section.id}
+                  section={section}
+                  matches={matches}
+                  numbers={numbers}
+                />
+              ))}
+            </div>
+          </SearchHighlight>
         )}
       </div>
     </div>

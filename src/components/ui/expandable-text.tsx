@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { Highlight } from '@/components/ui/search-highlight';
 import { cn } from '@/lib/utils';
 
 const CLAMPS = {
@@ -40,7 +41,7 @@ export function ExpandableText({
   return (
     <div className={cn('flex flex-col items-start gap-0.5', className)}>
       <p ref={ref} className={cn('whitespace-pre-line', !expanded && CLAMPS[lines])}>
-        {text}
+        <Highlight text={text} />
       </p>
       {(overflowing || expanded) && (
         <button

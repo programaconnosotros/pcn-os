@@ -14,7 +14,7 @@ import {
   toSentences,
 } from './conversation-utils';
 import { ConversationEventLink } from './conversation-event';
-import { Highlight } from './highlight';
+import { Highlight } from '@/components/ui/search-highlight';
 import { LinkedNames } from './linked-names';
 import { ParticipantChip } from './participant-chip';
 

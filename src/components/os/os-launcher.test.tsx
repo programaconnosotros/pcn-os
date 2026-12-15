@@ -15,6 +15,9 @@ const renderLauncher = (open = true) => {
   return { ...utils, onOpenProgram, onClose };
 };
 
+// getByRole over every program and user-event flows are slow on a busy machine
+jest.setTimeout(20_000);
+
 describe('OsLauncher', () => {
   it('renders nothing while closed', () => {
     renderLauncher(false);

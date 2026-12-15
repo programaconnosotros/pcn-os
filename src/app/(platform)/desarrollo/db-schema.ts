@@ -70,6 +70,14 @@ export const dbEnums: { name: string; values: string[] }[] = [
     name: 'ContentReportStatus',
     values: ['PENDING', 'RESOLVED', 'DISMISSED'],
   },
+  {
+    name: 'SocialPostChannel',
+    values: ['INSTAGRAM_POST', 'INSTAGRAM_STORY', 'LINKEDIN'],
+  },
+  {
+    name: 'SocialPostStatus',
+    values: ['DRAFT', 'APPROVED', 'SCHEDULED', 'PUBLISHED'],
+  },
 ];
 
 export const dbModels: DbModel[] = [
@@ -1004,6 +1012,46 @@ export const dbModels: DbModel[] = [
       },
       {
         name: 'applyUrl',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'closedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'imported',
+        type: 'Boolean',
+      },
+      {
+        name: 'sourceName',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'sourceUrl',
+        type: 'String',
+        unique: true,
+        optional: true,
+      },
+      {
+        name: 'latamFriendly',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'salaryMin',
+        type: 'Int',
+        optional: true,
+      },
+      {
+        name: 'salaryMax',
+        type: 'Int',
+        optional: true,
+      },
+      {
+        name: 'currency',
         type: 'String',
         optional: true,
       },
@@ -3066,6 +3114,91 @@ export const dbModels: DbModel[] = [
     ],
     uniques: [],
   },
+  {
+    name: 'SocialPost',
+    domain: 'eventos',
+    fields: [
+      {
+        name: 'id',
+        type: 'String',
+        pk: true,
+      },
+      {
+        name: 'channel',
+        type: 'SocialPostChannel',
+      },
+      {
+        name: 'title',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'text',
+        type: 'String',
+      },
+      {
+        name: 'images',
+        type: 'String',
+        list: true,
+      },
+      {
+        name: 'pdfUrl',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'status',
+        type: 'SocialPostStatus',
+      },
+      {
+        name: 'scheduledFor',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'publishedUrl',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'publishedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'approvedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'approvedById',
+        type: 'String',
+        fk: true,
+        optional: true,
+      },
+      {
+        name: 'eventId',
+        type: 'String',
+        fk: true,
+        optional: true,
+      },
+      {
+        name: 'createdById',
+        type: 'String',
+        fk: true,
+        optional: true,
+      },
+      {
+        name: 'createdAt',
+        type: 'DateTime',
+      },
+      {
+        name: 'updatedAt',
+        type: 'DateTime',
+      },
+    ],
+    uniques: [],
+  },
 ];
 
 export const dbRelations: DbRelation[] = [
@@ -3761,6 +3894,30 @@ export const dbRelations: DbRelation[] = [
     from: 'HiddenFeedItem',
     to: 'User',
     label: 'hiddenBy',
+    optional: true,
+    many: true,
+    onDelete: 'SetNull',
+  },
+  {
+    from: 'SocialPost',
+    to: 'Event',
+    label: 'event',
+    optional: true,
+    many: true,
+    onDelete: 'SetNull',
+  },
+  {
+    from: 'SocialPost',
+    to: 'User',
+    label: 'createdBy',
+    optional: true,
+    many: true,
+    onDelete: 'SetNull',
+  },
+  {
+    from: 'SocialPost',
+    to: 'User',
+    label: 'approvedBy',
     optional: true,
     many: true,
     onDelete: 'SetNull',

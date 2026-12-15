@@ -16,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Highlight } from '@/components/ui/search-highlight';
 import {
   Carousel,
   CarouselContent,
@@ -244,11 +245,11 @@ export const TalkCell = ({
               'min-w-0 flex-1 text-left font-mono text-sm leading-snug font-semibold wrap-break-word group-hover:text-pcnGreen after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-1 focus-visible:after:ring-pcnGreen focus-visible:after:ring-inset',
             )}
           >
-            {talk.title}
+            <Highlight text={talk.title} />
           </button>
         ) : (
           <h3 className="min-w-0 flex-1 font-mono text-sm leading-snug font-semibold wrap-break-word">
-            {talk.title}
+            <Highlight text={talk.title} />
           </h3>
         )}
         {isAdmin && (
@@ -308,10 +309,10 @@ export const TalkCell = ({
                       href={`/perfil/${speaker.user.id}`}
                       className="relative z-10 hover:text-pcnGreen hover:underline"
                     >
-                      {speaker.speakerName}
+                      <Highlight text={speaker.speakerName} />
                     </Link>
                   ) : (
-                    speaker.speakerName
+                    <Highlight text={speaker.speakerName} />
                   )}
                 </span>
               ))}
@@ -326,10 +327,10 @@ export const TalkCell = ({
                 href={`/eventos/${talk.event.id}`}
                 className="relative z-10 hover:text-pcnGreen hover:underline"
               >
-                {eventTitle}
+                <Highlight text={eventTitle} />
               </Link>
             ) : (
-              eventTitle
+              <Highlight text={eventTitle} />
             )}
           </p>
         )}
@@ -346,12 +347,14 @@ export const TalkCell = ({
               (fullText ? (
                 <span>
                   <MapPin className="mr-1 inline size-3 align-[-2px] text-pcnGreen-500" />
-                  {location}
+                  <Highlight text={location} />
                 </span>
               ) : (
                 <>
                   <MapPin className="size-3 shrink-0 text-pcnGreen-500" />
-                  <span className="truncate">{location}</span>
+                  <span className="truncate">
+                    <Highlight text={location} />
+                  </span>
                 </>
               ))}
           </p>

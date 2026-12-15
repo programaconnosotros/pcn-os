@@ -11,10 +11,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { PageTitle } from '@/components/ui/page-title';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import type { JobOfferWithAuthor } from '@/lib/job-offers';
 import { timeAgo } from '@/lib/forum-utils';
 import { actionErrorMessage } from '@/lib/rate-limit-messages';
+import { normalize } from '@/lib/search-highlight';
 import { cn } from '@/lib/utils';
 import {
   applyHref,
@@ -28,10 +30,27 @@ import { JobOfferForm } from './job-offer-form';
 type Viewer = { id: string; isAdmin: boolean } | null;
 type Modality = keyof typeof JOB_MODALITIES;
 
-const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-
 const label = (options: Record<string, string>, value: string | null) =>
   value ? (options[value] ?? value) : null;
+
+const money = (amount: number) =>
+  amount >= 1000 && amount % 1000 === 0
+    ? `${(amount / 1000).toLocaleString('es-AR')}k`
+    : amount.toLocaleString('es-AR');
+
+/** "USD 120k–150k", "desde USD 90k" or null when the offer says nothing about pay. */
+export const salaryLabel = ({
+  salaryMin,
+  salaryMax,
+  currency,
+}: Pick<JobOfferWithAuthor, 'salaryMin' | 'salaryMax' | 'currency'>) => {
+  if (!currency || (salaryMin == null && salaryMax == null)) return null;
+  if (salaryMin != null && salaryMax != null && salaryMin !== salaryMax)
+    return `${currency} ${money(salaryMin)}–${money(salaryMax)}`;
+  if (salaryMax == null) return `desde ${currency} ${money(salaryMin!)}`;
+  if (salaryMin == null) return `hasta ${currency} ${money(salaryMax)}`;
+  return `${currency} ${money(salaryMax)}`;
+};
 
 const toInput = (offer: JobOfferWithAuthor): { id: string } & JobOfferInput => ({
   id: offer.id,
@@ -63,7 +82,14 @@ export function JobOffersClient({
     return offers.filter((offer) => {
       if (modality && offer.modality !== modality) return false;
       const text = normalize(
-        [offer.title, offer.company, offer.location, offer.description, ...offer.tags].join(' '),
+        [
+          offer.title,
+          offer.company,
+          offer.location,
+          offer.description,
+          offer.sourceName ?? '',
+          ...offer.tags,
+        ].join(' '),
       );
       return words.every((word) => text.includes(word));
     });
@@ -148,121 +174,150 @@ export function JobOffersClient({
           }}
         />
       ) : (
-        <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-          {visible.map((offer) => {
-            const canChange = !!viewer && (viewer.isAdmin || viewer.id === offer.authorId);
-            const facts = [
-              label(JOB_MODALITIES, offer.modality),
-              label(JOB_TYPES, offer.type),
-              label(JOB_SENIORITIES, offer.seniority),
-            ].filter(Boolean);
-            return (
-              <article key={offer.id} className={cn(ruledCellClassName, 'flex flex-col gap-3 p-4')}>
-                <header className="flex items-start gap-2">
-                  <div className="min-w-0 flex-1">
-                    <h2 className="font-mono text-sm font-semibold">{offer.title}</h2>
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Building2 className="size-3 shrink-0" aria-hidden />
-                        {offer.company}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <MapPin className="size-3 shrink-0" aria-hidden />
-                        {offer.location}
-                      </span>
-                    </p>
-                  </div>
-                  {canChange && (
-                    <div className="flex shrink-0 gap-2">
-                      <button
-                        type="button"
-                        aria-label={`Editar ${offer.title}`}
-                        title="Editar"
-                        onClick={() => setEditing(offer)}
-                        className="text-muted-foreground hover:text-pcnGreen"
-                      >
-                        <Pencil className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Marcar ${offer.title} como cubierta`}
-                        title="Ya se cubrió: cerrarla"
-                        onClick={() =>
-                          run(
-                            () => setJobOfferAvailable(offer.id, false),
-                            'Oferta cerrada',
-                            'No se pudo cerrar la oferta',
-                          )
-                        }
-                        className="text-muted-foreground hover:text-pcnGreen"
-                      >
-                        <Check className="size-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Eliminar ${offer.title}`}
-                        title="Eliminar"
-                        onClick={() =>
-                          run(
-                            () => deleteJobOffer(offer.id),
-                            'Oferta eliminada',
-                            'No se pudo eliminar la oferta',
-                          )
-                        }
-                        className="text-muted-foreground hover:text-destructive"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </button>
+        <SearchHighlight query={query}>
+          <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
+            {visible.map((offer) => {
+              const canChange = !!viewer && (viewer.isAdmin || viewer.id === offer.authorId);
+              const facts = [
+                label(JOB_MODALITIES, offer.modality),
+                label(JOB_TYPES, offer.type),
+                label(JOB_SENIORITIES, offer.seniority),
+                salaryLabel(offer),
+                offer.latamFriendly === 'yes' ? 'desde LATAM' : null,
+              ].filter(Boolean);
+              return (
+                <article
+                  key={offer.id}
+                  className={cn(ruledCellClassName, 'flex flex-col gap-3 p-4')}
+                >
+                  <header className="flex items-start gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h2 className="font-mono text-sm font-semibold">
+                        <Highlight text={offer.title} />
+                      </h2>
+                      <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-muted-foreground">
+                        <span className="flex items-center gap-1">
+                          <Building2 className="size-3 shrink-0" aria-hidden />
+                          <Highlight text={offer.company} />
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="size-3 shrink-0" aria-hidden />
+                          <Highlight text={offer.location} />
+                        </span>
+                      </p>
                     </div>
-                  )}
-                </header>
+                    {canChange && (
+                      <div className="flex shrink-0 gap-2">
+                        <button
+                          type="button"
+                          aria-label={`Editar ${offer.title}`}
+                          title="Editar"
+                          onClick={() => setEditing(offer)}
+                          className="text-muted-foreground hover:text-pcnGreen"
+                        >
+                          <Pencil className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Marcar ${offer.title} como cubierta`}
+                          title="Ya se cubrió: cerrarla"
+                          onClick={() =>
+                            run(
+                              () => setJobOfferAvailable(offer.id, false),
+                              'Oferta cerrada',
+                              'No se pudo cerrar la oferta',
+                            )
+                          }
+                          className="text-muted-foreground hover:text-pcnGreen"
+                        >
+                          <Check className="size-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Eliminar ${offer.title}`}
+                          title="Eliminar"
+                          onClick={() =>
+                            run(
+                              () => deleteJobOffer(offer.id),
+                              'Oferta eliminada',
+                              'No se pudo eliminar la oferta',
+                            )
+                          }
+                          className="text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </header>
 
-                <p className="flex flex-wrap gap-1 font-mono text-[11px]">
-                  {facts.map((fact) => (
-                    <span
-                      key={fact}
-                      className="border border-pcnGreen-300 px-1.5 text-pcnGreen-800"
-                    >
-                      {fact}
+                  <p className="flex flex-wrap gap-1 font-mono text-[11px]">
+                    {facts.map((fact) => (
+                      <span
+                        key={fact}
+                        className="border border-pcnGreen-300 px-1.5 text-pcnGreen-800"
+                      >
+                        {fact}
+                      </span>
+                    ))}
+                    {offer.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="border border-pcnGreen-200 px-1.5 text-muted-foreground"
+                      >
+                        <Highlight text={tag} />
+                      </span>
+                    ))}
+                  </p>
+
+                  <p className="line-clamp-6 text-sm leading-relaxed whitespace-pre-wrap text-foreground/85">
+                    <Highlight text={offer.description} />
+                  </p>
+
+                  <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[11px] text-muted-foreground/80">
+                    <span>
+                      {offer.imported ? (
+                        <span>
+                          <span className="text-pcnGreen-500">vía </span>
+                          <Highlight text={offer.sourceName ?? offer.company} />
+                        </span>
+                      ) : (
+                        offer.author && (
+                          <Link href={`/perfil/${offer.author.id}`} className="hover:text-pcnGreen">
+                            <span className="text-pcnGreen-500">@ </span>
+                            {offer.author.name}
+                          </Link>
+                        )
+                      )}{' '}
+                      · {timeAgo(offer.createdAt)}
                     </span>
-                  ))}
-                  {offer.tags.map((tag) => (
-                    <span
-                      key={tag}
-                      className="border border-pcnGreen-200 px-1.5 text-muted-foreground"
-                    >
-                      {tag}
-                    </span>
-                  ))}
-                </p>
-
-                <p className="line-clamp-6 text-sm leading-relaxed whitespace-pre-wrap text-foreground/85">
-                  {offer.description}
-                </p>
-
-                <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[11px] text-muted-foreground/80">
-                  <span>
-                    {offer.author && (
-                      <Link href={`/perfil/${offer.author.id}`} className="hover:text-pcnGreen">
-                        <span className="text-pcnGreen-500">@ </span>
-                        {offer.author.name}
-                      </Link>
-                    )}{' '}
-                    · {timeAgo(offer.createdAt)}
-                  </span>
-                  {offer.applyUrl && (
-                    <Button asChild variant="outline" size="sm">
-                      <a href={applyHref(offer.applyUrl)} target="_blank" rel="noopener noreferrer">
-                        postularme();
-                        <ArrowUpRight className="ml-1 size-3.5" />
-                      </a>
-                    </Button>
-                  )}
-                </footer>
-              </article>
-            );
-          })}
-        </RuledGrid>
+                    {offer.imported && offer.sourceUrl ? (
+                      <Button asChild variant="outline" size="sm">
+                        <a href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">
+                          verPublicacionOriginal();
+                          <ArrowUpRight className="ml-1 size-3.5" />
+                        </a>
+                      </Button>
+                    ) : (
+                      offer.applyUrl && (
+                        <Button asChild variant="outline" size="sm">
+                          <a
+                            href={applyHref(offer.applyUrl)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            postularme();
+                            <ArrowUpRight className="ml-1 size-3.5" />
+                          </a>
+                        </Button>
+                      )
+                    )}
+                  </footer>
+                </article>
+              );
+            })}
+          </RuledGrid>
+        </SearchHighlight>
       )}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>

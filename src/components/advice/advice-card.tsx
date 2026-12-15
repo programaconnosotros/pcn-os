@@ -10,7 +10,7 @@ import { es } from 'date-fns/locale';
 import { MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { Highlight } from '@/components/conversations/highlight';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { AdviceOptions } from './advice-options';
 import { consejoHash, consejoHref } from './consejo-utils';
 import { ExtractedNotice } from './extracted-notice';
@@ -48,7 +48,7 @@ export function ConsejoAuthorChip({
       </Avatar>
       <span className="truncate">
         <span className="text-pcnGreen-600">@</span>
-        {author.name}
+        <Highlight text={author.name} />
       </span>
     </>
   );
@@ -101,87 +101,89 @@ export const AdviceCard = ({
   const createdAt = new Date(consejo.createdAt);
 
   return (
-    <article
-      className={cn(
-        ruledCellClassName,
-        'group/advice relative flex flex-col gap-2.5 p-3 transition-colors hover:bg-pcnGreen/[0.04]',
-        isExtracted &&
-          'bg-[repeating-linear-gradient(0deg,rgba(4,244,190,0.025)_0_1px,transparent_1px_3px)]',
-        className,
-      )}
-    >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-transparent transition-colors group-hover/advice:bg-pcnGreen group-hover/advice:shadow-[0_0_12px_rgba(4,244,190,0.8)]"
-      />
-
-      <header className="flex min-w-0 items-center gap-2 font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
-        <span className="text-pcnGreen-600">#{consejoHash(consejo.id)}</span>
-        <time dateTime={consejo.createdAt} title={formatDate(createdAt)} suppressHydrationWarning>
-          {format(createdAt, 'yyyy-MM-dd', { locale: es })}
-        </time>
-        {isExtracted && (
-          <span className="border border-dashed border-pcnGreen-600 px-1 text-[10px] leading-4 tracking-wider text-pcnGreen uppercase">
-            auto
-          </span>
+    <SearchHighlight query={query}>
+      <article
+        className={cn(
+          ruledCellClassName,
+          'group/advice relative flex flex-col gap-2.5 p-3 transition-colors hover:bg-pcnGreen/[0.04]',
+          isExtracted &&
+            'bg-[repeating-linear-gradient(0deg,rgba(4,244,190,0.025)_0_1px,transparent_1px_3px)]',
+          className,
         )}
-        <span className="ml-auto flex shrink-0 items-center gap-1">
-          {consejo.commentCount > 0 && (
-            <span
-              className="flex items-center gap-1 px-1"
-              title={`${consejo.commentCount} comentarios`}
-            >
-              <MessageSquare className="size-3" />
-              {consejo.commentCount}
+      >
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 left-0 w-0.5 bg-transparent transition-colors group-hover/advice:bg-pcnGreen group-hover/advice:shadow-[0_0_12px_rgba(4,244,190,0.8)]"
+        />
+
+        <header className="flex min-w-0 items-center gap-2 font-mono text-[11px] whitespace-nowrap text-muted-foreground tabular-nums">
+          <span className="text-pcnGreen-600">#{consejoHash(consejo.id)}</span>
+          <time dateTime={consejo.createdAt} title={formatDate(createdAt)} suppressHydrationWarning>
+            {format(createdAt, 'yyyy-MM-dd', { locale: es })}
+          </time>
+          {isExtracted && (
+            <span className="border border-dashed border-pcnGreen-600 px-1 text-[10px] leading-4 tracking-wider text-pcnGreen uppercase">
+              auto
             </span>
           )}
-          <LikeButton adviceId={consejo.id} likes={consejo.likes} session={session} />
-          {canEditOrDelete && (
-            <AdviceOptions adviceId={consejo.id} content={consejo.content} tags={consejo.tags} />
-          )}
-        </span>
-      </header>
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            {consejo.commentCount > 0 && (
+              <span
+                className="flex items-center gap-1 px-1"
+                title={`${consejo.commentCount} comentarios`}
+              >
+                <MessageSquare className="size-3" />
+                {consejo.commentCount}
+              </span>
+            )}
+            <LikeButton adviceId={consejo.id} likes={consejo.likes} session={session} />
+            {canEditOrDelete && (
+              <AdviceOptions adviceId={consejo.id} content={consejo.content} tags={consejo.tags} />
+            )}
+          </span>
+        </header>
 
-      <div className="flex-1">
-        <p
-          ref={contentRef}
-          className={cn(
-            'text-[14px] leading-relaxed whitespace-pre-line text-foreground/90 transition-colors group-hover/advice:text-foreground',
-            clamped && 'line-clamp-5',
+        <div className="flex-1">
+          <p
+            ref={contentRef}
+            className={cn(
+              'text-[14px] leading-relaxed whitespace-pre-line text-foreground/90 transition-colors group-hover/advice:text-foreground',
+              clamped && 'line-clamp-5',
+            )}
+          >
+            {/* Stretches over the whole card, so clicking anywhere opens the consejo. */}
+            <Link
+              href={href}
+              scroll={false}
+              className="after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-1 focus-visible:after:ring-pcnGreen focus-visible:after:ring-inset"
+            >
+              <Highlight text={consejo.content} />
+            </Link>
+          </p>
+          {clamped && isOverflowing && (
+            <Link
+              href={href}
+              scroll={false}
+              className="relative z-10 mt-1 inline-block font-mono text-[11px] text-pcnGreen-600 transition-colors hover:text-pcnGreen"
+            >
+              [ver más →]
+            </Link>
           )}
-        >
-          {/* Stretches over the whole card, so clicking anywhere opens the consejo. */}
-          <Link
-            href={href}
-            scroll={false}
-            className="after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-1 focus-visible:after:ring-pcnGreen focus-visible:after:ring-inset"
-          >
-            <Highlight text={consejo.content} query={query} />
-          </Link>
-        </p>
-        {clamped && isOverflowing && (
-          <Link
-            href={href}
-            scroll={false}
-            className="relative z-10 mt-1 inline-block font-mono text-[11px] text-pcnGreen-600 transition-colors hover:text-pcnGreen"
-          >
-            [ver más →]
-          </Link>
+        </div>
+
+        {(showAuthor || consejo.source) && (
+          <footer className="flex min-w-0 flex-col gap-1.5">
+            {showAuthor && <ConsejoAuthorChip author={consejo.author} />}
+            {consejo.source && (
+              <ExtractedNotice
+                source={consejo.source}
+                author={consejo.author.name}
+                className="relative z-10"
+              />
+            )}
+          </footer>
         )}
-      </div>
-
-      {(showAuthor || consejo.source) && (
-        <footer className="flex min-w-0 flex-col gap-1.5">
-          {showAuthor && <ConsejoAuthorChip author={consejo.author} />}
-          {consejo.source && (
-            <ExtractedNotice
-              source={consejo.source}
-              author={consejo.author.name}
-              className="relative z-10"
-            />
-          )}
-        </footer>
-      )}
-    </article>
+      </article>
+    </SearchHighlight>
   );
 };

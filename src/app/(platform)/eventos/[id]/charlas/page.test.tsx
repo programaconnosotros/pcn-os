@@ -38,7 +38,7 @@ describe('event TalksPage', () => {
 
     expect(fetchTalks).toHaveBeenCalledWith('e1');
     expect(jest.mocked(TalksList).mock.calls[0][0]).toEqual({ talks, eventId: 'e1' });
-    expect(screen.getByRole('link', { name: 'Meetup PCN' })).toHaveAttribute('href', '/eventos/e1');
+    expect(screen.getByRole('link', { name: 'meetup-pcn' })).toHaveAttribute('href', '/eventos/e1');
   });
 
   it('has a tab title', async () => {

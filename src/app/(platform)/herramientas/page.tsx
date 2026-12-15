@@ -9,6 +9,8 @@ import { ArrowUpRight } from 'lucide-react';
 import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
 import { SearchBar } from '@/components/ui/search-bar';
+import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
+import { normalize } from '@/lib/search-highlight';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import {
   softwareRecommendations,
@@ -70,19 +72,23 @@ function SoftwareRecommendationCard({
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex items-center gap-2 font-mono text-sm">
-          <h3 className="truncate font-semibold group-hover:text-pcnGreen">{name}</h3>
+          <h3 className="truncate font-semibold group-hover:text-pcnGreen">
+            <Highlight text={name} />
+          </h3>
           {usedHere && <Badge className="px-1.5 py-0 text-[10px]">usado acá</Badge>}
           <span className="ml-auto flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground group-hover:text-pcnGreen">
-            {isLanguage ? category.toLowerCase() : PRICING_LABEL[pricing]}
+            {isLanguage ? <Highlight text={category.toLowerCase()} /> : PRICING_LABEL[pricing]}
             <ArrowUpRight className="h-3 w-3" />
           </span>
         </div>
 
-        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">{description}</p>
+        <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+          <Highlight text={description} />
+        </p>
 
         <p className="truncate font-mono text-[11px] text-muted-foreground/70">
           <span className="text-pcnGreen-500"># </span>
-          {chips.join(' · ')}
+          <Highlight text={chips.join(' · ')} />
         </p>
       </div>
     </a>
@@ -101,12 +107,12 @@ function RecommendationsList({ header, recommendations }: RecommendationsListPro
   const [activeTab, setActiveTab] = useState<SoftwareType>('app');
 
   const matches = (software: SoftwareRecommendation) => {
-    const searchLower = searchTerm.toLowerCase();
+    const searchLower = normalize(searchTerm);
     return (
-      software.name.toLowerCase().includes(searchLower) ||
-      software.description.toLowerCase().includes(searchLower) ||
-      software.category.toLowerCase().includes(searchLower) ||
-      software.tags.some((tag) => tag.toLowerCase().includes(searchLower))
+      normalize(software.name).includes(searchLower) ||
+      normalize(software.description).includes(searchLower) ||
+      normalize(software.category).includes(searchLower) ||
+      software.tags.some((tag) => normalize(tag).includes(searchLower))
     );
   };
   const matchesIn = (tab: SoftwareType) =>
@@ -145,11 +151,13 @@ function RecommendationsList({ header, recommendations }: RecommendationsListPro
       {TABS.map((tab) => (
         <TabsContent key={tab} value={tab}>
           {filteredRecommendations.length > 0 ? (
-            <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-              {filteredRecommendations.map((software) => (
-                <SoftwareRecommendationCard key={software.name} {...software} />
-              ))}
-            </RuledGrid>
+            <SearchHighlight query={searchTerm}>
+              <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
+                {filteredRecommendations.map((software) => (
+                  <SoftwareRecommendationCard key={software.name} {...software} />
+                ))}
+              </RuledGrid>
+            </SearchHighlight>
           ) : (
             <EmptyState
               command={`grep -i "${searchTerm}" ~/herramientas`}

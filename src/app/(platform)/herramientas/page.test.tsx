@@ -34,12 +34,20 @@ describe('SoftwareRecommendationsPage', () => {
     expect(within(rust).getByText('lenguaje')).toBeInTheDocument();
   });
 
-  it('filters by name, description, category or tag and clears an empty search', async () => {
+  it('filters by name, description, category or tag, ignoring accents, and clears an empty search', async () => {
     const user = userEvent.setup();
     const search = screen.getByRole('textbox', { name: /Buscar por nombre/ });
     await user.type(search, 'docker');
     expect(cardNames()).toContain('Docker');
     expect(cardNames()).not.toContain('Notion');
+
+    await user.clear(search);
+    await user.type(search, 'colaboración');
+    const accented = cardNames();
+    await user.clear(search);
+    await user.type(search, 'colaboracion');
+    expect(cardNames()).toContain('Postman');
+    expect(cardNames()).toEqual(accented);
 
     await user.clear(search);
     await user.type(search, 'zzz-nada');

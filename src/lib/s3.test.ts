@@ -11,6 +11,8 @@ import {
   getPresignedDownloadUrl,
   getPresignedUploadUrl,
   headObject,
+  S3CheckError,
+  storageLocation,
   keyFromPublicUrl,
   publicFileUrl,
   putImmutableObject,
@@ -220,9 +222,28 @@ describe('headObject', () => {
   });
 
   it('returns null when the object does not exist', async () => {
-    send.mockRejectedValue(new Error('NotFound') as never);
+    const notFound = Object.assign(new Error('UnknownError'), {
+      name: 'NotFound',
+      $metadata: { httpStatusCode: 404 },
+    });
+    send.mockRejectedValue(notFound as never);
 
     await expect(headObject('missing')).resolves.toBeNull();
+  });
+
+  it('does not mistake a refusal for a missing object', async () => {
+    const denied = Object.assign(new Error('UnknownError'), {
+      name: '403',
+      $metadata: { httpStatusCode: 403 },
+    });
+    send.mockRejectedValue(denied as never);
+
+    const error = await headObject('media/2026-12/a.png').catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(S3CheckError);
+    expect((error as Error).message).toBe(
+      `S3 no dejó revisar media/2026-12/a.png en el ${storageLocation()}: 403 (HTTP 403)`,
+    );
+    expect(storageLocation()).toMatch(/^bucket .+ \(.+\)$/);
   });
 });
 

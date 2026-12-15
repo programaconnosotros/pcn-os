@@ -8,7 +8,7 @@ import {
 } from '@/actions/job-offers/job-offers';
 import type { JobOfferWithAuthor } from '@/lib/job-offers';
 import { applyHref } from '@/schemas/job-offer-schema';
-import { JobOffersClient } from './job-offers-client';
+import { JobOffersClient, salaryLabel } from './job-offers-client';
 
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/actions/job-offers/job-offers', () => ({
@@ -31,6 +31,14 @@ const offer = (overrides: Partial<JobOfferWithAuthor> = {}): JobOfferWithAuthor 
     tags: ['React'],
     applyUrl: 'rrhh@acme.dev',
     available: true,
+    closedAt: null,
+    imported: false,
+    sourceName: null,
+    sourceUrl: null,
+    latamFriendly: null,
+    salaryMin: null,
+    salaryMax: null,
+    currency: null,
     authorId: 'u1',
     author: { id: 'u1', name: 'Ana', image: null },
     createdAt: new Date(),
@@ -93,6 +101,56 @@ describe('JobOffersClient', () => {
     await waitFor(() => expect(setJobOfferAvailable).toHaveBeenCalledWith('j1', false));
     await user.click(screen.getByRole('button', { name: 'Eliminar Frontend developer' }));
     await waitFor(() => expect(deleteJobOffer).toHaveBeenCalledWith('j1'));
+  });
+
+  it('shows where an imported offer came from and links to the original posting', async () => {
+    const user = userEvent.setup();
+    const url = 'https://jobs.example.com/ramp/123';
+    render(
+      <JobOffersClient
+        offers={[
+          offer({
+            id: 'j3',
+            title: 'Backend engineer',
+            company: 'Ramp',
+            imported: true,
+            sourceName: 'Silver.dev',
+            sourceUrl: url,
+            applyUrl: url,
+            latamFriendly: 'yes',
+            salaryMin: 120000,
+            salaryMax: 150000,
+            currency: 'USD',
+            author: { id: 'admin', name: 'Admin', image: null },
+          }),
+        ]}
+        viewer={null}
+      />,
+    );
+
+    const card = screen.getByRole('heading', { name: 'Backend engineer' }).closest('article')!;
+    expect(within(card).getByText('Silver.dev')).toBeInTheDocument();
+    expect(within(card).queryByText('Admin')).not.toBeInTheDocument();
+    expect(within(card).getByText('USD 120k–150k')).toBeInTheDocument();
+    expect(within(card).getByText('desde LATAM')).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: /verPublicacionOriginal\(\);/ })).toHaveAttribute(
+      'href',
+      url,
+    );
+    expect(within(card).queryByRole('link', { name: /postularme/ })).not.toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox', { name: 'Buscar ofertas' }), 'silver');
+    expect(screen.getAllByRole('article')).toHaveLength(1);
+  });
+
+  it('writes the pay range short', () => {
+    const pay = (salaryMin: number | null, salaryMax: number | null, currency: string | null) =>
+      salaryLabel({ salaryMin, salaryMax, currency });
+    expect(pay(90000, null, 'USD')).toBe('desde USD 90k');
+    expect(pay(null, 2500, 'USD')).toBe('hasta USD 2.500');
+    expect(pay(100000, 100000, 'EUR')).toBe('EUR 100k');
+    expect(pay(100000, 120000, null)).toBeNull();
+    expect(pay(null, null, 'USD')).toBeNull();
   });
 
   it('posts a new offer from the dialog', async () => {
