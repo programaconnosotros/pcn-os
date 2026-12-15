@@ -276,8 +276,8 @@ describe('FeedClient', () => {
     const pulse = screen.getByRole('region', { name: 'Pulso de la comunidad' });
     const stat = (label: string) => within(pulse).getByText(label).parentElement;
     expect(stat('hoy')).toHaveTextContent('02');
-    expect(stat('últimos 7 días')).toHaveTextContent('03');
-    expect(stat('días de racha')).toHaveTextContent('02');
+    expect(stat('7 días')).toHaveTextContent('03');
+    expect(stat('racha')).toHaveTextContent('02');
 
     const map = within(pulse).getByRole('group', { name: 'Actividad por día' });
     expect(within(map).getByRole('button', { name: /^2 cosas · lunes, 10/ })).toBeEnabled();
@@ -297,9 +297,7 @@ describe('FeedClient', () => {
       expect.stringContaining('Meetup de marzo'),
       expect.stringContaining('12 fotos'),
     ]);
-    expect(
-      screen.getByRole('button', { name: /2 cosas nuevas desde tu última visita/ }),
-    ).toBeVisible();
+    expect(screen.getByRole('button', { name: /2 nuevas desde tu última visita/ })).toBeVisible();
     expect(screen.getByText('▲ nuevo desde tu última visita')).toBeInTheDocument();
     expect(localStorage.getItem('pcn:feed:last-seen')).toBe('2025-03-10T20:00');
     unmount();

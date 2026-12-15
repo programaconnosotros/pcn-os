@@ -16,7 +16,7 @@ import { useVideoMarks } from '@/hooks/use-video-marks';
 import { HideFeedItemButton } from './hide-feed-item-button';
 import { FeedMediaRow, type FeedRowMarks } from './feed-media-row';
 import { FeedNewsRow } from './feed-news-row';
-import { FeedPulse, shiftDay } from './feed-pulse';
+import { FeedPulse, FeedPulseStrip, shiftDay } from './feed-pulse';
 import { useFeedCursor, useNewSinceLastVisit } from './use-feed-navigation';
 
 const KINDS: Record<FeedKind, { label: string; tag: string; className: string }> = {
@@ -267,6 +267,31 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
   const feedRef = useRef<HTMLDivElement>(null);
   useFeedCursor(feedRef);
 
+  const [pulseOpen, setPulseOpen] = useState(false);
+  const jumpToNew = () => {
+    setFilter('todo');
+    scrollTo('feed-nuevo');
+  };
+  // The same panel pinned in the side column or unfolded above the feed.
+  const pulse = ({ weeks }: { weeks: number }) => (
+    <FeedPulse
+      items={items}
+      today={today}
+      kinds={KINDS}
+      newCount={newIds.size}
+      weeks={weeks}
+      onPickDay={(day) => {
+        setFilter('todo');
+        scrollTo(dayAnchor(day));
+      }}
+      onPickKind={(kind) => {
+        setFilter(kind);
+        scrollTo('feed-top');
+      }}
+      onJumpToNew={jumpToNew}
+    />
+  );
+
   const scrollTo = (id: string) =>
     // After a filter change renders the target.
     requestAnimationFrame(() =>
@@ -294,9 +319,12 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                   className={tabsTriggerClassName}
                 >
                   <TabBrackets>
-                    {value === 'todo' ? 'todo' : KINDS[value].label}
-                    <span aria-hidden className="ml-1 text-[9px] tabular-nums opacity-50">
-                      {value === 'todo' ? items.length : counts.get(value)}
+                    {/* One inline run, so the count sits on the label's baseline. */}
+                    <span>
+                      {value === 'todo' ? 'todo' : KINDS[value].label}
+                      <span aria-hidden className="ml-1 text-[9px] tabular-nums opacity-50">
+                        {value === 'todo' ? items.length : counts.get(value)}
+                      </span>
                     </span>
                   </TabBrackets>
                 </button>
@@ -307,197 +335,197 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
 
         {/* One column of news, easy to read top to bottom, with the side panels pinned at its
             right when there's room for them. */}
-        <div className="flex items-start gap-6">
-          <div className="max-w-3xl min-w-0 flex-1 pt-4" ref={feedRef}>
-            {items.length > 0 && (
-              <FeedPulse
-                items={items}
-                today={today}
-                kinds={KINDS}
-                newCount={newIds.size}
-                onPickDay={(day) => {
-                  setFilter('todo');
-                  scrollTo(dayAnchor(day));
-                }}
-                onPickKind={(kind) => {
-                  setFilter(kind);
-                  scrollTo('feed-top');
-                }}
-                onJumpToNew={() => {
-                  setFilter('todo');
-                  scrollTo('feed-nuevo');
-                }}
-              />
-            )}
+        {/* The side column goes by the room the feed has, not the window: inside a PCN OS window
+            the page is narrower than the screen. */}
+        <div className="@container">
+          <div className="flex items-start gap-6">
+            <div className="max-w-3xl min-w-0 flex-1 pt-4" ref={feedRef}>
+              {/* Without a side column, the pulse folds into one line above the feed. */}
+              {items.length > 0 && (
+                <div className="mb-2 flex flex-col gap-2 @[68rem]:hidden">
+                  <FeedPulseStrip
+                    items={items}
+                    today={today}
+                    newCount={newIds.size}
+                    onJumpToNew={jumpToNew}
+                    expanded={pulseOpen}
+                    onToggle={() => setPulseOpen((open) => !open)}
+                  />
+                  {pulseOpen && pulse({ weeks: 26 })}
+                </div>
+              )}
 
-            {byDay.length === 0 ? (
-              <EmptyState
-                command="tail -f ~/feed"
-                output="(sin novedades)"
-                title="Nada nuevo por acá todavía"
-                description="Eventos, fotos, proyectos y temas nuevos de la comunidad van a aparecer acá."
-              />
-            ) : (
-              // The feed as a commit graph: a rail down the left with a node per item, in its
-              // kind's color, and the time and a short hash beside it on wide screens.
-              <div className="relative mb-6 space-y-6 pt-4 [--rail:9px] sm:[--rail:81px]">
-                <span
-                  aria-hidden
-                  className="absolute top-6 bottom-0 left-(--rail) w-px bg-linear-to-b from-pcnGreen-400 via-pcnGreen-200 to-transparent"
-                >
-                  {/* A signal running down the rail, like the log streaming in. */}
-                  <span className="absolute -left-px h-16 w-[3px] animate-feed-signal bg-linear-to-b from-transparent via-pcnGreen to-transparent opacity-0 shadow-[0_0_10px_rgba(4,244,190,0.8)] motion-reduce:hidden" />
-                </span>
-
-                {byDay.map(([day, dayItems]) => (
-                  <section
-                    key={day}
-                    id={dayAnchor(day)}
-                    className="scroll-mt-28 pl-[calc(var(--rail)+16px)]"
-                  >
-                    <h2 className="feed-reveal relative mb-2 flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
-                      <span
-                        aria-hidden
-                        className="absolute -left-4 size-2.5 -translate-x-1/2 rotate-45 border border-pcnGreen bg-black shadow-[0_0_10px_rgba(4,244,190,0.6)]"
-                      />
-                      <span className="text-pcnGreen">{'>'}</span>
-                      <time dateTime={day} className="text-foreground">
-                        {dayLabel(day, today)}
-                      </time>
-                      <span
-                        aria-hidden
-                        className="h-px flex-1 bg-linear-to-r from-pcnGreen-400 to-transparent"
-                      />
-                      <span className="tabular-nums">[{dayItems.length}]</span>
-                    </h2>
-                    <RuledGrid className="grid-cols-1">
-                      {dayItems.map((item) => {
-                        const kind = KINDS[item.kind];
-                        const isNew = newIds.has(item.id);
-                        const time = itemTime(item.sortKey);
-                        return (
-                          <div key={item.id} className="feed-reveal relative grid scroll-mt-28">
-                            <div
-                              data-feed-item
-                              data-new={isNew || undefined}
-                              className="group/row relative grid outline-pcnGreen transition-colors data-cursor:z-10 data-cursor:bg-pcnGreen/[0.06] data-cursor:outline data-cursor:-outline-offset-1 data-new:shadow-[inset_2px_0_0_rgba(4,244,190,0.7)]"
-                            >
-                              {/* Time and hash, left of the rail. */}
-                              <span
-                                aria-hidden
-                                className="absolute top-3 right-[calc(100%+34px)] hidden w-14 flex-col items-end font-mono leading-tight sm:flex"
-                              >
-                                {time && (
-                                  <span className="text-[11px] text-foreground/70 tabular-nums group-data-cursor/row:text-pcnGreen">
-                                    {time}
-                                  </span>
-                                )}
-                                <span
-                                  className={cn(
-                                    'text-[9px]',
-                                    isNew ? 'text-pcnGreen' : 'text-muted-foreground/50',
-                                  )}
-                                >
-                                  {isNew ? 'nuevo' : shortHash(item.id)}
-                                </span>
-                              </span>
-                              {/* The node on the rail and the branch to the row. */}
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  'absolute top-[22px] -left-4 h-px w-4 bg-current opacity-40',
-                                  kind.className,
-                                )}
-                              />
-                              <span
-                                aria-hidden
-                                className={cn(
-                                  'absolute top-[18px] -left-4 size-[9px] -translate-x-1/2 rounded-full border bg-current shadow-[0_0_10px_currentColor] transition-transform group-hover/row:scale-125 group-data-cursor/row:scale-150',
-                                  kind.className,
-                                )}
-                              >
-                                {isNew && (
-                                  <span className="absolute inset-0 animate-ping rounded-full bg-current motion-reduce:hidden" />
-                                )}
-                              </span>
-
-                              <div
-                                data-fresh={fresh.has(item.id) || undefined}
-                                className="grid data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
-                              >
-                                {item.markdown ? (
-                                  <FeedNewsRow item={item} kind={kind} canHide={isAdmin} />
-                                ) : item.media || item.mark || item.url ? (
-                                  <FeedMediaRow
-                                    item={item}
-                                    kind={kind}
-                                    canHide={isAdmin}
-                                    playing={playing === item.id}
-                                    onPlay={() => setPlaying(item.id)}
-                                    marks={marksFor(item)}
-                                  />
-                                ) : (
-                                  <FeedRow item={item} canHide={isAdmin} />
-                                )}
-                              </div>
-                            </div>
-
-                            {item.id === lastNewId && (
-                              <div
-                                id="feed-nuevo"
-                                className="flex scroll-mt-40 items-center gap-2 border-r border-b border-pcnGreen-200 bg-pcnGreen/[0.04] px-3 py-1.5 font-mono text-[10px] tracking-[0.18em] text-pcnGreen uppercase"
-                              >
-                                <span>▲ nuevo desde tu última visita</span>
-                                <span
-                                  aria-hidden
-                                  className="h-px flex-1 bg-linear-to-r from-pcnGreen-400 to-transparent"
-                                />
-                                <span className="text-muted-foreground">ya lo viste ▼</span>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </RuledGrid>
-                  </section>
-                ))}
-
-                {/* The end of the log. */}
-                <footer className="feed-reveal relative pl-[calc(var(--rail)+16px)] font-mono text-xs text-muted-foreground">
+              {byDay.length === 0 ? (
+                <EmptyState
+                  command="tail -f ~/feed"
+                  output="(sin novedades)"
+                  title="Nada nuevo por acá todavía"
+                  description="Eventos, fotos, proyectos y temas nuevos de la comunidad van a aparecer acá."
+                />
+              ) : (
+                // The feed as a commit graph: a rail down the left with a node per item, in its
+                // kind's color, and the time and a short hash beside it on wide screens.
+                <div className="relative mb-6 space-y-6 pt-4 [--rail:9px] sm:[--rail:81px]">
                   <span
                     aria-hidden
-                    className="absolute top-1.5 left-(--rail) size-2 -translate-x-1/2 rounded-full border border-pcnGreen-400 bg-black"
-                  />
-                  <p className="text-pcnGreen-600">
-                    -- EOF --{' '}
-                    <span className="text-muted-foreground">
-                      {visible.length} {visible.length === 1 ? 'entrada' : 'entradas'} en{' '}
-                      {byDay.length} {byDay.length === 1 ? 'día' : 'días'}. Seguimos escuchando
-                    </span>
+                    className="absolute top-6 bottom-0 left-(--rail) w-px bg-linear-to-b from-pcnGreen-400 via-pcnGreen-200 to-transparent"
+                  >
+                    {/* A signal running down the rail, like the log streaming in. */}
+                    <span className="absolute -left-px h-16 w-[3px] animate-feed-signal bg-linear-to-b from-transparent via-pcnGreen to-transparent opacity-0 shadow-[0_0_10px_rgba(4,244,190,0.8)] motion-reduce:hidden" />
+                  </span>
+
+                  {byDay.map(([day, dayItems]) => (
+                    <section
+                      key={day}
+                      id={dayAnchor(day)}
+                      className="scroll-mt-28 pl-[calc(var(--rail)+16px)]"
+                    >
+                      <h2 className="feed-reveal relative mb-2 flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
+                        <span
+                          aria-hidden
+                          className="absolute -left-4 size-2.5 -translate-x-1/2 rotate-45 border border-pcnGreen bg-black shadow-[0_0_10px_rgba(4,244,190,0.6)]"
+                        />
+                        <span className="text-pcnGreen">{'>'}</span>
+                        <time dateTime={day} className="text-foreground">
+                          {dayLabel(day, today)}
+                        </time>
+                        <span
+                          aria-hidden
+                          className="h-px flex-1 bg-linear-to-r from-pcnGreen-400 to-transparent"
+                        />
+                        <span className="tabular-nums">[{dayItems.length}]</span>
+                      </h2>
+                      <RuledGrid className="grid-cols-1">
+                        {dayItems.map((item) => {
+                          const kind = KINDS[item.kind];
+                          const isNew = newIds.has(item.id);
+                          const time = itemTime(item.sortKey);
+                          return (
+                            <div key={item.id} className="feed-reveal relative grid scroll-mt-28">
+                              <div
+                                data-feed-item
+                                data-new={isNew || undefined}
+                                className="group/row relative grid outline-pcnGreen transition-colors data-cursor:z-10 data-cursor:bg-pcnGreen/[0.06] data-cursor:outline data-cursor:-outline-offset-1 data-new:shadow-[inset_2px_0_0_rgba(4,244,190,0.7)]"
+                              >
+                                {/* Time and hash, left of the rail. */}
+                                <span
+                                  aria-hidden
+                                  className="absolute top-3 right-[calc(100%+34px)] hidden w-14 flex-col items-end font-mono leading-tight sm:flex"
+                                >
+                                  {time && (
+                                    <span className="text-[11px] text-foreground/70 tabular-nums group-data-cursor/row:text-pcnGreen">
+                                      {time}
+                                    </span>
+                                  )}
+                                  <span
+                                    className={cn(
+                                      'text-[9px]',
+                                      isNew ? 'text-pcnGreen' : 'text-muted-foreground/50',
+                                    )}
+                                  >
+                                    {isNew ? 'nuevo' : shortHash(item.id)}
+                                  </span>
+                                </span>
+                                {/* The node on the rail and the branch to the row. */}
+                                <span
+                                  aria-hidden
+                                  className={cn(
+                                    'absolute top-[22px] -left-4 h-px w-4 bg-current opacity-40',
+                                    kind.className,
+                                  )}
+                                />
+                                <span
+                                  aria-hidden
+                                  className={cn(
+                                    'absolute top-[18px] -left-4 size-[9px] -translate-x-1/2 rounded-full border bg-current shadow-[0_0_10px_currentColor] transition-transform group-hover/row:scale-125 group-data-cursor/row:scale-150',
+                                    kind.className,
+                                  )}
+                                >
+                                  {isNew && (
+                                    <span className="absolute inset-0 animate-ping rounded-full bg-current motion-reduce:hidden" />
+                                  )}
+                                </span>
+
+                                <div
+                                  data-fresh={fresh.has(item.id) || undefined}
+                                  className="grid data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
+                                >
+                                  {item.markdown ? (
+                                    <FeedNewsRow item={item} kind={kind} canHide={isAdmin} />
+                                  ) : item.media || item.mark || item.url ? (
+                                    <FeedMediaRow
+                                      item={item}
+                                      kind={kind}
+                                      canHide={isAdmin}
+                                      playing={playing === item.id}
+                                      onPlay={() => setPlaying(item.id)}
+                                      marks={marksFor(item)}
+                                    />
+                                  ) : (
+                                    <FeedRow item={item} canHide={isAdmin} />
+                                  )}
+                                </div>
+                              </div>
+
+                              {item.id === lastNewId && (
+                                <div
+                                  id="feed-nuevo"
+                                  className="flex scroll-mt-40 items-center gap-2 border-r border-b border-pcnGreen-200 bg-pcnGreen/[0.04] px-3 py-1.5 font-mono text-[10px] tracking-[0.18em] text-pcnGreen uppercase"
+                                >
+                                  <span>▲ nuevo desde tu última visita</span>
+                                  <span
+                                    aria-hidden
+                                    className="h-px flex-1 bg-linear-to-r from-pcnGreen-400 to-transparent"
+                                  />
+                                  <span className="text-muted-foreground">ya lo viste ▼</span>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </RuledGrid>
+                    </section>
+                  ))}
+
+                  {/* The end of the log. */}
+                  <footer className="feed-reveal relative pl-[calc(var(--rail)+16px)] font-mono text-xs text-muted-foreground">
                     <span
                       aria-hidden
-                      className="ml-1 inline-block h-3 w-1.5 translate-y-0.5 animate-pulse bg-pcnGreen"
+                      className="absolute top-1.5 left-(--rail) size-2 -translate-x-1/2 rounded-full border border-pcnGreen-400 bg-black"
                     />
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => scrollTo('feed-top')}
-                    className="mt-1 text-pcnGreen-700 transition-colors hover:text-pcnGreen"
-                  >
-                    $ cd ~/feed — volver arriba ↑
-                  </button>
-                </footer>
-              </div>
+                    <p className="text-pcnGreen-600">
+                      -- EOF --{' '}
+                      <span className="text-muted-foreground">
+                        {visible.length} {visible.length === 1 ? 'entrada' : 'entradas'} en{' '}
+                        {byDay.length} {byDay.length === 1 ? 'día' : 'días'}. Seguimos escuchando
+                      </span>
+                      <span
+                        aria-hidden
+                        className="ml-1 inline-block h-3 w-1.5 translate-y-0.5 animate-pulse bg-pcnGreen"
+                      />
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => scrollTo('feed-top')}
+                      className="mt-1 text-pcnGreen-700 transition-colors hover:text-pcnGreen"
+                    >
+                      $ cd ~/feed — volver arriba ↑
+                    </button>
+                  </footer>
+                </div>
+              )}
+            </div>
+            {(aside || items.length > 0) && (
+              <aside
+                aria-label="Destacados"
+                // Scrolls on its own if it's taller than the window, so its end stays reachable.
+                className="sticky top-[calc(var(--sticky-header-offset,0px)+1rem)] mb-14 hidden max-h-[calc(100dvh-var(--sticky-header-offset,0px)-2rem)] w-72 shrink-0 scrollbar-none overflow-y-auto *:shrink-0 @[68rem]:flex @[68rem]:flex-col @[68rem]:gap-3"
+              >
+                {items.length > 0 && pulse({ weeks: 16 })}
+                {aside}
+              </aside>
             )}
           </div>
-          {aside && (
-            <aside
-              aria-label="Destacados"
-              className="sticky top-[calc(var(--sticky-header-offset,0px)+1rem)] mb-14 hidden w-72 shrink-0 xl:block"
-            >
-              {aside}
-            </aside>
-          )}
         </div>
       </div>
     </div>
