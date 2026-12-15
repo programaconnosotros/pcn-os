@@ -305,6 +305,30 @@ describe('GET /api/search', () => {
     expect(searchForumComments).toHaveBeenCalledWith(query);
   });
 
+  it('shows a thread with no author as written by a community member, without an @', async () => {
+    mockCorpus();
+    mockFullText({
+      forumPosts: [
+        {
+          id: 'f7',
+          title: 'Tema extraído de una conversación',
+          content: 'Dudas',
+          author: null,
+          category: { slug: 'general' },
+        },
+      ],
+    });
+
+    const { body } = await search('extraido');
+    expect(body.results).toContainEqual(
+      expect.objectContaining({
+        type: 'foro',
+        href: '/foro/tema/f7',
+        subtitle: '#general · Miembro de la comunidad',
+      }),
+    );
+  });
+
   it('ignores accents and word order in database content, and finds replies, news and places', async () => {
     mockCorpus();
     mockFullText({

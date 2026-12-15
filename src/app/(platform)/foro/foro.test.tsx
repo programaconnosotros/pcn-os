@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { renderInPlatform } from '@/test/platform';
 import { getCurrentSession } from '@/actions/auth/get-current-session';
 import { getForumPost, listForumCategories, listForumPosts } from '@/lib/forum';
@@ -18,6 +18,19 @@ jest.mock('@/lib/forum', () => ({
   listForumCategories: jest.fn(),
   listForumPosts: jest.fn(),
   getForumPost: jest.fn(),
+}));
+jest.mock('@/data/temas-foro-extraidos', () => ({
+  findExtractedTema: (id: string) =>
+    id === 'auto-00abc12'
+      ? {
+          conversation: {
+            date: '2026-12-02',
+            title: 'Prompts con palabras clave',
+            hash: '00abc12',
+            href: '/conversaciones?c=00abc12',
+          },
+        }
+      : undefined,
 }));
 jest.mock('@/actions/forum/posts', () => ({}));
 jest.mock('@/actions/forum/engagement', () => ({ toggleForumPostLike: jest.fn() }));
@@ -171,6 +184,71 @@ describe('/foro/tema/[id]', () => {
       '@type': 'DiscussionForumPosting',
       headline: expect.stringMatching(/Monorepos/),
       comment: [expect.objectContaining({ '@type': 'Comment', text: 'Turborepo' })],
+    });
+  });
+
+  it('shows an extracted thread that has a user like any other, plus the notice', async () => {
+    jest.mocked(getForumPost).mockResolvedValue({ ...post, extractedId: 'auto-00abc12' } as never);
+    const { container: main } = renderInPlatform(await ForumThreadPage(params({ id: 'p1' })));
+    expect(
+      within(main.querySelector('article')!)
+        .getAllByRole('link')
+        .some((link) => link.getAttribute('href') === '/perfil/u1'),
+    ).toBe(true);
+    expect(main).toHaveTextContent('Ana no lo publicó manualmente.');
+    expect(main).not.toHaveTextContent('Miembro de la comunidad');
+    expect(screen.getByRole('link', { name: 'una conversación #00abc12' })).toHaveAttribute(
+      'href',
+      '/conversaciones?c=00abc12',
+    );
+  });
+
+  describe('a thread with no author', () => {
+    const extracted = { ...post, authorId: null, author: null, extractedId: 'auto-00abc12' };
+
+    it('says a community member wrote it, in plain text, and links the conversation', async () => {
+      jest.mocked(getForumPost).mockResolvedValue(extracted as never);
+      const { container: main } = renderInPlatform(await ForumThreadPage(params({ id: 'p1' })));
+      expect(within(main).getAllByText('Miembro de la comunidad').length).toBeGreaterThan(0);
+      expect(main).not.toHaveTextContent('@Miembro de la comunidad');
+      expect(main).toHaveTextContent('Miembro de la comunidad no lo publicó manualmente.');
+      expect(screen.queryByRole('link', { name: /Miembro de la comunidad/ })).toBeNull();
+      // The thread's own link to a profile is gone (the replies keep theirs).
+      expect(
+        within(main.querySelector('article')!)
+          .queryAllByRole('link')
+          .filter((link) => link.getAttribute('href')?.startsWith('/perfil/')),
+      ).toEqual([]);
+      expect(screen.getByRole('link', { name: 'una conversación #00abc12' })).toHaveAttribute(
+        'href',
+        '/conversaciones?c=00abc12',
+      );
+      const data = JSON.parse(
+        document.querySelector('script[type="application/ld+json"]')!.textContent!,
+      );
+      expect(data.author).toEqual({ '@type': 'Person', name: 'Miembro de la comunidad' });
+    });
+
+    it('is not editable by a regular member, and is by an admin', async () => {
+      jest.mocked(getForumPost).mockResolvedValue(extracted as never);
+      jest.mocked(getCurrentSession).mockResolvedValue(session('u1'));
+      const { unmount } = renderInPlatform(await ForumThreadPage(params({ id: 'p1' })));
+      expect(screen.queryByRole('link', { name: /editar/ })).not.toBeInTheDocument();
+      unmount();
+      jest.mocked(getCurrentSession).mockResolvedValue(session('u9', 'ADMIN'));
+      renderInPlatform(await ForumThreadPage(params({ id: 'p1' })));
+      expect(screen.getByRole('link', { name: /editar/ })).toBeInTheDocument();
+    });
+
+    it('only lets an admin into the edit page', async () => {
+      jest.mocked(getForumPost).mockResolvedValue(extracted as never);
+      jest.mocked(getCurrentSession).mockResolvedValue(session('u1'));
+      await expect(EditForumPostPage(params({ id: 'p1' }))).rejects.toThrow(
+        'NEXT_REDIRECT:/foro/tema/p1',
+      );
+      jest.mocked(getCurrentSession).mockResolvedValue(session('u9', 'ADMIN'));
+      renderInPlatform(await EditForumPostPage(params({ id: 'p1' })));
+      expect(screen.getByTestId('form')).toHaveTextContent('p1');
     });
   });
 

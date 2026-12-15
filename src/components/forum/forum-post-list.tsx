@@ -1,8 +1,9 @@
 import Link from 'next/link';
 import { EmptyState } from '@/components/empty-state';
 import { Heart, Lock, MessageSquare, Pin } from 'lucide-react';
+import { ExtractedBadge } from '@/components/advice/extracted-notice';
 import type { ForumPostSummary } from '@/lib/forum';
-import { timeAgo } from '@/lib/forum-utils';
+import { COMMUNITY_MEMBER, timeAgo } from '@/lib/forum-utils';
 
 // Threads as ruled rows, like a mailing-list index: title, category and who started it, then
 // replies, likes and last activity.
@@ -44,10 +45,11 @@ export function ForumPostList({
                   <Lock className="size-3 shrink-0 text-muted-foreground" aria-label="Cerrado" />
                 )}
                 <span className="truncate">{post.title}</span>
+                {post.extractedId && <ExtractedBadge className="shrink-0" />}
               </span>
               <span className="font-mono text-[11px] text-muted-foreground">
                 {showCategory && <span className="text-pcnGreen-600">#{post.category.slug} </span>}
-                por @{post.author.name}
+                por {post.author ? `@${post.author.name}` : COMMUNITY_MEMBER}
               </span>
             </span>
             <span className="flex shrink-0 items-center gap-3 font-mono text-[11px] text-muted-foreground">

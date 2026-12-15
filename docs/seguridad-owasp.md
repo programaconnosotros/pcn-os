@@ -164,6 +164,14 @@ aparte. Nunca se arma SQL concatenando strings.
 Si alguna vez hace falta un nombre de columna u orden dinámico (que no se puede parametrizar), se
 elige de una allowlist de fragmentos fijos con `Prisma.sql`, nunca desde el input.
 
+**Excepción: migraciones de datos generadas.** `src/data/temas-foro-extraidos/migration-sql.ts`
+arma como texto el SQL de una migración de Prisma, porque un `migration.sql` no admite parámetros.
+Los valores salen de datos commiteados en el repo (`temas.json`), nunca de un request, y cada texto
+pasa por `sqlString`, que duplica las comillas simples y rechaza el carácter nulo; los ids, que
+también van al comentario del encabezado, tienen que tener la forma `auto-<hash>`. Ese SQL no se
+ejecuta desde la aplicación: lo corre `prisma migrate`. El único `$executeRawUnsafe` es el de
+`migration.db.test.ts`, que prueba ese escapado contra un Postgres real.
+
 **Tests.**
 
 - `src/lib/sql-safety.test.ts` (corre con `pnpm test`): recorre el AST de todo `src/` y falla ante

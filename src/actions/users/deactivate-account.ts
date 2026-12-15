@@ -9,6 +9,8 @@ import { DEACTIVATED_EMAIL_DOMAIN, DEACTIVATED_NAME, DEACTIVATION_PHRASE } from 
 import { lockEvent, notifyPromotions, promoteFromWaitlist } from '@/lib/event-waitlist';
 import { hashPassword } from '@/lib/password';
 import prisma from '@/lib/prisma';
+import { setExtractedThreadsAuthor } from '@/lib/forum';
+import { lockUser } from '@/lib/user-lock';
 import { enforceRateLimit } from '@/lib/rate-limit';
 import { deleteCurrentSession } from '@/lib/session';
 
@@ -53,7 +55,9 @@ const leaveUpcomingEvents = async (userId: string) => {
  * The signed-in person deactivates their own account (a soft delete). The User row stays so what
  * they published keeps working, but it's anonymized, can't sign in again and frees the email for a
  * new account. The places they were tagged in (photos, projects, talks, articles, events) stay up:
- * only the link to them goes, and names typed as plain text there remain.
+ * only the link to them goes, and names typed as plain text there remain. The forum threads
+ * extracted from the conversations go back to having no author; the ones they wrote stay, signed
+ * by the deactivated account.
  */
 export const deactivateAccount = async (input: z.infer<typeof inputSchema>): Promise<Result> => {
   const session = await getCurrentSession();
@@ -88,38 +92,43 @@ export const deactivateAccount = async (input: z.infer<typeof inputSchema>): Pro
   await leaveUpcomingEvents(userId);
 
   const where = { userId };
-  await prisma.$transaction([
+  // Nobody knows it: the account can't be signed into again. Hashed before the transaction opens.
+  const password = await hashPassword(randomBytes(32).toString('base64url'));
+  await prisma.$transaction(async (tx) => {
+    // Linking an identity to this account waits for the deactivation, and the other way round.
+    await lockUser(tx, userId);
     // Tags and memberships: the photo, project, talk or event stays, the link to the person goes.
-    prisma.galleryItemTag.deleteMany({ where }),
-    prisma.articleAuthor.deleteMany({ where }),
-    prisma.eventOrganizer.deleteMany({ where }),
-    prisma.projectMember.updateMany({ where, data: { userId: null } }),
-    prisma.talkSpeaker.updateMany({ where, data: { userId: null } }),
-    prisma.talkProposalSpeaker.updateMany({ where, data: { userId: null } }),
-    prisma.eventFlyerDesigner.updateMany({ where, data: { userId: null } }),
-    prisma.identityLink.deleteMany({ where }),
-    prisma.userBadge.deleteMany({ where }),
+    await tx.galleryItemTag.deleteMany({ where });
+    await tx.articleAuthor.deleteMany({ where });
+    await tx.eventOrganizer.deleteMany({ where });
+    await tx.projectMember.updateMany({ where, data: { userId: null } });
+    await tx.talkSpeaker.updateMany({ where, data: { userId: null } });
+    await tx.talkProposalSpeaker.updateMany({ where, data: { userId: null } });
+    await tx.eventFlyerDesigner.updateMany({ where, data: { userId: null } });
+    await tx.identityLink.deleteMany({ where });
+    // The threads extracted from their conversations go back to having no author.
+    await setExtractedThreadsAuthor(tx, { authorId: userId }, null);
+    await tx.userBadge.deleteMany({ where });
     // Their reactions and personal lists.
-    prisma.like.deleteMany({ where }),
-    prisma.commentLike.deleteMany({ where }),
-    prisma.forumPostLike.deleteMany({ where }),
-    prisma.forumCommentLike.deleteMany({ where }),
-    prisma.setupLike.deleteMany({ where }),
-    prisma.contentMark.deleteMany({ where }),
-    prisma.notification.deleteMany({ where }),
+    await tx.like.deleteMany({ where });
+    await tx.commentLike.deleteMany({ where });
+    await tx.forumPostLike.deleteMany({ where });
+    await tx.forumCommentLike.deleteMany({ where });
+    await tx.setupLike.deleteMany({ where });
+    await tx.contentMark.deleteMany({ where });
+    await tx.notification.deleteMany({ where });
     // Profile data.
-    prisma.userLanguage.deleteMany({ where }),
-    prisma.userStackItem.deleteMany({ where }),
-    prisma.userPosition.deleteMany({ where }),
-    prisma.twoFactorChallenge.deleteMany({ where }),
-    prisma.user.update({
+    await tx.userLanguage.deleteMany({ where });
+    await tx.userStackItem.deleteMany({ where });
+    await tx.userPosition.deleteMany({ where });
+    await tx.twoFactorChallenge.deleteMany({ where });
+    await tx.user.update({
       where: { id: userId },
       data: {
         deactivatedAt: new Date(),
         name: DEACTIVATED_NAME,
         email: `${userId}@${DEACTIVATED_EMAIL_DOMAIN}`,
-        // Nobody knows it: the account can't be signed into again.
-        password: await hashPassword(randomBytes(32).toString('base64url')),
+        password,
         emailVerified: false,
         role: 'REGULAR',
         isAmbassador: false,
@@ -148,13 +157,13 @@ export const deactivateAccount = async (input: z.infer<typeof inputSchema>): Pro
         twoFactorRecoveryCodes: [],
         twoFactorLastStep: null,
       },
-    }),
+    });
     // Logged out everywhere, this browser included (its cookie goes below).
-    prisma.session.deleteMany({ where }),
+    await tx.session.deleteMany({ where });
     // And off the MCP server, if it was an admin who connected Claude.
-    prisma.oAuthToken.deleteMany({ where }),
-    prisma.oAuthAuthorizationCode.deleteMany({ where }),
-  ]);
+    await tx.oAuthToken.deleteMany({ where });
+    await tx.oAuthAuthorizationCode.deleteMany({ where });
+  });
 
   await deleteCurrentSession();
   revalidatePath('/', 'layout');

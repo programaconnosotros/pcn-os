@@ -800,6 +800,26 @@ describe('fetchFeed', () => {
     expect(await fetchFeed()).toHaveLength(80);
   });
 
+  it('credits a forum thread with no author to a community member', async () => {
+    prismaMock.forumPost.findMany.mockResolvedValue([
+      {
+        id: 'f2',
+        title: 'Un tema extraído',
+        createdAt: at('2026-05-10T15:00:00Z'),
+        author: null,
+        category: { name: 'General' },
+        _count: { comments: 0 },
+      },
+    ] as never);
+
+    const feed = await fetchFeed();
+    expect(feed.find((item) => item.kind === 'foro')).toMatchObject({
+      title: 'Un tema extraído',
+      meta: 'Miembro de la comunidad',
+      href: '/foro/tema/f2',
+    });
+  });
+
   it('lists forum threads, consejos, announcements, testimonials and places', async () => {
     const day = at('2026-05-10T15:00:00Z');
     prismaMock.forumPost.findMany.mockResolvedValue([

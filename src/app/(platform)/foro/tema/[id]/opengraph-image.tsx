@@ -1,4 +1,5 @@
 import { getForumPost } from '@/lib/forum';
+import { authorName, COMMUNITY_MEMBER } from '@/lib/forum-utils';
 import { OG_CONTENT_TYPE, OG_SIZE, renderTerminalCard } from '@/lib/og/terminal-card';
 
 export const size = OG_SIZE;
@@ -13,10 +14,13 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
   return renderTerminalCard({
     path: post ? `foro/${post.category.slug}` : 'foro',
-    command: post ? `cat tema.md --por "${post.author.name}"` : 'ls ~/foro',
+    command: post ? `cat tema.md --por "${authorName(post.author)}"` : 'ls ~/foro',
     title: post?.title ?? 'El foro de la comunidad',
     meta: post
-      ? [`@${post.author.name}`, `${replies} ${replies === 1 ? 'respuesta' : 'respuestas'}`]
+      ? [
+          post.author ? `@${post.author.name}` : COMMUNITY_MEMBER,
+          `${replies} ${replies === 1 ? 'respuesta' : 'respuestas'}`,
+        ]
       : [],
   });
 }

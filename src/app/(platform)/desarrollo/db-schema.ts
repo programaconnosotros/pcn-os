@@ -39,7 +39,7 @@ export type DbDomain =
   | 'auth'
   | 'sistema';
 
-export const DB_SCHEMA_UPDATED_AT = '2026-12-12';
+export const DB_SCHEMA_UPDATED_AT = '2026-12-15';
 
 export const dbEnums: { name: string; values: string[] }[] = [
   {
@@ -2603,9 +2603,21 @@ export const dbModels: DbModel[] = [
         type: 'Boolean',
       },
       {
+        name: 'extractedId',
+        type: 'String',
+        unique: true,
+        optional: true,
+      },
+      {
+        name: 'extractedMember',
+        type: 'String',
+        optional: true,
+      },
+      {
         name: 'authorId',
         type: 'String',
         fk: true,
+        optional: true,
       },
       {
         name: 'categoryId',
@@ -3629,7 +3641,7 @@ export const dbRelations: DbRelation[] = [
     from: 'ForumPost',
     to: 'User',
     label: 'author',
-    optional: false,
+    optional: true,
     many: true,
     onDelete: 'Cascade',
   },

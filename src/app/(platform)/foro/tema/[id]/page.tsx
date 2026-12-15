@@ -7,11 +7,12 @@ import { toggleForumPostLike } from '@/actions/forum/engagement';
 import { LikeButton } from '@/components/advice/like-button';
 import { ReportButton } from '@/components/moderation/report-button';
 import { ForumComments } from '@/components/forum/forum-comments';
+import { ForumExtractedNotice } from '@/components/forum/forum-extracted-notice';
 import { ForumThreadActions } from '@/components/forum/forum-thread-actions';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { getForumPost } from '@/lib/forum';
-import { nestComments, timeAgo } from '@/lib/forum-utils';
+import { authorName, COMMUNITY_MEMBER, nestComments, timeAgo } from '@/lib/forum-utils';
 import { Markdown, plainText } from '@/lib/markdown';
 import { MISSING_TAB_TITLE, tabTitle } from '@/lib/tab-title';
 import { JsonLd } from '@/components/seo/json-ld';
@@ -57,8 +58,8 @@ export default async function ForumThreadPage(props: { params: Promise<{ id: str
     ...(edited && { dateModified: post.updatedAt.toISOString() }),
     author: {
       '@type': 'Person',
-      name: post.author.name,
-      url: `${SITE_URL}/perfil/${post.author.id}`,
+      name: authorName(post.author),
+      ...(post.author && { url: `${SITE_URL}/perfil/${post.author.id}` }),
     },
     interactionStatistic: [
       {
@@ -110,9 +111,13 @@ export default async function ForumThreadPage(props: { params: Promise<{ id: str
               {post.title}
             </h2>
             <p className="font-mono text-[11px] text-muted-foreground">
-              <Link href={`/perfil/${post.author.id}`} className="text-pcnGreen hover:underline">
-                @{post.author.name}
-              </Link>{' '}
+              {post.author ? (
+                <Link href={`/perfil/${post.author.id}`} className="text-pcnGreen hover:underline">
+                  @{post.author.name}
+                </Link>
+              ) : (
+                <span className="text-pcnGreen">{COMMUNITY_MEMBER}</span>
+              )}{' '}
               en{' '}
               <Link
                 href={`/foro/categoria/${post.category.slug}`}
@@ -123,6 +128,12 @@ export default async function ForumThreadPage(props: { params: Promise<{ id: str
               · <time dateTime={post.createdAt.toISOString()}>{timeAgo(post.createdAt)}</time>
               {edited && ' · editado'}
             </p>
+            {post.extractedId && (
+              <ForumExtractedNotice
+                extractedId={post.extractedId}
+                author={authorName(post.author)}
+              />
+            )}
           </header>
           <div className="p-4">
             <Markdown content={post.content} />

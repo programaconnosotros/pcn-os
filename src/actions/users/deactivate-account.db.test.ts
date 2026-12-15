@@ -18,6 +18,9 @@ import { deactivateAccount } from './deactivate-account';
 const PASSWORD = 'contraseña-segura';
 
 /** A member tagged, credited and signed up all over the site, plus someone else's content. */
+// The day of the conversation the extracted thread comes from.
+const EXTRACTED_ON = new Date('2026-12-02T12:00:00Z');
+
 const seedMember = async () => {
   const member = await createUser({ password: PASSWORD, email: `leaving-${uid()}@test.pcn` });
   const other = await quickUser();
@@ -79,7 +82,21 @@ const seedMember = async () => {
   await actAs(other.id);
   await createForumComment(thread.id, { content: 'Te respondo', parentCommentId: null });
 
-  return { member, other, waiting, photo, project, talk, upcoming, past, thread };
+  // A thread extracted from a conversation, attributed to them through /vinculos.
+  const extracted = await prisma.forumPost.create({
+    data: {
+      title: 'Un tema extraído',
+      content: 'Un tema extraído de una conversación.',
+      extractedId: `auto-${uid()}`,
+      extractedMember: 'Ana Pérez',
+      authorId: member.id,
+      categoryId: 'forum-cat-general',
+      createdAt: EXTRACTED_ON,
+      updatedAt: EXTRACTED_ON,
+    },
+  });
+
+  return { member, other, waiting, photo, project, talk, upcoming, past, thread, extracted };
 };
 
 it('asks for the password and the confirmation phrase', async () => {
@@ -168,8 +185,15 @@ it('anonymizes the account, logs it out and only drops its links', async () => {
 
   // Their thread still loads, with its replies, signed by the deactivated account.
   const thread = await getForumPost(seed.thread.id);
-  expect(thread?.author.name).toMatch(/cuenta desactivada/i);
+  expect(thread?.author?.name).toMatch(/cuenta desactivada/i);
   expect(thread?.comments.map((c) => c.content)).toEqual(['Te respondo']);
+
+  // The thread extracted from a conversation goes back to having no author, and it is not an edit.
+  const extracted = await prisma.forumPost.findUniqueOrThrow({ where: { id: seed.extracted.id } });
+  expect(extracted.authorId).toBeNull();
+  expect(extracted.updatedAt).toEqual(EXTRACTED_ON);
+  expect((await getForumPost(seed.extracted.id))?.author).toBeNull();
+  expect((await getForumPost(seed.thread.id))?.author?.id).toBe(member.id);
 
   // And they're gone from every list of members.
   expect((await fetchCommunityMembers()).map((u) => u.id)).not.toContain(member.id);
@@ -179,3 +203,38 @@ it('anonymizes the account, logs it out and only drops its links', async () => {
   expect(await prisma.notification.count({ where: { userId: member.id } })).toBe(0);
   expect(await prisma.notification.count({ where: { userId: other.id, type: 'test' } })).toBe(1);
 });
+
+it('waits for a link being written to the account, and then removes it too', async () => {
+  const member = await createUser({ password: PASSWORD, email: `leaving-${uid()}@test.pcn` });
+  const login = `dev-${uid()}`;
+  const extracted = await prisma.forumPost.create({
+    data: {
+      title: 'Un tema extraído',
+      content: 'Un tema extraído de una conversación.',
+      extractedId: `auto-${uid()}`,
+      categoryId: 'forum-cat-general',
+    },
+  });
+  await actAs(member.id);
+  let leaving: Promise<unknown> = Promise.resolve();
+
+  // A link in progress, the way setIdentityLink writes it: it holds the user row, links and hands
+  // over the thread. The deactivation arrives in the middle and has to see all of it.
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${member.id} FOR UPDATE`;
+    leaving = deactivateAccount({ password: PASSWORD, confirmation: 'desactivar' });
+    leaving.catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    await tx.identityLink.create({
+      data: { source: 'github', externalName: login, userId: member.id },
+    });
+    await tx.forumPost.update({ where: { id: extracted.id }, data: { authorId: member.id } });
+  });
+
+  await expect(leaving).resolves.toEqual({ success: true });
+  expect(await prisma.identityLink.count({ where: { userId: member.id } })).toBe(0);
+  expect(
+    (await prisma.forumPost.findUniqueOrThrow({ where: { id: extracted.id } })).authorId,
+  ).toBeNull();
+  await prisma.forumPost.delete({ where: { id: extracted.id } });
+}, 30_000);

@@ -25,6 +25,22 @@ describe('/foro/tema/[id] OG image', () => {
     expect(alt).toMatch(/programaConNosotros/);
   });
 
+  it('names a thread with no author a community member, without an @', async () => {
+    jest.mocked(getForumPost).mockResolvedValue({
+      title: 'Un tema extraído',
+      author: null,
+      category: { slug: 'general' },
+      comments: [{}],
+    } as never);
+    await Image(params('p2'));
+    expect(renderTerminalCard).toHaveBeenLastCalledWith({
+      path: 'foro/general',
+      command: 'cat tema.md --por "Miembro de la comunidad"',
+      title: 'Un tema extraído',
+      meta: ['Miembro de la comunidad', '1 respuesta'],
+    });
+  });
+
   it('falls back to the forum card for a missing thread', async () => {
     jest.mocked(getForumPost).mockResolvedValue(null);
     await Image(params('nope'));

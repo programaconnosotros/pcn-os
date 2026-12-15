@@ -1190,16 +1190,24 @@ model ForumCategory {
 }
 
 model ForumPost {
-  id       String  @id @default(cuid())
-  title    String
+  id              String  @id @default(cuid())
+  title           String
   /// Markdown.
-  content  String
-  isPinned Boolean @default(false)
+  content         String
+  isPinned        Boolean @default(false)
   /// Locked threads take no new replies.
-  isLocked Boolean @default(false)
+  isLocked        Boolean @default(false)
+  /// `auto-<conversation hash>` on threads extracted from a /conversaciones summary
+  /// (src/data/temas-foro-extraidos); null on the ones a member wrote.
+  extractedId     String? @unique
+  /// The WhatsApp name of who started the conversation a thread was extracted from. The thread
+  /// belongs to the user linked to it on /vinculos; with no link there is no author. Never a phone.
+  extractedMember String?
 
-  author     User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  authorId   String
+  /// Deleting a user deletes their threads, the extracted ones linked to them too: Cascade is kept
+  /// on purpose. Deactivating the account or unlinking the name leaves those with no author instead.
+  author     User?         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  authorId   String?
   category   ForumCategory @relation(fields: [categoryId], references: [id])
   categoryId String
 
@@ -1214,6 +1222,7 @@ model ForumPost {
   @@index([categoryId, activeAt])
   @@index([activeAt])
   @@index([authorId])
+  @@index([extractedMember])
 }
 
 model ForumComment {

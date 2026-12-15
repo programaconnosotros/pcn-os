@@ -1,8 +1,8 @@
 import prisma from '@/lib/prisma';
 import { actAs } from '@/test/db/fixtures';
-import { expiredModel, quickUser } from '@/test/db/actions-fixtures';
+import { expiredModel, quickUser, uid } from '@/test/db/actions-fixtures';
 import { getForumPost, listForumCategories, listForumPosts } from '@/lib/forum';
-import { createForumPost, deleteForumPost, moderateForumPost } from './posts';
+import { createForumPost, deleteForumPost, moderateForumPost, updateForumPost } from './posts';
 import { createForumComment, toggleForumPostLike } from './engagement';
 
 // The forum against a real Postgres: the migration's categories, threads, replies and likes.
@@ -80,4 +80,56 @@ it('locks threads for admins and deletes them with their replies', async () => {
   await actAs(author.id);
   await deleteForumPost(id);
   expect(await prisma.forumComment.count({ where: { postId: id } })).toBe(0);
+});
+
+describe('a thread with no author (extracted from a conversation)', () => {
+  const extracted = () =>
+    prisma.forumPost.create({
+      data: {
+        title: 'Tema sin autor',
+        content,
+        categoryId: 'forum-cat-general',
+        extractedId: `auto-${uid()}`,
+        extractedMember: 'Alguien de WhatsApp',
+      },
+    });
+
+  it('takes replies and likes without failing and notifies nobody', async () => {
+    const [post, replier] = [await extracted(), await quickUser()];
+    const before = await prisma.notification.count();
+    await actAs(replier.id);
+
+    await expect(toggleForumPostLike(post.id)).resolves.toEqual({ liked: true });
+    await createForumComment(post.id, { content: 'Una respuesta', parentCommentId: null });
+
+    expect((await getForumPost(post.id))?.author).toBeNull();
+    expect((await listForumPosts(null)).find(({ id }) => id === post.id)?.author).toBeNull();
+    expect(await prisma.forumComment.count({ where: { postId: post.id } })).toBe(1);
+    expect(await prisma.notification.count()).toBe(before);
+    await prisma.forumPost.delete({ where: { id: post.id } });
+  });
+
+  it('can only be edited or deleted by an admin', async () => {
+    const [post, regular, admin] = [
+      await extracted(),
+      await quickUser(),
+      await quickUser({ role: 'ADMIN' }),
+    ];
+    const input = { title: 'Título nuevo', categoryId: 'forum-cat-general', content };
+
+    await actAs(regular.id);
+    await expect(updateForumPost(post.id, input)).rejects.toThrow(/Solo quien escribió/);
+    await expect(deleteForumPost(post.id)).rejects.toThrow(/Solo quien escribió/);
+    expect(await prisma.forumPost.findUnique({ where: { id: post.id } })).toMatchObject({
+      title: 'Tema sin autor',
+    });
+
+    await actAs(admin.id);
+    await updateForumPost(post.id, input);
+    expect((await prisma.forumPost.findUniqueOrThrow({ where: { id: post.id } })).title).toBe(
+      'Título nuevo',
+    );
+    await deleteForumPost(post.id);
+    expect(await prisma.forumPost.findUnique({ where: { id: post.id } })).toBeNull();
+  });
 });
