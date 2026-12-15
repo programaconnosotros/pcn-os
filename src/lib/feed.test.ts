@@ -445,7 +445,7 @@ describe('fetchFeed', () => {
   it('announces the learning platforms recommended on /cursos from the day they were listed', async () => {
     mockPlatforms.push({
       name: 'Platzi',
-      logo: '/learning-platform-logos/platzi.webp',
+      logo: '/learning-platform-logos/platzi.svg',
       description: 'Cursos en español.',
       highlights: [],
       url: 'https://platzi.com/',
@@ -464,7 +464,7 @@ describe('fetchFeed', () => {
         description: 'Cursos en español.',
         href: '/cursos#plataformas',
         url: 'https://platzi.com/',
-        media: { type: 'image', src: '/learning-platform-logos/platzi.webp', shape: 'logo' },
+        media: { type: 'image', src: '/learning-platform-logos/platzi.svg', shape: 'logo' },
       },
     ]);
   });

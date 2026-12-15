@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="5" r="0.8" fill="#04f4be" fill-opacity="0.12"/>
+    </pattern>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#04f4be" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#04f4be" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="bloom" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="160" height="160" fill="#050d0a"/>
+  <rect width="160" height="160" fill="url(#dots)"/>
+  <circle cx="80" cy="80" r="70" fill="url(#glow)"/>
+  <g fill="none" stroke="#04f4be" stroke-opacity="0.55" stroke-width="3" stroke-linecap="square">
+    <path d="M12 30V12h18M130 12h18v18M148 130v18h-18M30 148H12v-18"/>
+  </g>
+  <g filter="url(#bloom)">
+    <g fill="none" stroke="#04f4be" stroke-width="7">
+      <ellipse cx="80" cy="80" rx="52" ry="19" transform="rotate(60 80 80)"/>
+      <ellipse cx="80" cy="80" rx="52" ry="19" transform="rotate(120 80 80)"/>
+      <circle cx="80" cy="80" r="10"/>
+    </g>
+    <circle cx="80" cy="80" r="4" fill="#04f4be"/>
+    <g fill="#050d0a" stroke="#04f4be" stroke-width="5">
+      <circle cx="54" cy="35" r="7"/>
+      <circle cx="106" cy="125" r="7"/>
+    </g>
+  </g>
+</svg>
