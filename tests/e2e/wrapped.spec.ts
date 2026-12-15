@@ -824,7 +824,10 @@ test('with motion allowed the command types itself and the note comes after it',
       (resolve) => {
         const out: Frame[] = [];
         const tick = () => {
-          if (!document.body.textContent?.includes('// temas')) {
+          // The screen that is mounted, not the whole body: the RSC payload of the page (a
+          // <script>) carries every screen's text, '// temas' included, from the start.
+          const screen = document.querySelector('[data-wrapped-body]')?.textContent ?? '';
+          if (!screen.includes('// temas')) {
             requestAnimationFrame(tick);
             return;
           }
