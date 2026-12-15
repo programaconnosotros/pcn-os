@@ -74,6 +74,7 @@ El catálogo completo, siempre al día, está en `/desarrollo#mcp` (sale de `MCP
   - `list_talks` y `list_talk_proposals`.
   - `list_projects`, `list_advice`, `list_forum_posts` y `get_forum_post`.
   - `list_job_offers`, `list_work_places`, `list_testimonials`, `list_setups` y `list_gallery`.
+  - `list_social_posts` (las publicaciones de redes guardadas en el sitio).
 - **Del sitio:**
   - `search_site` (búsqueda de texto completo).
   - `search_conversations` (los resúmenes de `/conversaciones`).
@@ -97,6 +98,25 @@ El catálogo completo, siempre al día, está en `/desarrollo#mcp` (sale de `MCP
   No avisan a nadie.
 - **Lugares:** `create_work_place`, `update_work_place` y `delete_work_place`. La foto no: se sube
   desde `/lugares`.
+- **Archivos:** `upload_file` guarda una imagen (JPG, PNG, WebP o GIF, hasta 10 MB) o un PDF
+  (hasta 30 MB) desde una URL pública (por `safeFetch`) o en base64, y devuelve su `id`
+  (`media/<año-mes>/<uuid>.<ext>`) y su `url`. El tipo sale de los bytes, nunca del nombre, y a
+  las fotos se les borran los metadatos (GPS incluido). Para un archivo local grande,
+  `create_upload_form` devuelve un formulario firmado de S3 (15 minutos, con tope de tipo y
+  tamaño) y el comando `curl` para mandarlo. La lógica está en `src/lib/media-files.ts` y
+  `src/actions/media/media.ts`.
+- **Tools que reciben imágenes:** `create_event` y `update_event` toman `flyerImages` (ids o urls
+  del storage; los flyers que ya tenía el evento también valen) y el `logo` de cada sponsor como
+  id. `add_gallery_photo` agrega una imagen subida a `/galeria` (optimizada como cualquier foto) y,
+  con `cover: true`, la deja de portada de su evento. Una referencia que no está en el bucket se
+  rechaza: hay que subirla antes. Anuncios y noticias no tienen imágenes en el sitio, así que sus
+  tools no las reciben.
+- **Publicaciones de redes:** `create_social_post` guarda, como borrador, un post de Instagram
+  (post o story) o LinkedIn con su texto, las imágenes en el orden del carrusel o el PDF de
+  LinkedIn, la fecha programada y el evento relacionado. `update_social_post` cambia campos sueltos
+  (`images` reemplaza la lista y su orden), `set_social_post_status` lo mueve entre borrador,
+  aprobado, programado (pide fecha) y publicado (con el link), y `list_social_posts` las lista.
+  El sitio no publica nada en las redes: el equipo las revisa en `/admin/redes`.
 - **Recomendaciones:** `recommend` (videos y charlas, artículos, libros, cursos, series y
   referentes), `update_recommendation`, `approve_recommendation` y `reject_recommendation`.
 

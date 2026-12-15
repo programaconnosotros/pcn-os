@@ -22,6 +22,26 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-14',
+    area: 'admin',
+    title: 'Publicaciones de redes en /admin/redes',
+    description:
+      'Las publicaciones de Instagram (post o story) y LinkedIn que prepara Claude quedan guardadas en el sitio: en /admin/redes se ve cada una con su texto tal cual sale, las imágenes en el orden del carrusel o el PDF de LinkedIn, la fecha programada y el evento del que habla. Desde ahí se aprueba un borrador, se marca como publicada con su link o se vuelve a borrador. El sitio no publica nada en las redes.',
+    authors: ['agustin-sanc'],
+    href: '/admin/redes',
+    audience: 'admins',
+  },
+  {
+    date: '2026-12-14',
+    area: 'mcp',
+    title: 'Subir imágenes y guardar publicaciones de redes desde el MCP',
+    description:
+      'El MCP suma `upload_file`, que guarda en el sitio una imagen o un PDF desde una URL o en base64 y devuelve su id y su url (y `create_upload_form` para subir un archivo local desde Claude Code). `create_event` y `update_event` aceptan esos ids como flyers y logos de sponsors, y `add_gallery_photo` agrega la imagen a la galería, incluso como portada de su evento. Para las redes, `create_social_post`, `list_social_posts`, `update_social_post` y `set_social_post_status` guardan los posts que prepara Claude y los mueven de borrador a publicado.',
+    authors: ['agustin-sanc'],
+    href: '/admin/mcp',
+    audience: 'admins',
+  },
+  {
+    date: '2026-12-14',
     area: 'empleos',
     title: 'Ofertas de otras bolsas en /empleos',
     description:

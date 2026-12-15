@@ -54,6 +54,11 @@ const AREAS = [
   ],
   [/^src\/(components\/system-alerts|lib\/system-alerts)/, 'admin'],
   [/^src\/actions\/upload\//, 'plataforma'],
+  // Uploads through the MCP server and the social media posts of /admin/redes.
+  [
+    /^src\/(actions\/(media|social-posts)|lib\/(media-files|social-posts)|schemas\/social-post)/,
+    'admin',
+  ],
   [
     /^src\/lib\/(rate-limit|client-ip|email|s3|changelog|rss|cache|prisma-models|database-url)/,
     'plataforma',

@@ -6,6 +6,7 @@ import {
   announceEvent as announceEventAction,
   setEventDraft,
 } from '@/actions/events/event-publishing';
+import { resolveMediaRef, resolveMediaRefs } from '@/lib/media-files';
 import type { EventFormData } from '@/schemas/event-schema';
 import { UNTRUSTED_NOTE, defineTool } from '../define';
 import { ToolInputError } from '../output';
@@ -69,12 +70,47 @@ const eventFields = {
       z.object({
         name: z.string().min(1).max(100),
         website: z.url().max(500).optional(),
-        logo: z.string().max(2048).optional(),
+        logo: z
+          .string()
+          .max(2048)
+          .optional()
+          .describe('URL https del logo, o el id de una imagen subida con upload_file.'),
       }),
     )
     .max(30)
     .optional(),
+  flyerImages: z
+    .array(z.string().min(1).max(2048))
+    .max(10)
+    .optional()
+    .describe(
+      'Flyers del evento, en orden: ids o urls de imágenes subidas con upload_file (las que ya tenía el evento, tal cual las devuelve get_event, también valen). Si viene, reemplaza la lista entera.',
+    ),
 };
+
+type MediaFields = { flyerImages?: string[]; sponsors?: EventFormData['sponsors'] };
+
+/**
+ * Flyers and sponsor logos as public URLs of the site's storage: an upload's id becomes its URL,
+ * and every flyer has to exist there (or be a path of the site, like the older events' flyers).
+ */
+const resolveEventMedia = async <T extends MediaFields>(fields: T): Promise<T> => ({
+  ...fields,
+  ...(fields.flyerImages && {
+    flyerImages: await resolveMediaRefs(fields.flyerImages, 'image', { allowSitePaths: true }),
+  }),
+  ...(fields.sponsors && {
+    sponsors: await Promise.all(
+      fields.sponsors.map(async (sponsor) => ({
+        ...sponsor,
+        logo:
+          sponsor.logo && !/^(https:\/\/|\/)/.test(sponsor.logo)
+            ? await resolveMediaRef(sponsor.logo, 'image')
+            : sponsor.logo,
+      })),
+    ),
+  }),
+});
 
 const listEvents = defineTool({
   name: 'list_events',
@@ -224,13 +260,15 @@ const createEvent = defineTool({
   area: 'eventos',
   kind: 'write',
   description:
-    'Crea un evento, con vos como organizador. Con `draft: true` queda como borrador: solo lo ven quienes pueden editarlo, hasta publicarlo con set_event_draft. No avisa a nadie: el anuncio a la comunidad es announce_event, aparte. Un evento presencial necesita ciudad, lugar y dirección.',
+    'Crea un evento, con vos como organizador. Con `draft: true` queda como borrador: solo lo ven quienes pueden editarlo, hasta publicarlo con set_event_draft. No avisa a nadie: el anuncio a la comunidad es announce_event, aparte. Un evento presencial necesita ciudad, lugar y dirección. Los flyers (`flyerImages`) se suben antes con upload_file.',
   input: z.object({
     ...eventFields,
     draft: z.boolean().default(false).describe('true para crearlo como borrador, sin publicar.'),
   }),
   handler: async ({ draft, ...args }) => {
-    const event = await createEventRecord(args satisfies EventFormData, { draft });
+    const event = await createEventRecord((await resolveEventMedia(args)) satisfies EventFormData, {
+      draft,
+    });
     return {
       id: event.id,
       name: event.name,
@@ -251,7 +289,7 @@ const updateEvent = defineTool({
   kind: 'write',
   notifies: true,
   description:
-    'Cambia los campos que le pases de un evento; el resto queda igual. Si cambia la fecha o el lugar de un evento futuro, les avisa a los inscriptos. `sponsors`, si viene, reemplaza la lista entera.',
+    'Cambia los campos que le pases de un evento; el resto queda igual. Si cambia la fecha o el lugar de un evento futuro, les avisa a los inscriptos. `sponsors` y `flyerImages`, si vienen, reemplazan la lista entera.',
   input: z.object({ id: idArg, ...z.object(eventFields).partial().shape }),
   handler: async ({ id, ...changes }) => {
     const event = await prisma.event.findUnique({
@@ -304,8 +342,10 @@ const updateEvent = defineTool({
         logo: sponsor.logo ?? undefined,
       })),
     };
-    const defined = Object.fromEntries(
-      Object.entries(changes).filter(([, value]) => value !== undefined),
+    const defined = await resolveEventMedia(
+      Object.fromEntries(
+        Object.entries(changes).filter(([, value]) => value !== undefined),
+      ) as typeof changes,
     );
     await updateEventRecord(id, { ...current, ...defined });
     return { id, path: `/eventos/${id}`, updated: Object.keys(defined) };

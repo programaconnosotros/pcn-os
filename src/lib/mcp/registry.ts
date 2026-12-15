@@ -11,10 +11,12 @@ import { announcementTools } from './tools/announcements';
 import { contentTools } from './tools/content';
 import { eventTools } from './tools/events';
 import { jobOfferTools } from './tools/job-offers';
+import { mediaTools } from './tools/media';
 import { memberTools } from './tools/members';
 import { newsTools } from './tools/news';
 import { recommendationTools } from './tools/recommendations';
 import { siteDataTools } from './tools/site-data';
+import { socialPostTools } from './tools/social-posts';
 import { workPlaceTools } from './tools/work-places';
 
 /** Every tool of the MCP server. Add new ones here (docs/mcp.md says how to write one safely). */
@@ -27,6 +29,8 @@ export const MCP_TOOLS: McpTool[] = [
   ...contentTools,
   ...jobOfferTools,
   ...workPlaceTools,
+  ...mediaTools,
+  ...socialPostTools,
   ...siteDataTools,
   ...adminTools,
 ];

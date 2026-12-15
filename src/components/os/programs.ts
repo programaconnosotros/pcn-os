@@ -1,4 +1,5 @@
 import {
+  Share2,
   Plug,
   Bot,
   Activity,
@@ -438,6 +439,15 @@ export const OS_PROGRAMS: OsProgram[] = [
     url: '/admin/feed',
     icon: EyeOff,
     color: 'from-slate-300 to-zinc-700',
+    group: 'Administración',
+    adminOnly: true,
+  },
+  {
+    id: 'admin-redes',
+    name: 'Redes',
+    url: '/admin/redes',
+    icon: Share2,
+    color: 'from-fuchsia-400 to-purple-700',
     group: 'Administración',
     adminOnly: true,
   },

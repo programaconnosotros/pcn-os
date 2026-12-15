@@ -128,6 +128,43 @@ export const MCP_TOOL_CATALOG: McpToolSummary[] = [
     kind: 'write',
     destructive: true,
   },
+  { name: 'upload_file', title: 'Subir una imagen o un PDF', area: 'archivos', kind: 'write' },
+  {
+    name: 'create_upload_form',
+    title: 'Formulario para subir un archivo local',
+    area: 'archivos',
+    kind: 'write',
+  },
+  {
+    name: 'add_gallery_photo',
+    title: 'Agregar una foto a la galería',
+    area: 'galería',
+    kind: 'write',
+  },
+  {
+    name: 'list_social_posts',
+    title: 'Listar publicaciones de redes',
+    area: 'redes',
+    kind: 'read',
+  },
+  {
+    name: 'create_social_post',
+    title: 'Guardar una publicación de redes',
+    area: 'redes',
+    kind: 'write',
+  },
+  {
+    name: 'update_social_post',
+    title: 'Editar una publicación de redes',
+    area: 'redes',
+    kind: 'write',
+  },
+  {
+    name: 'set_social_post_status',
+    title: 'Cambiar el estado de una publicación',
+    area: 'redes',
+    kind: 'write',
+  },
   { name: 'search_site', title: 'Buscar en el sitio', area: 'comunidad', kind: 'read' },
   {
     name: 'search_conversations',

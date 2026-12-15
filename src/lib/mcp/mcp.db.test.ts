@@ -4,6 +4,9 @@ import { resetRateLimits } from '@/lib/rate-limit';
 import { quickUser, uid } from '@/test/db/actions-fixtures';
 import { hashSecret, newSecret } from '@/lib/oauth/crypto';
 import { OAUTH_TTL } from '@/lib/oauth/config';
+import sharp from 'sharp';
+import { publicFileUrl } from '@/lib/s3';
+import { safeFetch } from '@/lib/safe-fetch';
 import { handleMcpRequest } from './handler';
 import { MCP_TOOLS } from './registry';
 import { getMcpUsage } from './usage';
@@ -27,6 +30,38 @@ jest.mock('@/lib/email', () => ({
   ...jest.requireActual('@/lib/email'),
   sendEmails: jest.fn(async () => 0),
 }));
+// react-email loads its renderer with a dynamic import, which Jest can't run without a flag.
+jest.mock('@react-email/render', () => ({ render: jest.fn(async () => '<html></html>') }));
+
+// The bucket, in memory: uploads land here and the tools that take an id check it exists.
+const bucket = new Map<string, { body: Buffer; contentType: string }>();
+jest.mock('@/lib/s3', () => ({
+  ...jest.requireActual('@/lib/s3'),
+  putImmutableObject: jest.fn(async (key: string, body: Buffer, contentType: string) => {
+    bucket.set(key, { body, contentType });
+  }),
+  headObject: jest.fn(async (key: string) => {
+    const object = bucket.get(key);
+    return object ? { size: object.body.length, contentType: object.contentType } : null;
+  }),
+  getObjectBuffer: jest.fn(async (key: string) => {
+    const object = bucket.get(key);
+    if (!object) throw new Error('El archivo no existe');
+    return object.body;
+  }),
+  deleteObjectsOrLog: jest.fn(async (keys: string[]) => keys.forEach((key) => bucket.delete(key))),
+  getPresignedPost: jest.fn(async () => ({
+    url: 'https://bucket.s3.example',
+    fields: { key: 'k', Policy: "it's signed" },
+  })),
+}));
+
+jest.mock('@/lib/safe-fetch', () => ({ safeFetch: jest.fn() }));
+
+const pngFile = () =>
+  sharp({ create: { width: 12, height: 8, channels: 3, background: '#04f4be' } })
+    .png()
+    .toBuffer();
 
 /** Planted in every secret column; no tool output may contain any of them. */
 const CANARY = `canary-${uid()}`;
@@ -547,6 +582,163 @@ describe('tools', () => {
     });
     expect(unused.isError).toBe(true);
     expect(unused.text).toContain('VIDEO no usa isbn');
+  });
+
+  it('uploads files from a URL or base64 and uses them in an event and the gallery', async () => {
+    const png = await pngFile();
+    jest.mocked(safeFetch).mockResolvedValue({
+      ok: true,
+      status: 200,
+      body: png,
+      headers: new Headers(),
+      url: 'https://cdn.example.com/flyer.png',
+    });
+    const fromUrl = await callTool(token, 'upload_file', {
+      url: 'https://cdn.example.com/flyer.png',
+    });
+    expect(fromUrl.isError).toBe(false);
+    const flyer = fromUrl.json();
+    expect(flyer).toMatchObject({ contentType: 'image/png', kind: 'image', width: 12, height: 8 });
+    expect(flyer.url).toBe(publicFileUrl(flyer.id));
+
+    const fromBase64 = await callTool(token, 'upload_file', { base64: png.toString('base64') });
+    const logo = fromBase64.json();
+
+    expect((await callTool(token, 'upload_file', {})).text).toBe(
+      'Pasá url o base64, uno de los dos',
+    );
+    const notImage = await callTool(token, 'upload_file', {
+      base64: Buffer.from('<svg/>').toString('base64'),
+    });
+    expect(notImage).toMatchObject({
+      isError: true,
+      text: 'Solo se pueden subir imágenes (JPG, PNG, WebP, GIF) o PDF',
+    });
+
+    const form = (
+      await callTool(token, 'create_upload_form', { contentType: 'application/pdf' })
+    ).json();
+    expect(form.id).toMatch(/^media\/.+\.pdf$/);
+    expect(form.curl).toContain(`-F 'Policy=it'\\''s signed'`);
+    expect(form.curl).toContain("-F 'file=@<ruta-del-archivo>' 'https://bucket.s3.example'");
+
+    const created = await callTool(token, 'create_event', {
+      name: `Con flyer ${uid()}`,
+      description: 'Un evento con flyer subido por Claude.',
+      date: '2020-01-10T19:00:00-03:00',
+      isOnline: true,
+      flyerImages: [flyer.id],
+      sponsors: [{ name: 'Acme', logo: logo.id }],
+    });
+    expect(created.isError).toBe(false);
+    const { id } = created.json();
+    const event = await prisma.event.findUniqueOrThrow({
+      where: { id },
+      select: { flyerImages: true, sponsors: { select: { logo: true } } },
+    });
+    expect(event).toEqual({ flyerImages: [flyer.url], sponsors: [{ logo: logo.url }] });
+
+    // The flyers it already had come back as they are, next to a new one.
+    const updated = await callTool(token, 'update_event', {
+      id,
+      flyerImages: [flyer.url, logo.id],
+    });
+    expect(updated.json().updated).toEqual(['flyerImages']);
+    expect(
+      (await prisma.event.findUniqueOrThrow({ where: { id }, select: { flyerImages: true } }))
+        .flyerImages,
+    ).toEqual([flyer.url, logo.url]);
+    const outside = await callTool(token, 'update_event', {
+      id,
+      flyerImages: ['https://evil.example/x.png'],
+    });
+    expect(outside.isError).toBe(true);
+    expect(outside.text).toContain('subilo primero con upload_file');
+
+    const photo = await callTool(token, 'add_gallery_photo', {
+      image: flyer.id,
+      takenAt: '2020-01-10T21:00:00-03:00',
+      eventId: id,
+      cover: true,
+    });
+    expect(photo.isError).toBe(false);
+    const { id: photoId, path } = photo.json();
+    expect(path).toBe(`/galeria/${photoId}`);
+    expect(await prisma.galleryItem.findUniqueOrThrow({ where: { id: photoId } })).toMatchObject({
+      eventId: id,
+      status: 'APPROVED',
+      uploadedById: adminId,
+      mimeType: 'image/webp',
+    });
+    expect(
+      (await prisma.event.findUniqueOrThrow({ where: { id }, select: { coverPhotoId: true } }))
+        .coverPhotoId,
+    ).toBe(photoId);
+    // The upload is still there for other uses.
+    expect(bucket.has(flyer.id)).toBe(true);
+  });
+
+  it('saves, lists, edits and moves along a social media post', async () => {
+    const png = (await pngFile()).toString('base64');
+    const first = (await callTool(token, 'upload_file', { base64: png })).json();
+    const second = (await callTool(token, 'upload_file', { base64: png })).json();
+
+    const created = await callTool(token, 'create_social_post', {
+      channel: 'INSTAGRAM_POST',
+      title: `Carrusel ${uid()}`,
+      text: 'Primera versión del caption',
+      images: [first.id, second.id],
+    });
+    expect(created.isError).toBe(false);
+    const post = created.json();
+    expect(post).toMatchObject({
+      status: 'DRAFT',
+      images: [first.url, second.url],
+      createdBy: { id: adminId },
+      path: `/admin/redes#${post.id}`,
+    });
+
+    const reordered = await callTool(token, 'update_social_post', {
+      id: post.id,
+      images: [second.url, first.id],
+      text: 'Caption final',
+    });
+    expect(reordered.json()).toMatchObject({
+      images: [second.url, first.url],
+      text: 'Caption final',
+      updated: ['text', 'images'],
+    });
+
+    const notLinkedIn = await callTool(token, 'update_social_post', { id: post.id, pdf: first.id });
+    expect(notLinkedIn.isError).toBe(true);
+
+    const scheduled = await callTool(token, 'set_social_post_status', {
+      id: post.id,
+      status: 'SCHEDULED',
+      scheduledFor: '2026-12-20T18:00:00-03:00',
+    });
+    expect(scheduled.json()).toMatchObject({
+      status: 'SCHEDULED',
+      approvedBy: { id: adminId },
+      scheduledFor: '2026-12-20T21:00:00.000Z',
+    });
+
+    const listed = await callTool(token, 'list_social_posts', { status: 'SCHEDULED' });
+    expect(listed.json().items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: post.id })]),
+    );
+    const drafts = await callTool(token, 'list_social_posts', { status: 'DRAFT' });
+    expect(drafts.json().items.map((item: { id: string }) => item.id)).not.toContain(post.id);
+
+    const published = await callTool(token, 'set_social_post_status', {
+      id: post.id,
+      status: 'PUBLISHED',
+      publishedUrl: 'https://www.instagram.com/p/abc',
+    });
+    expect(published.json()).toMatchObject({
+      status: 'PUBLISHED',
+      publishedUrl: 'https://www.instagram.com/p/abc',
+    });
   });
 
   it('audits reads of private data, but not public reads', async () => {
