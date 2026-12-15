@@ -16,6 +16,7 @@ import { ProfileArticles } from '@/components/profile/profile-articles';
 import { ProfileTalks } from '@/components/profile/profile-talks';
 import { ProfileTabCounts } from '@/components/profile/profile-tab-nav';
 import { ProfileTimeline } from '@/components/profile/profile-timeline';
+import { timelinePage } from '@/lib/profile-timeline-page';
 import { profileTabHref } from '@/components/profile/profile-tabs';
 import {
   ContributionChangelog,
@@ -142,7 +143,8 @@ const AdviceRows = ({ advice, session }: { advice: Consejo[]; session: Session }
 
 /** Streams the tab counts into the tab bar once every section has loaded. */
 export async function ProfileCountsLoader({ userId }: { userId: string }) {
-  return <ProfileTabCounts counts={await getProfileCounts(userId)} />;
+  const admin = await getAdminUser();
+  return <ProfileTabCounts counts={await getProfileCounts(userId, !!admin)} />;
 }
 
 type TabProps = {
@@ -333,7 +335,7 @@ export async function ProfileTabContent({ tab, ...props }: TabProps & { tab: Pro
       const admin = await getAdminUser();
       const items = await getProfileTimeline(userId, !!admin);
       content = items.length ? (
-        <ProfileTimeline items={items} />
+        <ProfileTimeline userId={userId} initial={timelinePage(items)} />
       ) : (
         <EmptyLine>{firstName} todavía no tiene actividad en la comunidad.</EmptyLine>
       );
