@@ -213,7 +213,7 @@ function FoldRow({
 }) {
   const noun = kind.plural ?? kind.label;
   return (
-    <div className="relative grid">
+    <div className="relative grid grid-cols-1">
       <span
         aria-hidden
         className={cn(
@@ -509,11 +509,14 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                           const isNew = newIds.has(item.id);
                           const time = itemTime(item.sortKey);
                           return (
-                            <div key={item.id} className="feed-reveal relative grid scroll-mt-28">
+                            <div
+                              key={item.id}
+                              className="feed-reveal relative grid scroll-mt-28 grid-cols-1"
+                            >
                               <div
                                 data-feed-item
                                 data-new={isNew || undefined}
-                                className="group/row relative grid outline-pcnGreen transition-colors data-cursor:z-10 data-cursor:bg-pcnGreen/[0.06] data-cursor:outline data-cursor:-outline-offset-1 data-new:shadow-[inset_2px_0_0_rgba(4,244,190,0.7)]"
+                                className="group/row relative grid grid-cols-1 outline-pcnGreen transition-colors data-cursor:z-10 data-cursor:bg-pcnGreen/[0.06] data-cursor:outline data-cursor:-outline-offset-1 data-new:shadow-[inset_2px_0_0_rgba(4,244,190,0.7)]"
                               >
                                 {/* Time and hash, left of the rail. */}
                                 <span
@@ -556,7 +559,7 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
 
                                 <div
                                   data-fresh={fresh.has(item.id) || undefined}
-                                  className="grid data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
+                                  className="grid grid-cols-1 data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
                                 >
                                   {item.markdown ? (
                                     <FeedNewsRow item={item} kind={kind} canHide={isAdmin} />
