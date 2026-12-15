@@ -104,11 +104,11 @@ describe('FeedClient', () => {
     renderInPlatform(<FeedClient items={items} today="2025-03-10" />);
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      '[todo]',
-      '[eventos]',
-      '[fotos]',
-      '[conversaciones]',
-      '[plataforma]',
+      '[todo4]',
+      '[eventos1]',
+      '[fotos1]',
+      '[conversaciones1]',
+      '[plataforma1]',
     ]);
     await user.click(screen.getByRole('tab', { name: /fotos/ }));
 
@@ -267,5 +267,68 @@ describe('FeedClient', () => {
     expect(mockSet).toHaveBeenLastCalledWith('article', [
       { contentId: '42', mark: 'read', value: true },
     ]);
+  });
+
+  it('shows the pulse of the community: counts, the activity map and what the feed is made of', async () => {
+    const user = userEvent.setup();
+    renderInPlatform(<FeedClient items={items} today="2025-03-10" />);
+
+    const pulse = screen.getByRole('region', { name: 'Pulso de la comunidad' });
+    const stat = (label: string) => within(pulse).getByText(label).parentElement;
+    expect(stat('hoy')).toHaveTextContent('02');
+    expect(stat('últimos 7 días')).toHaveTextContent('03');
+    expect(stat('días de racha')).toHaveTextContent('02');
+
+    const map = within(pulse).getByRole('group', { name: 'Actividad por día' });
+    expect(within(map).getByRole('button', { name: /^2 cosas · lunes, 10/ })).toBeEnabled();
+    expect(within(map).getByRole('button', { name: /^nada · martes, 4 mar/ })).toBeDisabled();
+
+    // A kind in the mix filters the feed by it.
+    await user.click(within(pulse).getByRole('button', { name: 'Ver fotos' }));
+    expect(screen.getByRole('tab', { name: /fotos/ })).toHaveAttribute('aria-selected', 'true');
+    expect(days()).toEqual(['hoy']);
+  });
+
+  it('marks what arrived since the last visit and moves the mark forward', () => {
+    localStorage.setItem('pcn:feed:last-seen', '2025-03-09T12:00');
+    const { unmount } = renderInPlatform(<FeedClient items={items} today="2025-03-10" />);
+
+    expect([...document.querySelectorAll('[data-new]')].map((row) => row.textContent)).toEqual([
+      expect.stringContaining('Meetup de marzo'),
+      expect.stringContaining('12 fotos'),
+    ]);
+    expect(
+      screen.getByRole('button', { name: /2 cosas nuevas desde tu última visita/ }),
+    ).toBeVisible();
+    expect(screen.getByText('▲ nuevo desde tu última visita')).toBeInTheDocument();
+    expect(localStorage.getItem('pcn:feed:last-seen')).toBe('2025-03-10T20:00');
+    unmount();
+
+    // The next visit has nothing new.
+    renderInPlatform(<FeedClient items={items} today="2025-03-10" />);
+    expect(document.querySelector('[data-new]')).toBeNull();
+    localStorage.clear();
+  });
+
+  it('moves a cursor over the items with j and k and opens one with enter', async () => {
+    const user = userEvent.setup();
+    renderInPlatform(<FeedClient items={items} today="2025-03-10" />);
+    const cursor = () => document.querySelector('[data-cursor]');
+
+    await user.keyboard('j');
+    expect(cursor()).toHaveTextContent('Meetup de marzo');
+    await user.keyboard('jj');
+    expect(cursor()).toHaveTextContent('Hablamos de IA');
+    await user.keyboard('k');
+    expect(cursor()).toHaveTextContent('12 fotos');
+
+    const link = within(cursor() as HTMLElement).getByRole('link');
+    const opened = jest.fn((event: Event) => event.preventDefault());
+    link.addEventListener('click', opened);
+    await user.keyboard('{Enter}');
+    expect(opened).toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+    expect(cursor()).toBeNull();
   });
 });
