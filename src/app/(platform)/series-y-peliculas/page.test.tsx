@@ -46,7 +46,7 @@ describe('/series-y-peliculas', () => {
     expect(screen.getByRole('img', { name: 'Póster de Mr. Robot' })).toBeInTheDocument();
   });
 
-  it('searches by title, director or description', async () => {
+  it('searches by title, director or description, ignoring accents', async () => {
     const user = userEvent.setup();
     await renderPage(SeriesYPeliculasPage());
     const search = screen.getByRole('textbox', { name: /Buscar por título/ });
@@ -57,6 +57,10 @@ describe('/series-y-peliculas', () => {
     await user.clear(search);
     await user.type(search, 'theranos');
     expect(titles()).toEqual(['The Dropout']);
+
+    await user.clear(search);
+    await user.type(search, 'matematico que descifro');
+    expect(titles()).toEqual(['The Imitation Game']);
   });
 
   it('filters by genre and says when nothing matches', async () => {

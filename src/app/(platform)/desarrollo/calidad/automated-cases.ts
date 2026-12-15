@@ -5542,7 +5542,10 @@ export const automatedSuites: AutomatedSuite[] = [
     priority: 'media',
     tests: [
       ['TC-LEC-A085', 'ReadingPage › opens on the articles with the reading list count'],
-      ['TC-LEC-A086', 'ReadingPage › searches articles by co-author, source and language'],
+      [
+        'TC-LEC-A086',
+        'ReadingPage › searches articles by co-author, source and language, ignoring accents',
+      ],
       [
         'TC-LEC-A087',
         'ReadingPage › filters articles by category and reading status, keeping the status in the URL',
@@ -6147,7 +6150,10 @@ export const automatedSuites: AutomatedSuite[] = [
         'TC-PLT-A227',
         '/series-y-peliculas › lists the featured titles first, then the rest alphabetically',
       ],
-      ['TC-PLT-A228', '/series-y-peliculas › searches by title, director or description'],
+      [
+        'TC-PLT-A228',
+        '/series-y-peliculas › searches by title, director or description, ignoring accents',
+      ],
       ['TC-PLT-A229', '/series-y-peliculas › filters by genre and says when nothing matches'],
       ['TC-PLT-A230', '/series-y-peliculas › uses the series section card for link previews'],
       ['TC-PLT-A231', '/series-y-peliculas › shows only placeholders while loading'],

@@ -25,6 +25,7 @@ import { ArticleReaderDialog } from './article-reader-dialog';
 import { ArticlesPanel, isReadStatus, type ReadStatus } from './articles-panel';
 import { useContentMarks } from '@/hooks/use-content-marks';
 import { SearchBar } from '@/components/ui/search-bar';
+import { normalize } from '@/lib/search-highlight';
 import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { CollapsibleFilters } from '@/components/ui/collapsible-filters';
 import {
@@ -167,9 +168,9 @@ export const ReadingPage = ({ articles, books, articleWriters, isAdmin }: Readin
   const filteredBooks = useMemo(() => {
     return books.filter((book) => {
       const matchesSearch =
-        book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        book.author.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        book.description.toLowerCase().includes(searchTerm.toLowerCase());
+        normalize(book.title).includes(normalize(searchTerm)) ||
+        normalize(book.author).includes(normalize(searchTerm)) ||
+        normalize(book.description).includes(normalize(searchTerm));
 
       const matchesCategory =
         selectedCategory === 'Todas las categorías' || book.categories.includes(selectedCategory);
@@ -181,12 +182,12 @@ export const ReadingPage = ({ articles, books, articleWriters, isAdmin }: Readin
   const filteredArticles = useMemo(() => {
     return articles.filter((article) => {
       const matchesSearch =
-        article.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        normalize(article.title).includes(normalize(searchTerm)) ||
         articleAuthors(article).some((author) =>
-          author.toLowerCase().includes(searchTerm.toLowerCase()),
+          normalize(author).includes(normalize(searchTerm)),
         ) ||
-        article.source.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        article.description.toLowerCase().includes(searchTerm.toLowerCase());
+        normalize(article.source).includes(normalize(searchTerm)) ||
+        normalize(article.description).includes(normalize(searchTerm));
 
       const matchesCategory =
         selectedCategory === 'Todas las categorías' || article.category === selectedCategory;
