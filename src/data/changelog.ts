@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    area: 'foro',
+    title: 'Temas del foro que salen de las charlas del grupo',
+    description:
+      'Las mejores conversaciones del grupo de WhatsApp pueden llegar al /foro como temas, con la etiqueta auto-extraído y un aviso que lleva a la conversación de la que salieron. Cada tema lo firma quien arrancó la charla si su nombre de WhatsApp está vinculado a su cuenta; si no, aparece como "Miembro de la comunidad". Cuando se vincula ese nombre, los temas pasan solos a su perfil.',
+    authors: ['MaxiR23', 'agustin-sanc'],
+    href: '/foro',
+  },
+  {
+    date: '2026-12-15',
     area: 'búsqueda',
     title: 'Las búsquedas marcan lo que encontraron',
     description:
