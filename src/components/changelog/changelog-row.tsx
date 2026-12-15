@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { ruledCellClassName } from '@/components/ui/ruled-grid';
 import { Highlight } from '@/components/ui/search-highlight';
+import { ChangelogText } from './changelog-text';
 import type { ChangelogAuthor, VisibleChangelogEntry } from '@/lib/changelog';
 import { cn } from '@/lib/utils';
 
@@ -44,7 +45,7 @@ export function ChangelogRow({
     <article
       className={cn(
         ruledCellClassName,
-        'relative flex flex-col gap-1.5 p-3',
+        'relative flex flex-col gap-2 p-3.5',
         entry.adminOnly && 'bg-amber-400/3 hover:bg-amber-400/6',
       )}
     >
@@ -89,8 +90,8 @@ export function ChangelogRow({
           <Highlight text={entry.title} />
         )}
       </h3>
-      <p className="text-sm text-muted-foreground">
-        <Highlight text={entry.description} />
+      <p className="max-w-prose text-[13px] leading-relaxed text-pretty text-foreground/70">
+        <ChangelogText text={entry.description} />
       </p>
     </article>
   );

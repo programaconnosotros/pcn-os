@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    area: 'changelog',
+    title: 'El pulso del desarrollo en el changelog',
+    description:
+      'Arriba de /changelog hay un mapa de calor con cada día desde que arrancó la plataforma, más encendido cuantos más cambios salieron, y al lado los totales: cambios, días con cambios, la racha más larga y los últimos 30 días. Tocás un día y te lleva a lo que se hizo. Las descripciones ahora marcan el código como `código` y las secciones como /links a donde verlas.',
+    authors: ['agustin-sanc'],
+    href: '/changelog',
+  },
+  {
+    date: '2026-12-15',
     area: 'empleos',
     title: 'Las ofertas de empleo muestran la bandera de su país',
     description:

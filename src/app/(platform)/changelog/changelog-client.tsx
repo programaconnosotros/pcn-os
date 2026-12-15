@@ -1,7 +1,7 @@
 'use client';
 
 import { EmptyState } from '@/components/empty-state';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
@@ -12,6 +12,7 @@ import { SearchHighlight } from '@/components/ui/search-highlight';
 import { normalize } from '@/lib/search-highlight';
 import type { VisibleChangelogEntry } from '@/lib/changelog';
 import { cn } from '@/lib/utils';
+import { ChangelogPulse } from './changelog-pulse';
 
 const dayLabel = (date: string) =>
   new Date(`${date}T12:00:00`).toLocaleDateString('es-AR', {
@@ -24,10 +25,25 @@ const dayLabel = (date: string) =>
 interface ChangelogClientProps {
   entries: VisibleChangelogEntry[];
   isAdmin: boolean;
+  /** YYYY-MM-DD, from the server so the map renders the same on both sides. */
+  today: string;
 }
 
-export function ChangelogClient({ entries, isAdmin }: ChangelogClientProps) {
+export function ChangelogClient({ entries, isAdmin, today }: ChangelogClientProps) {
   const [searchTerm, setSearchTerm] = useState('');
+  const dates = useMemo(() => entries.map((entry) => entry.date), [entries]);
+
+  // A day picked in the pulse: show every change again and scroll to that day once it renders.
+  const [pendingDay, setPendingDay] = useState<string | null>(null);
+  const pickDay = (day: string) => {
+    setSearchTerm('');
+    setPendingDay(day);
+  };
+  useEffect(() => {
+    if (!pendingDay) return;
+    document.getElementById(`d-${pendingDay}`)?.scrollIntoView({ behavior: 'smooth' });
+    setPendingDay(null);
+  }, [pendingDay]);
 
   const filtered = useMemo(() => {
     const query = normalize(searchTerm.trim());
@@ -88,6 +104,8 @@ export function ChangelogClient({ entries, isAdmin }: ChangelogClientProps) {
           </div>
         </StickyHeader>
 
+        <ChangelogPulse dates={dates} today={today} onPickDay={pickDay} />
+
         {filtered.length === 0 ? (
           <EmptyState
             command={`git log --grep="${searchTerm.trim()}"`}
@@ -99,7 +117,7 @@ export function ChangelogClient({ entries, isAdmin }: ChangelogClientProps) {
           <SearchHighlight query={searchTerm}>
             <div className="mb-14 space-y-6">
               {byDay.map(([date, items]) => (
-                <section key={date}>
+                <section key={date} id={`d-${date}`} className="scroll-mt-28">
                   <h2 className="mb-2 flex items-center gap-2 font-mono text-xs tracking-[0.2em] text-muted-foreground uppercase">
                     <span className="text-pcnGreen">{'>'}</span>
                     <time dateTime={date} className="text-foreground">
