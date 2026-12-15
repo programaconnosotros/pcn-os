@@ -1,6 +1,6 @@
 ---
 name: extraer-generar-contenido
-description: Turn a WhatsApp chat export (.txt or .zip) of the PCN community group into new content for the site in one run. Picks the conversations worth keeping since the last summarized day and writes them as privacy-safe summaries for /conversaciones, then reads the summaries still waiting for extraction and adds consejos to /consejos (advice in the voice of the member who gave it) and moments to the technology opinion timelines of /conversaciones/opiniones (always about the group), without touching existing entries. Validates and makes a single commit. Always needs the export. Use when the user shares a WhatsApp export or asks to add, update or summarize conversaciones, or to extract consejos or technology opinions from them.
+description: Turn a WhatsApp chat export (.txt or .zip) of the PCN community group into new content for the site in one run. Picks the conversations worth keeping since the last summarized day and writes them as privacy-safe summaries for /conversaciones, then reads the summaries still waiting for extraction and adds consejos to /consejos (advice in the voice of the member who gave it) and moments to the technology opinion timelines of /conversaciones/opiniones (always about the group), without touching existing entries. Then runs generar-temas-foro, which turns the summaries worth it into forum threads for /foro. Validates and makes a single commit. Always needs the export. Use when the user shares a WhatsApp export or asks to add, update or summarize conversaciones, or to extract consejos or technology opinions from them.
 argument-hint: '<ruta al export .txt o .zip> [--since YYYY-MM-DD]'
 ---
 
@@ -13,7 +13,8 @@ technology).
 
 It always needs the WhatsApp export: there is no mode without it. If the user gives none, or the
 file isn't a WhatsApp export, tell them and stop. After adding the conversations it extracts the
-consejos and opinions by default, without asking.
+consejos and opinions by default, without asking, and then runs the `generar-temas-foro` skill
+(step 12), also without asking.
 
 Data lives in `src/data/whatsapp-conversations/`:
 
@@ -38,6 +39,12 @@ The extraction writes:
 Both point at their conversation by its exact `date` and `title`: copy them character by
 character from the month file, or the entry is orphaned and the tests fail.
 
+The `generar-temas-foro` skill, run at the end, writes:
+
+- `src/data/temas-foro-extraidos/temas.json`: the forum threads, in the order they were added.
+- `prisma/migrations/<timestamp>_forum_extracted_posts/migration.sql`: the data migration that
+  publishes the threads of the run on `/foro`.
+
 Helper scripts (run from the repo root):
 
 ```bash
@@ -57,7 +64,7 @@ original path and from the scratchpad directory.
 The data this skill commits has to be clean. Run from the repo root:
 
 ```bash
-git status --short --untracked-files=all -- src/data/whatsapp-conversations/ src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
+git status --short --untracked-files=all -- src/data/whatsapp-conversations/ src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json src/data/temas-foro-extraidos/temas.json 'prisma/migrations/*_forum_extracted_posts/*'
 ```
 
 It must print nothing. If it prints something, stop and tell the user what is uncommitted: this
@@ -367,21 +374,44 @@ in them after this step comes from this run.
 5. If the dev server is running, open `/consejos` and `/conversaciones/opiniones` and check the
    new entries show up and link to their conversation.
 
-## 12. Commit and report
+## 12. Forum threads
+
+Run the `generar-temas-foro` skill now, without asking: read
+`.claude/skills/generar-temas-foro/SKILL.md` and follow it step by step, skipping its commit
+(its step 9.5), as its section "Called from `extraer-generar-contenido`" says. It runs on every
+run that got this far, also when this one added no summaries, consejos or opinions: older
+conversations may still be waiting for a thread. It reads only the summaries, like steps 7 to
+11, never the export.
+
+It lists the conversations dated after the last thread. Don't pass it the user's `--since`,
+which is about consejos. The listing has to hold every conversation added in this run: if one is
+missing, which happens when it was added on or before the `último tema` date the listing prints,
+run its listing again with `--since <date of the earliest conversation added in this run>`, even
+when the first listing said there was nothing pending, and go by that one.
+
+It doesn't commit here: the threads it appends to `src/data/temas-foro-extraidos/temas.json` and
+the migration it generates go in the commit of step 13. Keep its report for the one of step 13.
+
+## 13. Commit and report
 
 Before committing, run `node .claude/skills/extraer-generar-contenido/scripts/only-insertions.mjs`
 once more: it must pass whether or not step 11 ran.
 
 Make a single commit per run, with a title only and no body. Stage only the month files,
 `index.ts` and `members.ts` of `src/data/whatsapp-conversations/`,
-`src/data/consejos-extraidos/consejos.json` and `src/data/opiniones-tecnologia/opiniones.json`,
-never the whole folder: an export left inside it must stay out. Commit with Conventional Commits,
-following the repo's commit attribution rules:
+`src/data/consejos-extraidos/consejos.json`, `src/data/opiniones-tecnologia/opiniones.json` and,
+when step 12 added threads, `src/data/temas-foro-extraidos/temas.json` and the `migration.sql` it
+generated. Never the whole folder: an export left inside it must stay out. Commit with
+Conventional Commits, following the repo's commit attribution rules:
 
 ```bash
-git add -- 'src/data/whatsapp-conversations/*.json' src/data/whatsapp-conversations/index.ts src/data/whatsapp-conversations/members.ts src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
-git commit -m "<title>" -- 'src/data/whatsapp-conversations/*.json' src/data/whatsapp-conversations/index.ts src/data/whatsapp-conversations/members.ts src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json
+git add -- 'src/data/whatsapp-conversations/*.json' src/data/whatsapp-conversations/index.ts src/data/whatsapp-conversations/members.ts src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json src/data/temas-foro-extraidos/temas.json [<migration.sql of step 12>]
+git commit -m "<title>" -- 'src/data/whatsapp-conversations/*.json' src/data/whatsapp-conversations/index.ts src/data/whatsapp-conversations/members.ts src/data/consejos-extraidos/consejos.json src/data/opiniones-tecnologia/opiniones.json src/data/temas-foro-extraidos/temas.json [<migration.sql of step 12>]
 ```
+
+`[<migration.sql of step 12>]` is the path of the `migration.sql` step 12 generated, in both
+commands: `temas.json` without it leaves the threads unpublished. When step 12 generated none,
+leave it out.
 
 Passing the paths to `git commit` keeps anything else that was already staged out of the commit.
 
@@ -398,9 +428,21 @@ holds only summaries, and the third when it holds only consejos or opinion momen
 part that is 0 (e.g. `add <N> summaries and <N> consejos from <período>`). Use the singular when
 a count is 1: `1 summary`, `1 consejo`, `1 opinion moment`.
 
-`<período>` is the months of the conversations the commit's entries belong to, written as in
-the repo's data history: `December 2026` for one month, `October–December 2026` for a range. If
-there is nothing to commit, don't commit.
+When step 12 added threads, the title also ends its list with `and <N> forum threads` (`1 forum
+thread`), and the `and` that closed the list becomes a comma:
+
+```
+feat(conversaciones): add <N> summaries, <N> consejos, <N> opinion moments and <N> forum threads from <período>
+feat(conversaciones): add <N> summaries and <N> forum threads from <período>
+feat(consejos): add <N> consejos and <N> forum threads from <período>
+```
+
+When the threads are all the commit holds, the title is the one of a run of `generar-temas-foro`
+on its own: `feat(foro): add <N> forum threads from <período>`.
+
+`<período>` is the months of the conversations the commit's entries and threads belong to,
+written as in the repo's data history: `December 2026` for one month, `October–December 2026` for
+a range. If there is nothing to commit, don't commit.
 
 Don't push. Report to the user, in a single report:
 
@@ -408,6 +450,7 @@ Don't push. Report to the user, in a single report:
 - conversations read, consejos added and by how many members, opinion moments added per
   technology;
 - technologies proposed, and whether each was added or left out for lack of confirmation;
+- the whole report of `generar-temas-foro` (its step 10, run from step 12);
 - topics that seemed to be missing from `CONSEJO_TOPICS`;
 - technology summaries that may have gone stale;
 - the judgment calls (conversations skipped for privacy, ambiguous names) and what was softened
