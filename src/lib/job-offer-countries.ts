@@ -51,7 +51,12 @@ const COUNTRIES: (Omit<OfferCountry, 'emoji'> & { pattern: RegExp })[] = [
   { code: 'NZ', name: 'Nueva Zelanda', pattern: /\b(nueva zelanda|new zealand)\b/ },
   { code: 'MX', name: 'México', pattern: /\b(mexico|monterrey|guadalajara)\b/ },
   { code: 'BR', name: 'Brasil', pattern: /\b(brasil|brazil|sao paulo)\b/ },
-  { code: 'AR', name: 'Argentina', pattern: /\b(argentina|buenos aires|cordoba|tucuman)\b/ },
+  {
+    code: 'AR',
+    name: 'Argentina',
+    pattern:
+      /\b(argentina|buenos aires|caba|cordoba|rosario|mendoza|la plata|mar del plata|tucuman|salta|neuquen|bahia blanca|santa fe)\b/,
+  },
   { code: 'UY', name: 'Uruguay', pattern: /\b(uruguay|montevideo)\b/ },
   { code: 'CL', name: 'Chile', pattern: /\bchile\b/ },
   { code: 'CO', name: 'Colombia', pattern: /\b(colombia|bogota|medellin)\b/ },

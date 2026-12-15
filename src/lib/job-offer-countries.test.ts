@@ -25,6 +25,8 @@ describe('offerCountries', () => {
     ['Remoto (zona GMT) o híbrido en Cambridge, UK', ['GB']],
     ['Berlin, London', ['DE', 'GB']],
     ['Estados Unidos', ['US']],
+    ['Rosario', ['AR']],
+    ['Mar del Plata, Remoto', ['AR']],
   ])('%s → %j', (location, expected) => {
     expect(codes(location)).toEqual(expected);
   });
