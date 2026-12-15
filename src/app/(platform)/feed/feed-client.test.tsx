@@ -6,7 +6,7 @@ import { mockRouter } from '@/test/dom';
 import { useRealtime } from '@/components/realtime/use-realtime';
 import { toast } from 'sonner';
 import { hideFeedItem, showFeedItem } from '@/actions/feed/hidden-feed-items';
-import { FeedClient } from './feed-client';
+import { FEED_ROWS_PER_PAGE, FeedClient } from './feed-client';
 
 jest.mock('sonner', () => require('@/test/platform').mockSonner());
 jest.mock('@/components/realtime/use-realtime', () => ({ useRealtime: jest.fn() }));
@@ -267,6 +267,69 @@ describe('FeedClient', () => {
     expect(mockSet).toHaveBeenLastCalledWith('article', [
       { contentId: '42', mark: 'read', value: true },
     ]);
+  });
+
+  describe('with a long feed', () => {
+    // One item a day, of a different kind each, so nothing folds: 40 days back from 2025-03-10.
+    const kinds = ['evento', 'fotos', 'conversacion', 'changelog'] as const;
+    const long: FeedItem[] = Array.from({ length: 40 }, (_, i) => {
+      const day = new Date(Date.UTC(2025, 2, 10 - i)).toISOString().slice(0, 10);
+      return {
+        id: `d${i}`,
+        kind: kinds[i % kinds.length],
+        day,
+        sortKey: day,
+        title: `Cosa ${i}`,
+        href: `/x/${i}`,
+      };
+    });
+    let trigger = () => {};
+    const original = globalThis.IntersectionObserver;
+    beforeEach(() => {
+      Element.prototype.scrollIntoView = jest.fn();
+      globalThis.IntersectionObserver = class {
+        callback: IntersectionObserverCallback;
+        constructor(callback: IntersectionObserverCallback) {
+          this.callback = callback;
+        }
+        observe(target: Element) {
+          // Only the feed's own sentinel: other parts of the page observe things too.
+          if (!target.textContent?.includes('cargando días')) return;
+          trigger = () =>
+            this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+        }
+        disconnect() {}
+        unobserve() {}
+        takeRecords() {
+          return [];
+        }
+      } as unknown as typeof IntersectionObserver;
+    });
+    afterEach(() => {
+      globalThis.IntersectionObserver = original;
+    });
+
+    it('mounts the first days and the older ones as the reader nears the end', () => {
+      renderInPlatform(<FeedClient items={long} today="2025-03-10" />);
+
+      expect(days()).toHaveLength(FEED_ROWS_PER_PAGE);
+      expect(screen.getByText(/cargando días anteriores… 25\/40/)).toBeInTheDocument();
+      expect(screen.queryByText(/-- EOF --/)).not.toBeInTheDocument();
+
+      act(() => trigger());
+      expect(days()).toHaveLength(40);
+      expect(screen.getByText(/-- EOF --/)).toBeInTheDocument();
+    });
+
+    it('mounts down to a day picked in the pulse and scrolls to it', async () => {
+      const user = userEvent.setup();
+      renderInPlatform(<FeedClient items={long} today="2025-03-10" />);
+      const pulse = screen.getByRole('region', { name: 'Pulso de la comunidad' });
+
+      await user.click(within(pulse).getByRole('button', { name: /^1 cosa · lunes, 3 feb/ }));
+      expect(screen.getByRole('link', { name: /Cosa 35/ })).toBeInTheDocument();
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+    });
   });
 
   it('shows the pulse of the community: counts, the activity map and what the feed is made of', async () => {
