@@ -224,9 +224,11 @@ const TerminalOutput = ({ lines }: { lines: OutputLine[] }) => (
   </ul>
 );
 
+// The panel goes by its own width, not the window's: it sits beside the hero on wide screens and
+// spans the whole page in a PCN OS window or below the hero, where four in a row fit.
 const StatsPanel = () => {
   return (
-    <div className="relative">
+    <div className="@container relative">
       <div className="pointer-events-none absolute -inset-px rounded-lg bg-pcnGreen/20 opacity-70 blur-md" />
       <div className="relative overflow-hidden rounded-lg border border-pcnGreen-400 bg-black/80 shadow-2xl shadow-black/40 backdrop-blur-xl">
         <div className="flex items-center gap-2 border-b border-pcnGreen-200 px-4 py-3">
@@ -235,7 +237,7 @@ const StatsPanel = () => {
           </span>
         </div>
 
-        <div className="grid grid-cols-2 gap-px bg-pcnGreen-200">
+        <div className="grid grid-cols-2 gap-px bg-pcnGreen-200 @2xl:grid-cols-4">
           {COMMUNITY_STATS.map((tile) => (
             <div key={tile.label} className="bg-black/90 p-4 md:p-5">
               <div className="flex items-baseline gap-0.5 font-mono text-3xl font-semibold tracking-tight text-pcnGreen text-glow md:text-4xl">
