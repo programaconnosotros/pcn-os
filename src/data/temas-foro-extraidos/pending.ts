@@ -14,6 +14,24 @@ export const isCalendarDate = (value: string) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 };
 
+export const PENDING_USAGE = 'pending [--since YYYY-MM-DD]';
+
+/**
+ * The day `--since` gives in the arguments of `pending`, or `undefined` with no arguments. Anything
+ * else throws, with the message the script prints.
+ */
+export const parseSince = (args: string[]): string | undefined => {
+  if (args.length === 0) return undefined;
+  const [flag, value, ...rest] = args;
+  if (flag !== '--since' || rest.length > 0) throw new Error(`uso: ${PENDING_USAGE}`);
+  if (!value || !isCalendarDate(value)) {
+    throw new Error(
+      `--since espera un día que exista, escrito YYYY-MM-DD (por ejemplo 2026-12-01), y llegó "${value ?? ''}"`,
+    );
+  }
+  return value;
+};
+
 /** The day of the latest conversation that has a thread. */
 export const lastTemaDate = (temas: Pick<RawTema, 'date'>[]): string | undefined =>
   temas

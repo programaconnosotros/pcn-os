@@ -1,4 +1,4 @@
-import { isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 import { Markdown } from './markdown';
 
 // How the forum's own Markdown reads a text, for the rule that checks the extracted forum threads
@@ -14,11 +14,11 @@ type ElementNode = { href?: string; children?: ReactNode };
  * list, a heading, a quote, a rule or a link with a text of its own.
  */
 export const linksIfAsWritten = (text: string): string[] | undefined => {
-  const blocks = Markdown({ content: text }).props.children as ReactElement<ElementNode>[];
   const links: string[] = [];
-  for (const block of blocks) {
-    if (block.type !== 'p') return undefined;
-    for (const node of block.props.children as ReactNode[]) {
+  // Children.toArray: one child or many, the same list.
+  for (const block of Children.toArray(Markdown({ content: text }).props.children)) {
+    if (!isValidElement<ElementNode>(block) || block.type !== 'p') return undefined;
+    for (const node of Children.toArray(block.props.children)) {
       if (typeof node === 'string') continue;
       if (!isValidElement<ElementNode>(node)) return undefined;
       if (node.type === 'br') continue;

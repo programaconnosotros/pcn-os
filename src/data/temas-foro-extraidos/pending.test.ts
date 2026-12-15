@@ -1,6 +1,12 @@
 import { shortHash } from '@/components/conversations/conversation-utils';
 import type { Conversation } from '@/data/whatsapp-conversations';
-import { changesToExisting, isCalendarDate, lastTemaDate, pendingConversations } from './pending';
+import {
+  changesToExisting,
+  isCalendarDate,
+  lastTemaDate,
+  parseSince,
+  pendingConversations,
+} from './pending';
 import { temaId, type RawTema } from '.';
 
 // What the generar-temas-foro skill lists to read, and its check that a run only appends
@@ -82,6 +88,28 @@ describe('lastTemaDate', () => {
   it('is the latest day, wherever its thread sits', () => {
     expect(lastTemaDate([temaOf(second), temaOf(first)])).toBe('2026-12-05');
     expect(lastTemaDate([])).toBeUndefined();
+  });
+});
+
+describe('parseSince', () => {
+  it('takes no arguments as no day, and a real day after --since as that day', () => {
+    expect(parseSince([])).toBeUndefined();
+    expect(parseSince(['--since', '2026-12-01'])).toBe('2026-12-01');
+  });
+
+  it('refuses a day that does not exist or is missing', () => {
+    for (const args of [['--since', '2026-02-31'], ['--since']]) {
+      expect(() => parseSince(args)).toThrow(/^--since espera un día que exista/);
+    }
+  });
+
+  it('refuses another flag or an argument too many', () => {
+    for (const args of [
+      ['--sinse', '2026-12-01'],
+      ['--since', '2026-12-01', 'x'],
+    ]) {
+      expect(() => parseSince(args)).toThrow('uso: pending [--since YYYY-MM-DD]');
+    }
   });
 });
 

@@ -40,14 +40,14 @@ import {
   type GeneratedMigration,
 } from '@/data/temas-foro-extraidos/migration-sql';
 import {
+  PENDING_USAGE,
   changesToExisting,
-  isCalendarDate,
   lastTemaDate,
+  parseSince,
   pendingConversations,
 } from '@/data/temas-foro-extraidos/pending';
 import { conversations } from '@/data/whatsapp-conversations';
 
-const PENDING_USAGE = 'pending [--since YYYY-MM-DD]';
 const ONLY_APPENDED_USAGE = 'only-appended';
 const MIGRATION_USAGE = 'migration';
 const TEMAS_FILE = 'src/data/temas-foro-extraidos/temas.json';
@@ -63,20 +63,13 @@ class CliError extends Error {}
 // ---------------------------------------------------------------------------------------------
 // pending
 
-const parseSince = (args: string[]): string | undefined => {
-  if (args.length === 0) return undefined;
-  const [flag, value, ...rest] = args;
-  if (flag !== '--since' || rest.length > 0) throw new CliError(`uso: ${PENDING_USAGE}`);
-  if (!value || !isCalendarDate(value)) {
-    throw new CliError(
-      `--since espera un día que exista, escrito YYYY-MM-DD (por ejemplo 2026-12-01), y llegó "${value ?? ''}"`,
-    );
-  }
-  return value;
-};
-
 const pending = (args: string[]) => {
-  const since = parseSince(args);
+  let since: string | undefined;
+  try {
+    since = parseSince(args);
+  } catch (error) {
+    throw new CliError(error instanceof Error ? error.message : String(error));
+  }
   const {
     from,
     inPeriod,

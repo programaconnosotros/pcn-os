@@ -244,7 +244,7 @@ When in doubt, there is no thread.
 
    ```bash
    pnpm exec prettier --write src/data/temas-foro-extraidos/temas.json
-   pnpm exec jest src/data/temas-foro-extraidos src/lib/third-person.test.ts
+   pnpm exec jest src/data/temas-foro-extraidos src/lib/third-person.test.ts src/lib/community-name.test.ts
    pnpm exec tsx .claude/skills/generar-temas-foro/scripts/temas.ts only-appended
    ```
 
@@ -256,16 +256,17 @@ When in doubt, there is no thread.
    member named in either, the author included (any member by full name or alias in any case, or by
    any word of three letters or more of their name that starts with a capital, also at the start of
    a longer word), no links in the title and none in the text that isn't in the `links` of its
-   conversation, a valid category, the forum's limits for title and text and the first-person voice.
-   They can't tell who shared a link: that is yours to check against the summary (step 5).
-   `only-appended` compares the file with the last commit and fails if a thread that was already
-   there changed, moved or is gone.
+   conversation, a valid category, the forum's limits for title and text, the first-person voice,
+   and the community's name written as programaConNosotros wherever it appears. They can't tell who
+   shared a link: that is yours to check against the summary (step 5). `only-appended` compares the
+   file with the last commit and fails if a thread that was already there changed, moved or is gone.
 
-   These rules are strict on purpose and reject some texts by mistake: a sentence in first
-   person the voice test takes as third, a word that starts like a word of a member's name
-   ("Federal", "Grande" or "Leo" opening a sentence), "http://" named as a prefix. Reword the text. Don't touch
-   `src/lib/third-person.ts` or `src/data/temas-foro-extraidos/text-rules.ts` in a run of this
-   skill: mention it in the report.
+   These rules are strict on purpose and reject some texts by mistake: a sentence in first person
+   the voice test takes as third, a word that starts like a word of a member's name ("Federal",
+   "Grande" or "Leo" opening a sentence), "http://" named as a prefix. Reword the text, then show
+   each reworded thread again, whole, and go on without waiting for an answer: nothing goes into the
+   migration (9.4) that wasn't shown. Don't touch `src/lib/third-person.ts` or
+   `src/data/temas-foro-extraidos/text-rules.ts` in a run of this skill: mention it in the report.
 
 4. Generate the migration:
 
