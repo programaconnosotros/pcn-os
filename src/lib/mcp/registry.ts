@@ -10,6 +10,7 @@ import { adminTools } from './tools/admin';
 import { announcementTools } from './tools/announcements';
 import { contentTools } from './tools/content';
 import { eventTools } from './tools/events';
+import { jobOfferTools } from './tools/job-offers';
 import { memberTools } from './tools/members';
 import { newsTools } from './tools/news';
 import { recommendationTools } from './tools/recommendations';
@@ -24,6 +25,7 @@ export const MCP_TOOLS: McpTool[] = [
   ...recommendationTools,
   ...memberTools,
   ...contentTools,
+  ...jobOfferTools,
   ...workPlaceTools,
   ...siteDataTools,
   ...adminTools,

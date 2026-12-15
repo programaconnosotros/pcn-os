@@ -39,7 +39,7 @@ export type DbDomain =
   | 'auth'
   | 'sistema';
 
-export const DB_SCHEMA_UPDATED_AT = '2026-12-12';
+export const DB_SCHEMA_UPDATED_AT = '2026-12-15';
 
 export const dbEnums: { name: string; values: string[] }[] = [
   {
@@ -1004,6 +1004,46 @@ export const dbModels: DbModel[] = [
       },
       {
         name: 'applyUrl',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'closedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'imported',
+        type: 'Boolean',
+      },
+      {
+        name: 'sourceName',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'sourceUrl',
+        type: 'String',
+        unique: true,
+        optional: true,
+      },
+      {
+        name: 'latamFriendly',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'salaryMin',
+        type: 'Int',
+        optional: true,
+      },
+      {
+        name: 'salaryMax',
+        type: 'Int',
+        optional: true,
+      },
+      {
+        name: 'currency',
         type: 'String',
         optional: true,
       },

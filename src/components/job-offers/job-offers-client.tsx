@@ -33,6 +33,25 @@ const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, ''
 const label = (options: Record<string, string>, value: string | null) =>
   value ? (options[value] ?? value) : null;
 
+const money = (amount: number) =>
+  amount >= 1000 && amount % 1000 === 0
+    ? `${(amount / 1000).toLocaleString('es-AR')}k`
+    : amount.toLocaleString('es-AR');
+
+/** "USD 120k–150k", "desde USD 90k" or null when the offer says nothing about pay. */
+export const salaryLabel = ({
+  salaryMin,
+  salaryMax,
+  currency,
+}: Pick<JobOfferWithAuthor, 'salaryMin' | 'salaryMax' | 'currency'>) => {
+  if (!currency || (salaryMin == null && salaryMax == null)) return null;
+  if (salaryMin != null && salaryMax != null && salaryMin !== salaryMax)
+    return `${currency} ${money(salaryMin)}–${money(salaryMax)}`;
+  if (salaryMax == null) return `desde ${currency} ${money(salaryMin!)}`;
+  if (salaryMin == null) return `hasta ${currency} ${money(salaryMax)}`;
+  return `${currency} ${money(salaryMax)}`;
+};
+
 const toInput = (offer: JobOfferWithAuthor): { id: string } & JobOfferInput => ({
   id: offer.id,
   title: offer.title,
@@ -63,7 +82,14 @@ export function JobOffersClient({
     return offers.filter((offer) => {
       if (modality && offer.modality !== modality) return false;
       const text = normalize(
-        [offer.title, offer.company, offer.location, offer.description, ...offer.tags].join(' '),
+        [
+          offer.title,
+          offer.company,
+          offer.location,
+          offer.description,
+          offer.sourceName ?? '',
+          ...offer.tags,
+        ].join(' '),
       );
       return words.every((word) => text.includes(word));
     });
@@ -155,6 +181,8 @@ export function JobOffersClient({
               label(JOB_MODALITIES, offer.modality),
               label(JOB_TYPES, offer.type),
               label(JOB_SENIORITIES, offer.seniority),
+              salaryLabel(offer),
+              offer.latamFriendly === 'yes' ? 'desde LATAM' : null,
             ].filter(Boolean);
             return (
               <article key={offer.id} className={cn(ruledCellClassName, 'flex flex-col gap-3 p-4')}>
@@ -242,21 +270,41 @@ export function JobOffersClient({
 
                 <footer className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1 font-mono text-[11px] text-muted-foreground/80">
                   <span>
-                    {offer.author && (
-                      <Link href={`/perfil/${offer.author.id}`} className="hover:text-pcnGreen">
-                        <span className="text-pcnGreen-500">@ </span>
-                        {offer.author.name}
-                      </Link>
+                    {offer.imported ? (
+                      <span>
+                        <span className="text-pcnGreen-500">vía </span>
+                        {offer.sourceName ?? offer.company}
+                      </span>
+                    ) : (
+                      offer.author && (
+                        <Link href={`/perfil/${offer.author.id}`} className="hover:text-pcnGreen">
+                          <span className="text-pcnGreen-500">@ </span>
+                          {offer.author.name}
+                        </Link>
+                      )
                     )}{' '}
                     · {timeAgo(offer.createdAt)}
                   </span>
-                  {offer.applyUrl && (
+                  {offer.imported && offer.sourceUrl ? (
                     <Button asChild variant="outline" size="sm">
-                      <a href={applyHref(offer.applyUrl)} target="_blank" rel="noopener noreferrer">
-                        postularme();
+                      <a href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">
+                        Ver publicación original
                         <ArrowUpRight className="ml-1 size-3.5" />
                       </a>
                     </Button>
+                  ) : (
+                    offer.applyUrl && (
+                      <Button asChild variant="outline" size="sm">
+                        <a
+                          href={applyHref(offer.applyUrl)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          postularme();
+                          <ArrowUpRight className="ml-1 size-3.5" />
+                        </a>
+                      </Button>
+                    )
                   )}
                 </footer>
               </article>

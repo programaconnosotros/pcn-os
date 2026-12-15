@@ -21,6 +21,25 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-14',
+    area: 'empleos',
+    title: 'Ofertas de otras bolsas en /empleos',
+    description:
+      'Además de las búsquedas que publican miembros, /empleos suma posiciones de ingeniería que encontramos en otras bolsas. Cada una dice de dónde salió, el rango de salario y si toma gente desde Latinoamérica cuando se sabe, y lleva a la publicación original con "Ver publicación original". Cuando la búsqueda se cierra, la oferta sale de la lista.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-14',
+    area: 'mcp',
+    title: 'Publicar y cerrar ofertas de empleo desde el MCP',
+    description:
+      'El MCP suma `create_job_offer`, que publica en /empleos una posición encontrada en otra bolsa con su fuente, un resumen y el link oficial (la misma url nunca se duplica: devuelve la oferta que ya estaba), y `close_job_offer`, que la cierra por id o por url sin borrarla y guarda la fecha de cierre. Las ofertas importadas no avisan a nadie.',
+    authors: ['agustin-sanc'],
+    href: '/admin/mcp',
+    audience: 'admins',
+  },
+  {
     date: '2026-12-12',
     area: 'feed',
     title: 'Del feed directo a lo que se anunció',

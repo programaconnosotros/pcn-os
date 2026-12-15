@@ -90,6 +90,11 @@ El catálogo completo, siempre al día, está en `/desarrollo#mcp` (sale de `MCP
 - **Noticias:** `create_news`, `update_news` y `delete_news`. Las noticias publicadas salen en
   `/feed`, con el cuerpo en markdown (listas, links, negritas, código; sin imágenes ni HTML). No
   avisan a nadie.
+- **Empleos:** `create_job_offer` publica en `/empleos` una posición encontrada en otra bolsa
+  (Ramp, Silver.dev...), marcada como importada, con su fuente, un resumen propio de hasta 500
+  caracteres y el link a la publicación original. La url es única: importar la misma devuelve la
+  oferta existente. `close_job_offer` la cierra por id o por url (no la borra; guarda `closedAt`).
+  No avisan a nadie.
 - **Lugares:** `create_work_place`, `update_work_place` y `delete_work_place`. La foto no: se sube
   desde `/lugares`.
 - **Recomendaciones:** `recommend` (videos y charlas, artículos, libros, cursos, series y

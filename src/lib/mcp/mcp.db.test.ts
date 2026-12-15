@@ -356,6 +356,44 @@ describe('tools', () => {
     expect(await prisma.news.findUnique({ where: { id } })).toBeNull();
   });
 
+  it('imports a job offer once per link and closes it by url', async () => {
+    const url = `https://jobs.example.com/silver/${uid()}`;
+    const args = {
+      title: 'Full-stack engineer',
+      company: 'Bowery',
+      sourceName: 'Silver.dev',
+      url,
+      modality: 'hybrid',
+      location: 'Buenos Aires',
+      tags: ['full-stack'],
+      summary: 'Producto B2B en Next.js y Go; equipo chico, mucha autonomía.',
+    };
+    const created = await callTool(token, 'create_job_offer', args);
+    expect(created.isError).toBe(false);
+    const { id, created: isNew } = created.json();
+    expect(isNew).toBe(true);
+    expect(await prisma.jobOffers.findUnique({ where: { id } })).toMatchObject({
+      imported: true,
+      sourceName: 'Silver.dev',
+      modality: 'hibrido',
+      latamFriendly: 'unknown',
+      authorId: adminId,
+    });
+
+    const duplicate = await callTool(token, 'create_job_offer', args);
+    expect(duplicate.json()).toMatchObject({ id, created: false });
+
+    const listed = await callTool(token, 'list_job_offers', {});
+    expect(listed.json().items).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id, sourceUrl: url, imported: true })]),
+    );
+
+    expect((await callTool(token, 'close_job_offer', {})).isError).toBe(true);
+    const closed = await callTool(token, 'close_job_offer', { url });
+    expect(closed.json()).toMatchObject({ id, available: false, alreadyClosed: false });
+    expect((await prisma.jobOffers.findUniqueOrThrow({ where: { id } })).closedAt).not.toBeNull();
+  });
+
   it('adds, edits and deletes a place to work', async () => {
     const created = await callTool(token, 'create_work_place', {
       name: `Café MCP ${uid()}`,

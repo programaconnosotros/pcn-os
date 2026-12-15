@@ -103,6 +103,13 @@ export const MCP_TOOL_CATALOG: McpToolSummary[] = [
     kind: 'read',
   },
   {
+    name: 'create_job_offer',
+    title: 'Publicar una oferta importada',
+    area: 'empleos',
+    kind: 'write',
+  },
+  { name: 'close_job_offer', title: 'Cerrar una oferta de empleo', area: 'empleos', kind: 'write' },
+  {
     name: 'create_work_place',
     title: 'Agregar un lugar para trabajar',
     area: 'lugares',

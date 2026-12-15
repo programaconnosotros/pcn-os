@@ -480,22 +480,37 @@ model Like {
 /// Ofertas de trabajo de /empleos, publicadas por miembros de la comunidad. Las filas viejas sin
 /// autor (de antes de la bolsa) no se muestran.
 model JobOffers {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   title       String
   description String
   company     String
   /// Abierta: se muestra en /empleos. Quien la publicó la cierra cuando se cubre.
-  available   Boolean  @default(true)
+  available   Boolean   @default(true)
   tags        String[]
   location    String
   /// Jornada: full-time, part-time, freelance o pasantia.
   type        String
   /// remoto, hibrido o presencial.
-  modality    String   @default("remoto")
+  modality    String    @default("remoto")
   /// trainee, junior, semi-senior, senior o lead; vacío si no aplica.
   seniority   String?
   /// Dónde postularse: un link https o un email.
   applyUrl    String?
+  /// Cuándo se cerró; null mientras está abierta (o si se cerró antes de guardar la fecha).
+  closedAt    DateTime?
+
+  /// true si la cargó el asistente desde otra bolsa (por el MCP) y no un miembro.
+  imported      Boolean @default(false)
+  /// De dónde salió una oferta importada: "Ramp", "Silver.dev"...
+  sourceName    String?
+  /// Link oficial a la publicación original. Único: importar la misma no la duplica.
+  sourceUrl     String? @unique
+  /// Si toma gente desde Latinoamérica: yes, no o unknown.
+  latamFriendly String?
+  salaryMin     Int?
+  salaryMax     Int?
+  /// Código ISO de la moneda del salario, por ejemplo USD.
+  currency      String?
 
   author   User?   @relation("UserJobOffers", fields: [authorId], references: [id], onDelete: SetNull)
   authorId String?
