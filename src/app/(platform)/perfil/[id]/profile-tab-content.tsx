@@ -16,6 +16,8 @@ import { ProfileArticles } from '@/components/profile/profile-articles';
 import { ProfileTalks } from '@/components/profile/profile-talks';
 import { ProfileTabCounts } from '@/components/profile/profile-tab-nav';
 import { ProfileTimeline } from '@/components/profile/profile-timeline';
+import { ProfileActivityHeatmap } from '@/components/profile/profile-activity-heatmap';
+import { communityDay } from '@/lib/community-day';
 import { timelinePage } from '@/lib/profile-timeline-page';
 import { profileTabHref } from '@/components/profile/profile-tabs';
 import {
@@ -335,7 +337,11 @@ export async function ProfileTabContent({ tab, ...props }: TabProps & { tab: Pro
       const admin = await getAdminUser();
       const items = await getProfileTimeline(userId, !!admin);
       content = items.length ? (
-        <ProfileTimeline userId={userId} initial={timelinePage(items)} />
+        <>
+          {/* Only the days, for the map: the items themselves come a page at a time. */}
+          <ProfileActivityHeatmap dates={items.map((item) => item.day)} today={communityDay()} />
+          <ProfileTimeline userId={userId} initial={timelinePage(items)} />
+        </>
       ) : (
         <EmptyLine>{firstName} todavía no tiene actividad en la comunidad.</EmptyLine>
       );

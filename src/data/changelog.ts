@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    area: 'perfil',
+    title: 'Un mapa de calor de tu actividad en el perfil',
+    description:
+      'En la pestaña timeline de cada perfil, un mapa del último año muestra los días en que la persona participó en la comunidad (charlas, consejos, proyectos, conversaciones, eventos, lo que construyó en el sitio), con sus participaciones, los días activos y la racha más larga.',
+    authors: ['agustin-sanc'],
+    href: '/miembros',
+  },
+  {
+    date: '2026-12-15',
     area: 'empleos',
     title: 'Practicar entrevistas y dónde más buscar trabajo, desde /empleos',
     description:

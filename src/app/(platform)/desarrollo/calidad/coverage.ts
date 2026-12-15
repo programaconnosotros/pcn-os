@@ -13,12 +13,12 @@ export type CoverageGroup = CoverageMetrics & { folder: string; detail: string; 
 export const COVERAGE_UPDATED_AT = '2026-12-15';
 
 export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
-  total: { lines: 93.2, statements: 92.1, functions: 92, branches: 87.1 },
+  total: { lines: 93.3, statements: 92.1, functions: 92, branches: 87.1 },
   groups: [
     {
       folder: 'src/lib',
       detail: 'lógica compartida, seguridad, cache, S3',
-      files: 181,
+      files: 182,
       lines: 85.1,
       statements: 84,
       functions: 81.6,
@@ -54,7 +54,7 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
     {
       folder: 'src/components',
       detail: 'componentes',
-      files: 402,
+      files: 404,
       lines: 97.2,
       statements: 96.4,
       functions: 95.2,
@@ -66,7 +66,7 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
       files: 373,
       lines: 94.4,
       statements: 92.9,
-      functions: 94.6,
+      functions: 94.5,
       branches: 88.3,
     },
   ],

@@ -91,7 +91,7 @@ describe('ChangelogClient', () => {
     const user = userEvent.setup();
     renderInPlatform(<ChangelogClient entries={entries} isAdmin={false} today="2025-03-12" />);
 
-    const pulse = screen.getByRole('region', { name: 'Pulso del desarrollo' });
+    const pulse = screen.getByRole('region', { name: 'pulso del desarrollo' });
     expect(pulse).toHaveTextContent('3cambios');
     expect(pulse).toHaveTextContent('2días con cambios');
     expect(
