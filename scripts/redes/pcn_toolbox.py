@@ -14,7 +14,7 @@ Uso mínimo:
     def _(s):
         s.fila_superior('preguntas frecuentes')
         y = s.pregunta(y=220, n=1, total=5, texto='¿Tengo que presentar un proyecto?')
-        s.respuesta(y + 72, 'No.', 'Mostrá tu proyecto solo si querés.')
+        s.respuesta(y + GAP_TITULO_PANEL, 'No.', 'Mostrá tu proyecto solo si querés.')
         s.pie('projects showcase · 18/12 · 18:00')
 
     c.logo_grande(entre=1, tratamiento='contorno')
@@ -342,7 +342,10 @@ class Slide:
         # el borde inferior de la tinta (con descendentes) termina justo en el margen
         y = self.h - M - self.tb.mono(24).getbbox('gjpqy();')[3]
         if firma:
-            self.text((M, y), 'programaconnosotros.com', self.tb.mono(24), MUTED)
+            # firma a la derecha salvo que el sponsor o deslizá(); ocupen ese lado (DESIGN.md, sección 7)
+            ff = self.tb.mono(24)
+            fx = M if (sponsor or deslizar) else self.w - M - self.d.textlength('programaconnosotros.com', font=ff)
+            self.text((fx, y), 'programaconnosotros.com', ff, MUTED)
         elif izquierda:
             self.label((M, y + 1), izquierda, size=22)
         if sponsor:
@@ -447,10 +450,11 @@ class Slide:
         y_div = y_head + bot + 32
         y_c = y_div + 48
         y_d = y_c + len(c_lines) * clh + 28
+        # borde inferior real de la última línea (cubre descendentes como ç o j)
         if d_lines:
-            ink = y_d + (len(d_lines) - 1) * dlh + df.getbbox('gjpqy')[3]
+            ink = y_d + (len(d_lines) - 1) * dlh + max(df.getbbox(d_lines[-1])[3], df.getbbox('gjpqy')[3])
         else:
-            ink = y_c + (len(c_lines) - 1) * clh + cf.getbbox('gjpqy')[3] + 8
+            ink = y_c + (len(c_lines) - 1) * clh + max(cf.getbbox(c_lines[-1])[3], cf.getbbox('gjpqy')[3]) + 8
         y_end = ink + PAD_PANEL
         self.panel((x0, y, x1, y_end))
         self.text((x0 + PAD_PANEL, y_head), archivo, hf, MUTED, 0.14)
