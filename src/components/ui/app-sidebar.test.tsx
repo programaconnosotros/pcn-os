@@ -91,7 +91,7 @@ describe('AppSidebar', () => {
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Actividades:8',
       'Recursos:7',
-      'Comunidad:14',
+      'Comunidad:15',
     ]);
     expect(consumeOpenSidebarRequest).not.toHaveBeenCalled();
     unmount();

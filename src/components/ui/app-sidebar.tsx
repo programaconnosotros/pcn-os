@@ -121,6 +121,7 @@ const comunidadItems: NavItem[] = [
   { title: 'Logros', url: '/logros', icon: Trophy },
   { title: 'Galería', url: '/galeria', icon: Image },
   { title: 'Setups', url: '/setups', icon: MonitorSmartphone },
+  { title: 'Empleos', url: '/empleos', icon: BriefcaseBusiness },
   { title: 'Lugares', url: '/lugares', icon: Coffee },
   { title: 'Partners', url: '/partners', icon: Handshake },
   { title: 'Changelog', url: '/changelog', icon: History },
