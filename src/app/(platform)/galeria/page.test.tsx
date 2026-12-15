@@ -408,10 +408,11 @@ describe('/galeria/[id]', () => {
     );
     expect(screen.getByText('10')).toBeInTheDocument();
     // The event the visitor filtered by shows in the breadcrumb.
-    expect(screen.getAllByRole('link', { name: 'Meetup' })[0]).toHaveAttribute(
-      'href',
-      '/galeria?evento=e1',
-    );
+    expect(
+      within(screen.getByRole('navigation', { name: 'breadcrumb' })).getByRole('link', {
+        name: 'meetup',
+      }),
+    ).toHaveAttribute('href', '/galeria?evento=e1');
     expect(screen.getByText('Charla', { selector: 'p' })).toBeInTheDocument();
     expect(jest.mocked(PhotoPeople).mock.calls[0][0].viewer).toEqual({
       id: 'user-1',
