@@ -2,8 +2,23 @@ import type { ConsejoSource } from '@/lib/consejos';
 import { cn } from '@/lib/utils';
 import Link from 'next/link';
 
-// Says plainly that nobody published this consejo by hand: it was picked out automatically from a
-// conversation in the community's WhatsApp group, and links to that conversation on /conversaciones.
+/** The tag every auto-extracted piece carries, alone where there is no room for the whole notice. */
+export function ExtractedBadge({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        'border border-dashed border-pcnGreen-600 px-1 font-mono text-[10px] leading-4 tracking-wider text-pcnGreen uppercase',
+        className,
+      )}
+    >
+      auto-extraído
+    </span>
+  );
+}
+
+// Says plainly that nobody published this consejo or forum thread by hand: it was picked out
+// automatically from a conversation in the community's WhatsApp group, and links to that
+// conversation on /conversaciones.
 export function ExtractedNotice({
   source,
   author,
@@ -20,9 +35,7 @@ export function ExtractedNotice({
         className,
       )}
     >
-      <span className="border border-dashed border-pcnGreen-600 px-1 text-[10px] leading-4 tracking-wider text-pcnGreen uppercase">
-        auto-extraído
-      </span>
+      <ExtractedBadge />
       <span>
         de{' '}
         <Link

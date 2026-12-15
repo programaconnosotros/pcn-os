@@ -288,3 +288,35 @@ it('switches to weekly buckets for long ranges', async () => {
   expect(series.unit).toBe('week');
   expect(series.points.reduce((sum, p) => sum + p.visits, 0)).toBe(9);
 });
+
+it('counts a thread with no author as a member thread, and still leaves admins out', async () => {
+  // Mayo de 2019: ningún otro test crea filas en esa fecha.
+  const quiet = parseMetricsRange({ desde: '2019-05-06', hasta: '2019-05-06' });
+  const [writer, admin] = [await createUser(), await createAdmin()];
+  const categoryId = 'forum-cat-general';
+  const createdAt = at('2019-05-06T15:00:00Z');
+  await prisma.forumPost.createMany({
+    data: [
+      { title: 'De un miembro', content: 'a', categoryId, authorId: writer.id, createdAt },
+      { title: 'De un admin', content: 'b', categoryId, authorId: admin.id, createdAt },
+      {
+        title: 'Sin autor',
+        content: 'c',
+        categoryId,
+        authorId: null,
+        extractedId: `auto-${createdAt.getTime()}`,
+        createdAt,
+      },
+    ],
+  });
+
+  const threads = (result: typeof metrics) =>
+    Object.values(result.usage)
+      .flat()
+      .find((entry) => entry.key === 'forumPosts')?.count;
+  expect(threads(await getProductMetrics(quiet, OWN_HOSTS, { minPageVisitors: 1 }))).toBe(2);
+  expect(
+    threads(await getProductMetrics(quiet, OWN_HOSTS, { includeAdmins: true, minPageVisitors: 1 })),
+  ).toBe(3);
+  await prisma.forumPost.deleteMany({ where: { createdAt } });
+});

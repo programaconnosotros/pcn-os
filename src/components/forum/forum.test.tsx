@@ -16,6 +16,7 @@ import type { ForumPostSummary } from '@/lib/forum';
 import type { ForumCommentNode } from '@/lib/forum-utils';
 import { FAMOUS_FORUMS, FamousForums } from './famous-forums';
 import { ForumComments } from './forum-comments';
+import { ForumExtractedNotice } from './forum-extracted-notice';
 import { ForumPostForm } from './forum-post-form';
 import { ForumPostList } from './forum-post-list';
 import { ForumThreadActions } from './forum-thread-actions';
@@ -36,6 +37,19 @@ jest.mock('@/actions/forum/posts', () => ({
   moderateForumPost: jest.fn(),
 }));
 jest.mock('@/actions/advice/like-advice', () => ({ toggleLike: jest.fn() }));
+jest.mock('@/data/temas-foro-extraidos', () => ({
+  findExtractedTema: (id: string) =>
+    id === 'auto-00abc12'
+      ? {
+          conversation: {
+            date: '2026-12-02',
+            title: 'Prompts con palabras clave',
+            hash: '00abc12',
+            href: '/conversaciones?c=00abc12',
+          },
+        }
+      : undefined,
+}));
 jest.mock('@/actions/forum/engagement', () => ({
   createForumComment: jest.fn(async () => ({ id: 'c' })),
   deleteForumComment: jest.fn(),
@@ -48,6 +62,7 @@ const summary = (overrides: Partial<ForumPostSummary>): ForumPostSummary => ({
   title: 'Monorepos con pnpm',
   isPinned: false,
   isLocked: false,
+  extractedId: null,
   createdAt: new Date(),
   activeAt: new Date(),
   author,
@@ -76,6 +91,60 @@ describe('ForumPostList', () => {
     expect(screen.queryByText(/#ayuda/)).not.toBeInTheDocument();
     rerender(<ForumPostList posts={[]} />);
     expect(screen.getByText('Todavía no hay temas')).toBeInTheDocument();
+  });
+
+  it('tags the auto-extracted threads next to their title, and only those', () => {
+    render(
+      <ForumPostList
+        posts={[summary({ extractedId: 'auto-00abc12' }), summary({ id: 'p2', title: 'A mano' })]}
+      />,
+    );
+    const [extracted, written] = screen.getAllByRole('listitem');
+    expect(within(extracted).getByText('Monorepos con pnpm').parentElement).toHaveTextContent(
+      'Monorepos con pnpmauto-extraído',
+    );
+    // The row is already a link: the tag adds none.
+    expect(within(extracted).getAllByRole('link')).toHaveLength(1);
+    expect(within(written).queryByText('auto-extraído')).not.toBeInTheDocument();
+  });
+
+  it('credits a thread with no author to a community member, in plain text', () => {
+    render(<ForumPostList posts={[summary({ author: null, extractedId: 'auto-00abc12' })]} />);
+    const row = screen.getByRole('listitem');
+    expect(row).toHaveTextContent('por Miembro de la comunidad');
+    expect(row).not.toHaveTextContent('@');
+    expect(within(row).getAllByRole('link')).toHaveLength(1);
+  });
+
+  it('shows the author with an @ when the thread has one', () => {
+    render(<ForumPostList posts={[summary({})]} />);
+    expect(screen.getByRole('listitem')).toHaveTextContent(`por @${author.name}`);
+  });
+});
+
+describe('ForumExtractedNotice', () => {
+  it('says the thread was auto-extracted and links to its conversation', () => {
+    const { container } = render(<ForumExtractedNotice extractedId="auto-00abc12" author="Ana" />);
+    // The tag and the sentence are apart by a gap, not by a space.
+    expect(container).toHaveTextContent(
+      /^auto-extraído ?de una conversación #00abc12\. Ana no lo publicó manualmente\.$/,
+    );
+    const link = screen.getByRole('link', { name: 'una conversación #00abc12' });
+    expect(link).toHaveAttribute('href', '/conversaciones?c=00abc12');
+    expect(link).toHaveAttribute('title', 'Prompts con palabras clave');
+  });
+
+  it('names a community member when the thread has no author', () => {
+    const { container } = render(
+      <ForumExtractedNotice extractedId="auto-00abc12" author="Miembro de la comunidad" />,
+    );
+    expect(container).toHaveTextContent('Miembro de la comunidad no lo publicó manualmente.');
+  });
+
+  it('keeps only the tag when the conversation can no longer be found', () => {
+    const { container } = render(<ForumExtractedNotice extractedId="auto-fffffff" author="Ana" />);
+    expect(container).toHaveTextContent(/^auto-extraído$/);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
 

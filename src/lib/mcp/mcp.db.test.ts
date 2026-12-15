@@ -327,6 +327,25 @@ describe('tools', () => {
     await prisma.forumCategory.delete({ where: { id: category.id } });
   });
 
+  it('returns a null author for a forum thread with no user, inventing no name', async () => {
+    const post = await prisma.forumPost.create({
+      data: {
+        title: 'Tema sin autor',
+        content: 'Texto del tema',
+        categoryId: 'forum-cat-general',
+        extractedId: `auto-${uid()}`,
+        extractedMember: 'Alguien de WhatsApp',
+      },
+    });
+
+    const result = await callTool(token, 'get_forum_post', { id: post.id });
+    expect(result.isError).toBe(false);
+    expect(result.json().author).toBeNull();
+    const list = await callTool(token, 'list_forum_posts', {});
+    expect(list.json().items.find((item: { id: string }) => item.id === post.id).author).toBeNull();
+    await prisma.forumPost.delete({ where: { id: post.id } });
+  });
+
   it('reports a missing row as a tool error, not a crash', async () => {
     const result = await callTool(token, 'get_event', { id: 'no-such-event' });
     expect(result).toMatchObject({ isError: true, text: 'Evento no encontrado' });

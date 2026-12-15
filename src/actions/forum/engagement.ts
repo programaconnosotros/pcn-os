@@ -130,6 +130,8 @@ export async function createForumComment(postId: string, input: ForumCommentForm
       user.id,
     );
   }
+  // A thread with no author (one extracted from a conversation) has nobody to notify: notifyUsers
+  // skips the null recipient.
   if (post.authorId !== parent?.authorId) {
     await notifyUsers(
       [post.authorId],

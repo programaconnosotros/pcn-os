@@ -99,6 +99,23 @@ describe('full-text search in Postgres', () => {
     expect(replies).toContain(`/foro/tema/${post.id}#comentario-${reply.id}`);
   });
 
+  it('finds a thread that has no author', async () => {
+    const word = `zorzal${uniqueId()}`;
+    const post = await prisma.forumPost.create({
+      data: {
+        title: `Tema extraído ${word}`,
+        content: 'Un tema extraído de una conversación.',
+        extractedId: `auto-${uniqueId()}`,
+        categoryId: 'forum-cat-general',
+      },
+    });
+
+    const found = (await search(`extraido ${word}`)).results.find(
+      (r) => r.href === `/foro/tema/${post.id}`,
+    );
+    expect(found?.subtitle).toContain('Miembro de la comunidad');
+  });
+
   it('tolerates a typo and finds consejos by their author', async () => {
     const word = `zorzal${uniqueId()}`;
     const author = await createUser({ name: `Autora ${word}` });

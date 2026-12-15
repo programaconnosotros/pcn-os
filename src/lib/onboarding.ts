@@ -86,7 +86,9 @@ export const getOnboardingSteps = async (userId: string) => {
         select: {
           languages: true,
           eventRegistrations: { where: { cancelledAt: null } },
-          forumPosts: true,
+          // Only the threads they wrote: the ones extracted from their conversations and handed
+          // over by a link on /vinculos are no introduction.
+          forumPosts: { where: { extractedId: null } },
           advice: true,
         },
       },

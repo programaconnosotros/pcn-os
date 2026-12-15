@@ -1,5 +1,6 @@
 import type { NextRequest } from 'next/server';
 import prisma from '@/lib/prisma';
+import { authorName } from '@/lib/forum-utils';
 import { cached } from '@/lib/cache';
 import {
   buildRecommendationEntries,
@@ -282,7 +283,7 @@ const loadDatabaseEntries = async (query: string) => {
           {
             type: 'foro',
             title: post.title,
-            subtitle: `#${post.category.slug} · ${post.author.name}`,
+            subtitle: `#${post.category.slug} · ${authorName(post.author)}`,
             href: `/foro/tema/${post.id}`,
           },
           post.content,

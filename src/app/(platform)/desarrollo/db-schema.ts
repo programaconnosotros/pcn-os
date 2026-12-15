@@ -2651,9 +2651,21 @@ export const dbModels: DbModel[] = [
         type: 'Boolean',
       },
       {
+        name: 'extractedId',
+        type: 'String',
+        unique: true,
+        optional: true,
+      },
+      {
+        name: 'extractedMember',
+        type: 'String',
+        optional: true,
+      },
+      {
         name: 'authorId',
         type: 'String',
         fk: true,
+        optional: true,
       },
       {
         name: 'categoryId',
@@ -3762,7 +3774,7 @@ export const dbRelations: DbRelation[] = [
     from: 'ForumPost',
     to: 'User',
     label: 'author',
-    optional: false,
+    optional: true,
     many: true,
     onDelete: 'Cascade',
   },

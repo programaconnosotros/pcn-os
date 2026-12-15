@@ -6,6 +6,7 @@ import { galleryQuery } from '@/lib/gallery-filters';
 import { visibleGalleryItem } from '@/lib/gallery';
 import { signGallerySrc } from '@/lib/gallery-signing';
 import prisma from '@/lib/prisma';
+import { authorName } from '@/lib/forum-utils';
 import { cached } from '@/lib/cache';
 import { FEED_MODELS } from '@/lib/feed-models';
 import { getEventNames } from '@/lib/event-index';
@@ -389,7 +390,7 @@ const forumItems = async (): Promise<FeedItem[]> => {
     day: toFeedDay(post.createdAt),
     sortKey: post.createdAt.toISOString(),
     title: post.title,
-    meta: post.author.name,
+    meta: authorName(post.author),
     description: `Tema nuevo en ${post.category.name}${
       post._count.comments > 0
         ? ` · ${post._count.comments} ${post._count.comments === 1 ? 'respuesta' : 'respuestas'}`

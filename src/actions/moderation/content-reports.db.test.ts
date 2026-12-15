@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { actAs } from '@/test/db/fixtures';
-import { quickUser } from '@/test/db/actions-fixtures';
+import { quickUser, uid } from '@/test/db/actions-fixtures';
 import { countModerationQueues, listPendingReports } from '@/lib/content-reports';
 import { createForumPost } from '@/actions/forum/posts';
 import { createForumComment } from '@/actions/forum/engagement';
@@ -116,4 +116,30 @@ it('groups the queue by content, survives deleted content and closes reports for
   await expect(
     reportContent({ contentType: 'forum_post', contentId: post.id, reason: 'spam' }),
   ).resolves.toEqual({ success: true });
+});
+
+it('takes a report on a thread with no author, queues it and tells the admins', async () => {
+  const [reporter, admin] = [await quickUser(), await quickUser({ role: 'ADMIN' })];
+  const post = await prisma.forumPost.create({
+    data: {
+      title: 'Tema sin autor',
+      content,
+      categoryId: 'forum-cat-general',
+      extractedId: `auto-${uid()}`,
+    },
+  });
+
+  await actAs(reporter.id);
+  await expect(
+    reportContent({ contentType: 'forum_post', contentId: post.id, reason: 'spam' }),
+  ).resolves.toEqual({ success: true });
+
+  const group = (await listPendingReports()).find((g) => g.contentId === post.id);
+  expect(group?.content).toMatchObject({ href: `/foro/tema/${post.id}` });
+  expect(
+    await prisma.notification.count({ where: { userId: admin.id, type: 'content_reported' } }),
+  ).toBe(1);
+  await actAs(admin.id);
+  await prisma.contentReport.deleteMany({ where: { contentId: post.id } });
+  await prisma.forumPost.delete({ where: { id: post.id } });
 });

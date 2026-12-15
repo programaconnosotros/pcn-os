@@ -2,6 +2,14 @@ import type { ForumCommentRow } from '@/lib/forum';
 
 // Pure helpers for /foro, safe to import from client components.
 
+/** What a thread shows as its author when it has no user: one extracted from a conversation whose
+ * member is not linked on /vinculos. Plain text, with no @ and no link. */
+export const COMMUNITY_MEMBER = 'Miembro de la comunidad';
+
+/** The name a thread shows for its author, or {@link COMMUNITY_MEMBER} when it has none. */
+export const authorName = (author: { name: string } | null | undefined) =>
+  author?.name ?? COMMUNITY_MEMBER;
+
 export type ForumCommentNode = ForumCommentRow & { replies: ForumCommentNode[] };
 
 /** Nest the flat replies under their parents, keeping each level oldest first. */

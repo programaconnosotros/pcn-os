@@ -16,8 +16,10 @@ interface TerminalCardProps {
   command: string;
   title: string;
   description?: string;
-  /** Short facts rendered as chips in the footer, e.g. `4 horas`. */
+  /** Short facts rendered as chips in the footer, e.g. `4 horas`. A long one is trimmed. */
   meta?: string[];
+  /** The chips of `meta` that have to be read complete: these are never trimmed. */
+  wholeMeta?: readonly string[];
   /** Square picture beside the title (a profile photo). Falls back to `initials`. */
   avatar?: { src: string | null; initials: string };
 }
@@ -92,6 +94,7 @@ export async function renderTerminalCard({
   title,
   description,
   meta = [],
+  wholeMeta = [],
   avatar,
 }: TerminalCardProps) {
   const { regular, bold } = await loadFonts();
@@ -208,7 +211,7 @@ export async function renderTerminalCard({
                 whiteSpace: 'nowrap',
               }}
             >
-              {truncate(item, 22)}
+              {wholeMeta.includes(item) ? item : truncate(item, 22)}
             </div>
           ))}
           {/* Three chips fill the footer; the brand is already in the title bar. */}
