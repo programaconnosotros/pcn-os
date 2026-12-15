@@ -5,7 +5,7 @@ import { quickUser, uid } from '@/test/db/actions-fixtures';
 import { hashSecret, newSecret } from '@/lib/oauth/crypto';
 import { OAUTH_TTL } from '@/lib/oauth/config';
 import sharp from 'sharp';
-import { publicFileUrl } from '@/lib/s3';
+import { S3_BUCKET, publicFileUrl, s3Client } from '@/lib/s3';
 import { safeFetch } from '@/lib/safe-fetch';
 import { handleMcpRequest } from './handler';
 import { MCP_TOOLS } from './registry';
@@ -33,28 +33,61 @@ jest.mock('@/lib/email', () => ({
 // react-email loads its renderer with a dynamic import, which Jest can't run without a flag.
 jest.mock('@react-email/render', () => ({ render: jest.fn(async () => '<html></html>') }));
 
-// The bucket, in memory: uploads land here and the tools that take an id check it exists.
+// The bucket, in memory, behind the real S3 client: every command the site sends lands here, keyed
+// by the bucket and key it names, so a form signed for one key and a check of another can't agree.
 const bucket = new Map<string, { body: Buffer; contentType: string }>();
-jest.mock('@/lib/s3', () => ({
-  ...jest.requireActual('@/lib/s3'),
-  putImmutableObject: jest.fn(async (key: string, body: Buffer, contentType: string) => {
-    bucket.set(key, { body, contentType });
-  }),
-  headObject: jest.fn(async (key: string) => {
-    const object = bucket.get(key);
-    return object ? { size: object.body.length, contentType: object.contentType } : null;
-  }),
-  getObjectBuffer: jest.fn(async (key: string) => {
-    const object = bucket.get(key);
-    if (!object) throw new Error('El archivo no existe');
-    return object.body;
-  }),
-  deleteObjectsOrLog: jest.fn(async (keys: string[]) => keys.forEach((key) => bucket.delete(key))),
-  getPresignedPost: jest.fn(async () => ({
-    url: 'https://bucket.s3.example',
-    fields: { key: 'k', Policy: "it's signed" },
-  })),
-}));
+const at = (Bucket: string, Key: string) => `${Bucket}/${Key}`;
+const s3Error = (name: string, status: number) =>
+  Object.assign(new Error('UnknownError'), { name, $metadata: { httpStatusCode: status } });
+
+jest.spyOn(s3Client, 'send').mockImplementation((async (command: {
+  constructor: { name: string };
+  input: Record<string, any>;
+}) => {
+  const { Bucket, Key } = command.input;
+  switch (command.constructor.name) {
+    case 'PutObjectCommand':
+      bucket.set(at(Bucket, Key), {
+        body: command.input.Body,
+        contentType: command.input.ContentType,
+      });
+      return {};
+    case 'HeadObjectCommand': {
+      const object = bucket.get(at(Bucket, Key));
+      if (!object) throw s3Error('NotFound', 404);
+      return { ContentLength: object.body.length, ContentType: object.contentType };
+    }
+    case 'GetObjectCommand': {
+      const object = bucket.get(at(Bucket, Key));
+      if (!object) throw s3Error('NoSuchKey', 404);
+      return { Body: { transformToByteArray: async () => new Uint8Array(object.body) } };
+    }
+    case 'DeleteObjectsCommand':
+      command.input.Delete.Objects.forEach(({ Key: key }: { Key: string }) =>
+        bucket.delete(at(Bucket, key)),
+      );
+      return {};
+    default:
+      throw new Error(`S3 de prueba: ${command.constructor.name} no está simulado`);
+  }
+}) as never);
+
+const stored = (key: string) => bucket.has(at(S3_BUCKET, key));
+
+/**
+ * What S3 does with a presigned POST: the bucket comes from the form's URL, the key and the
+ * Content-Type from its fields (which the signed policy pins), and the file is the last part.
+ */
+const postToS3 = (upload: { url: string; fields: Record<string, string> }, file: Buffer) => {
+  const { hostname } = new URL(upload.url);
+  const formBucket = hostname.split('.s3')[0];
+  const { key, 'Content-Type': contentType, Policy } = upload.fields;
+  const policy = JSON.parse(Buffer.from(Policy, 'base64').toString());
+  expect(policy.conditions).toContainEqual({ key });
+  expect(policy.conditions).toContainEqual({ bucket: formBucket });
+  bucket.set(at(formBucket, key), { body: file, contentType });
+  return 204;
+};
 
 jest.mock('@/lib/safe-fetch', () => ({ safeFetch: jest.fn() }));
 
@@ -619,8 +652,9 @@ describe('tools', () => {
       await callTool(token, 'create_upload_form', { contentType: 'application/pdf' })
     ).json();
     expect(form.id).toMatch(/^media\/.+\.pdf$/);
-    expect(form.curl).toContain(`-F 'Policy=it'\\''s signed'`);
-    expect(form.curl).toContain("-F 'file=@<ruta-del-archivo>' 'https://bucket.s3.example'");
+    expect(form.upload.fields.key).toBe(form.id);
+    expect(form.curl).toContain(`-F 'key=${form.id}'`);
+    expect(form.curl).toContain(`-F 'file=@<ruta-del-archivo>' '${form.upload.url}'`);
 
     const created = await callTool(token, 'create_event', {
       name: `Con flyer ${uid()}`,
@@ -675,7 +709,62 @@ describe('tools', () => {
         .coverPhotoId,
     ).toBe(photoId);
     // The upload is still there for other uses.
-    expect(bucket.has(flyer.id)).toBe(true);
+    expect(stored(flyer.id)).toBe(true);
+  });
+
+  it('takes a file posted to S3 with the upload form, by id and by url, in every tool', async () => {
+    const png = await pngFile();
+    const formFor = async () =>
+      (await callTool(token, 'create_upload_form', { contentType: 'image/png' })).json();
+    const form = await formFor();
+    expect(form.url).toBe(publicFileUrl(form.id));
+
+    const created = await callTool(token, 'create_event', {
+      name: `Flyer por formulario ${uid()}`,
+      description: 'Un evento con flyer subido directo a S3.',
+      date: '2020-02-10T19:00:00-03:00',
+      isOnline: true,
+    });
+    const { id } = created.json();
+
+    // Before the POST the file isn't there, and the error says where it looked.
+    const early = await callTool(token, 'update_event', { id, flyerImages: [form.id] });
+    expect(early.isError).toBe(true);
+    expect(early.text).toContain(
+      `${form.id} no existe en el storage del sitio (bucket ${S3_BUCKET}`,
+    );
+
+    expect(postToS3(form.upload, png)).toBe(204);
+
+    const flyers = async () =>
+      (await prisma.event.findUniqueOrThrow({ where: { id }, select: { flyerImages: true } }))
+        .flyerImages;
+    const byId = await callTool(token, 'update_event', { id, flyerImages: [form.id] });
+    expect(byId.text).not.toContain('no existe');
+    expect(byId.json().updated).toEqual(['flyerImages']);
+    expect(await flyers()).toEqual([form.url]);
+
+    const second = await formFor();
+    postToS3(second.upload, png);
+    const byUrl = await callTool(token, 'update_event', { id, flyerImages: [second.url] });
+    expect(byUrl.isError).toBe(false);
+    expect(await flyers()).toEqual([second.url]);
+
+    const post = await callTool(token, 'create_social_post', {
+      channel: 'INSTAGRAM_POST',
+      title: `Por formulario ${uid()}`,
+      text: 'Con imágenes subidas directo a S3',
+      images: [form.id, second.url],
+    });
+    expect(post.isError).toBe(false);
+    expect(post.json().images).toEqual([form.url, second.url]);
+
+    const photo = await callTool(token, 'add_gallery_photo', {
+      image: second.url,
+      takenAt: '2020-02-10T21:00:00-03:00',
+      eventId: id,
+    });
+    expect(photo.isError).toBe(false);
   });
 
   it('saves, lists, edits and moves along a social media post', async () => {

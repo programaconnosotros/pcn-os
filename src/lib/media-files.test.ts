@@ -1,5 +1,5 @@
 import sharp from 'sharp';
-import { headObject, publicFileUrl } from '@/lib/s3';
+import { S3CheckError, headObject, publicFileUrl, storageLocation } from '@/lib/s3';
 import {
   cleanMedia,
   detectMediaType,
@@ -118,7 +118,7 @@ describe('resolveMediaRef', () => {
     );
     head.mockResolvedValue(null);
     await expect(resolveMediaRef('media/2026-12/gone.png', 'image')).rejects.toThrow(
-      'El archivo media/2026-12/gone.png no existe en el storage del sitio',
+      `El archivo media/2026-12/gone.png no existe en el storage del sitio (${storageLocation()})`,
     );
     head.mockResolvedValue({ size: 10, contentType: 'application/pdf' });
     await expect(resolveMediaRef('media/2026-12/doc.pdf', 'image')).rejects.toThrow(
@@ -126,6 +126,38 @@ describe('resolveMediaRef', () => {
     );
     head.mockResolvedValue({ size: 10, contentType: 'image/png' });
     await expect(resolveMediaRef('media/2026-12/a.png', 'pdf')).rejects.toThrow('no es un PDF');
+  });
+
+  describe('when S3 refuses to look', () => {
+    const fetchSpy = jest.spyOn(global, 'fetch');
+    beforeEach(() =>
+      head.mockRejectedValue(new S3CheckError('media/2026-12/a.png', 'AccessDenied', 403)),
+    );
+    afterAll(() => fetchSpy.mockRestore());
+
+    it('accepts a file the public URL serves', async () => {
+      fetchSpy.mockResolvedValue(
+        new Response(null, { status: 200, headers: { 'content-type': 'image/png' } }),
+      );
+      await expect(resolveMediaRef('media/2026-12/a.png', 'image')).resolves.toBe(
+        publicFileUrl('media/2026-12/a.png'),
+      );
+      expect(fetchSpy).toHaveBeenCalledWith(
+        publicFileUrl('media/2026-12/a.png'),
+        expect.objectContaining({ method: 'HEAD' }),
+      );
+    });
+
+    it('says what S3 and the public URL answered when neither has it', async () => {
+      fetchSpy.mockResolvedValue(new Response(null, { status: 404 }));
+      await expect(resolveMediaRef('media/2026-12/a.png', 'image')).rejects.toThrow(
+        `No se pudo comprobar media/2026-12/a.png (${storageLocation()}): S3 dio AccessDenied (HTTP 403) y la url pública respondió 404`,
+      );
+      fetchSpy.mockRejectedValue(new Error('timeout'));
+      await expect(resolveMediaRef('media/2026-12/a.png', 'image')).rejects.toThrow(
+        'y la url pública no respondió',
+      );
+    });
   });
 
   it('keeps paths of the site only when asked to', async () => {

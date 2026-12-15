@@ -1,5 +1,12 @@
 import sharp from 'sharp';
-import { MAX_IMAGE_BYTES, headObject, keyFromPublicUrl, publicFileUrl } from '@/lib/s3';
+import {
+  MAX_IMAGE_BYTES,
+  S3CheckError,
+  headObject,
+  keyFromPublicUrl,
+  publicFileUrl,
+  storageLocation,
+} from '@/lib/s3';
 
 // Files an admin (or Claude, through the MCP server) uploads to use somewhere else on the site: an
 // event flyer, a gallery photo, the pieces of a social media post. Each one gets its own key under
@@ -88,6 +95,49 @@ export const mediaRefKey = (ref: string): string | null => {
   return key;
 };
 
+/** Status and type the public URL (CloudFront) gives for a key; a null status if it can't be reached. */
+async function headPublicFile(key: string) {
+  try {
+    const response = await fetch(publicFileUrl(key), {
+      method: 'HEAD',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000),
+    });
+    return {
+      status: response.status,
+      contentType: response.ok ? response.headers.get('content-type') : null,
+    };
+  } catch {
+    return { status: null, contentType: null };
+  }
+}
+
+/**
+ * The type of a stored file, or an error that names the key, bucket and region it looked in. When
+ * S3 won't answer (a 403 for a missing permission, a region mismatch) the public URL decides, and
+ * the S3 error goes to the server log: a file that is online isn't refused because of how the
+ * server looks at it.
+ */
+async function headMedia(key: string): Promise<{ contentType: string | null }> {
+  let head;
+  try {
+    head = await headObject(key);
+  } catch (error) {
+    if (!(error instanceof S3CheckError)) throw error;
+    console.error('media: HeadObject falló, se prueba la url pública', error);
+    const cdn = await headPublicFile(key);
+    if (cdn.status !== null && cdn.status < 400) return cdn;
+    const cdnAnswer = cdn.status ? `respondió ${cdn.status}` : 'no respondió';
+    throw new Error(
+      `No se pudo comprobar ${key} (${storageLocation()}): S3 dio ${error.code}${error.status ? ` (HTTP ${error.status})` : ''} y la url pública ${cdnAnswer}`,
+    );
+  }
+  if (!head) {
+    throw new Error(`El archivo ${key} no existe en el storage del sitio (${storageLocation()})`);
+  }
+  return head;
+}
+
 /**
  * The public URL of a file stored in the bucket, from its id or URL, after checking that it exists
  * and is the kind of file asked for. A path of the site (`/flyers/x.png`, files of /public) is kept
@@ -106,9 +156,8 @@ export async function resolveMediaRef(
       `"${ref.slice(0, 80)}" no es un archivo del sitio: subilo primero con upload_file y usá su id o url`,
     );
   }
-  const head = await headObject(key);
-  if (!head) throw new Error(`El archivo ${key} no existe en el storage del sitio`);
-  const headKind = head.contentType ? mediaKindOf(head.contentType) : null;
+  const head = await headMedia(key);
+  const headKind = head.contentType ? mediaKindOf(head.contentType.split(';')[0].trim()) : null;
   if (headKind !== kind) {
     throw new Error(
       kind === 'pdf' ? `${key} no es un PDF` : `${key} no es una imagen (JPG, PNG, WebP o GIF)`,
