@@ -18,9 +18,13 @@ export const dialogContentClassName = cn(
   'focus-visible:outline-hidden',
 );
 
-// Header: title reads as a prompt, with a dashed rule separating it from the body.
-export const dialogHeaderClassName =
-  'flex flex-col gap-1.5 border-b border-dashed border-pcnGreen-200 pb-3 pr-10 text-left';
+// Header: title reads as a prompt, with a dashed rule separating it from the body. The right
+// padding keeps the title clear of the close key; a centered header (`text-center`) pads both
+// sides the same, or its text would center on a box shifted left of the panel's middle.
+export const dialogHeaderClassName = cn(
+  'flex flex-col gap-1.5 border-b border-dashed border-pcnGreen-200 pb-3 pr-10 text-left',
+  '[&.text-center]:px-10',
+);
 
 export const dialogFooterClassName =
   'flex flex-col-reverse gap-2 border-t border-dashed border-pcnGreen-200 pt-4 sm:flex-row sm:justify-end';
@@ -28,6 +32,8 @@ export const dialogFooterClassName =
 export const dialogTitleClassName = cn(
   'font-mono text-base font-semibold leading-snug tracking-tight text-pcnGreen text-glow',
   "before:mr-2 before:text-pcnGreen-500 before:content-['>']",
+  // A centered title drops the prompt: the `>` would push the line off center.
+  '[.text-center>&]:before:content-none [&.text-center]:before:content-none',
 );
 
 export const dialogDescriptionClassName = 'font-mono text-xs leading-relaxed text-pcnGreen-700';
