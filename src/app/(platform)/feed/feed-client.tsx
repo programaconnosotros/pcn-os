@@ -4,7 +4,7 @@ import { EmptyState } from '@/components/empty-state';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRealtimeRefresh } from '@/components/realtime/realtime-refresh';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
@@ -19,63 +19,79 @@ import { FeedNewsRow } from './feed-news-row';
 import { FeedPulse, FeedPulseStrip, shiftDay } from './feed-pulse';
 import { useFeedCursor, useNewSinceLastVisit } from './use-feed-navigation';
 
-const KINDS: Record<FeedKind, { label: string; tag: string; className: string }> = {
-  evento: { label: 'eventos', tag: 'evento', className: 'border-rose-400/50 text-rose-300' },
-  charla: { label: 'charlas', tag: 'charla', className: 'border-fuchsia-400/50 text-fuchsia-300' },
-  fotos: { label: 'fotos', tag: 'galería', className: 'border-lime-400/50 text-lime-300' },
-  setup: { label: 'setups', tag: 'setup', className: 'border-amber-400/50 text-amber-300' },
-  proyecto: { label: 'proyectos', tag: 'proyecto', className: 'border-pink-400/50 text-pink-300' },
-  conversacion: {
-    label: 'conversaciones',
-    tag: 'whatsapp',
-    className: 'border-sky-400/50 text-sky-300',
-  },
-  changelog: {
-    label: 'plataforma',
-    tag: 'changelog',
-    className: 'border-pcnGreen-200 text-pcnGreen-700',
-  },
-  desarrollo: {
-    label: 'desarrollo',
-    tag: 'nuevo dev',
-    className: 'border-violet-400/50 text-violet-300',
-  },
-  foro: { label: 'foro', tag: 'foro', className: 'border-cyan-400/50 text-cyan-300' },
-  consejo: {
-    label: 'consejos',
-    tag: 'consejo',
-    className: 'border-emerald-400/50 text-emerald-300',
-  },
-  anuncio: { label: 'anuncios', tag: 'anuncio', className: 'border-orange-400/50 text-orange-300' },
-  noticia: { label: 'noticias', tag: 'noticia', className: 'border-red-300/50 text-red-200' },
-  testimonio: {
-    label: 'testimonios',
-    tag: 'testimonio',
-    className: 'border-yellow-300/50 text-yellow-200',
-  },
-  lugar: { label: 'lugares', tag: 'lugar', className: 'border-teal-400/50 text-teal-300' },
-  empleo: { label: 'empleos', tag: 'empleo', className: 'border-blue-400/50 text-blue-300' },
-  miembros: {
-    label: 'miembros',
-    tag: 'bienvenida',
-    className: 'border-indigo-400/50 text-indigo-300',
-  },
-  video: { label: 'videos', tag: 'video', className: 'border-red-400/50 text-red-300' },
-  lectura: { label: 'lecturas', tag: 'lectura', className: 'border-stone-300/50 text-stone-200' },
-  curso: { label: 'cursos', tag: 'curso', className: 'border-green-400/50 text-green-300' },
-  serie: { label: 'series', tag: 'serie', className: 'border-purple-400/50 text-purple-300' },
-  influencer: {
-    label: 'influencers',
-    tag: 'influencer',
-    className: 'border-slate-300/50 text-slate-200',
-  },
-  opinion: { label: 'opiniones', tag: 'opinión', className: 'border-sky-300/50 text-sky-200' },
-  insignia: {
-    label: 'insignias',
-    tag: 'insignia',
-    className: 'border-amber-300/50 text-amber-200',
-  },
-};
+// `plural` names several items of a kind where the filter's label doesn't ("2 plataforma más").
+const KINDS: Record<FeedKind, { label: string; tag: string; className: string; plural?: string }> =
+  {
+    evento: { label: 'eventos', tag: 'evento', className: 'border-rose-400/50 text-rose-300' },
+    charla: {
+      label: 'charlas',
+      tag: 'charla',
+      className: 'border-fuchsia-400/50 text-fuchsia-300',
+    },
+    fotos: { label: 'fotos', tag: 'galería', className: 'border-lime-400/50 text-lime-300' },
+    setup: { label: 'setups', tag: 'setup', className: 'border-amber-400/50 text-amber-300' },
+    proyecto: {
+      label: 'proyectos',
+      tag: 'proyecto',
+      className: 'border-pink-400/50 text-pink-300',
+    },
+    conversacion: {
+      label: 'conversaciones',
+      tag: 'whatsapp',
+      className: 'border-sky-400/50 text-sky-300',
+    },
+    changelog: {
+      label: 'plataforma',
+      plural: 'novedades de la plataforma',
+      tag: 'changelog',
+      className: 'border-pcnGreen-200 text-pcnGreen-700',
+    },
+    desarrollo: {
+      label: 'desarrollo',
+      plural: 'primeras contribuciones',
+      tag: 'nuevo dev',
+      className: 'border-violet-400/50 text-violet-300',
+    },
+    foro: { label: 'foro', tag: 'foro', className: 'border-cyan-400/50 text-cyan-300' },
+    consejo: {
+      label: 'consejos',
+      tag: 'consejo',
+      className: 'border-emerald-400/50 text-emerald-300',
+    },
+    anuncio: {
+      label: 'anuncios',
+      tag: 'anuncio',
+      className: 'border-orange-400/50 text-orange-300',
+    },
+    noticia: { label: 'noticias', tag: 'noticia', className: 'border-red-300/50 text-red-200' },
+    testimonio: {
+      label: 'testimonios',
+      tag: 'testimonio',
+      className: 'border-yellow-300/50 text-yellow-200',
+    },
+    lugar: { label: 'lugares', tag: 'lugar', className: 'border-teal-400/50 text-teal-300' },
+    empleo: { label: 'empleos', tag: 'empleo', className: 'border-blue-400/50 text-blue-300' },
+    miembros: {
+      label: 'miembros',
+      tag: 'bienvenida',
+      className: 'border-indigo-400/50 text-indigo-300',
+    },
+    video: { label: 'videos', tag: 'video', className: 'border-red-400/50 text-red-300' },
+    lectura: { label: 'lecturas', tag: 'lectura', className: 'border-stone-300/50 text-stone-200' },
+    curso: { label: 'cursos', tag: 'curso', className: 'border-green-400/50 text-green-300' },
+    serie: { label: 'series', tag: 'serie', className: 'border-purple-400/50 text-purple-300' },
+    influencer: {
+      label: 'influencers',
+      tag: 'influencer',
+      className: 'border-slate-300/50 text-slate-200',
+    },
+    opinion: { label: 'opiniones', tag: 'opinión', className: 'border-sky-300/50 text-sky-200' },
+    insignia: {
+      label: 'insignias',
+      tag: 'insignia',
+      className: 'border-amber-300/50 text-amber-200',
+    },
+  };
 
 type Filter = 'todo' | FeedKind;
 
@@ -101,6 +117,23 @@ const itemTime = (sortKey: string) => {
 };
 
 const dayAnchor = (day: string) => `feed-dia-${day}`;
+
+// A day with more than this many items of one kind (plus one: hiding a single item isn't worth a
+// row) shows the first ones and folds the rest behind a "N más" row.
+const PER_KIND_PER_DAY = 3;
+
+/** Where a day's folded kind can be opened (or closed again), drawn after the row it belongs to. */
+interface Fold {
+  key: string;
+  kind: FeedKind;
+  hidden: number;
+  expanded: boolean;
+}
+
+interface DayRow {
+  item: FeedItem;
+  fold?: Fold;
+}
 
 const dayLabel = (day: string, today: string) => {
   if (day === today) return 'hoy';
@@ -164,6 +197,49 @@ function FeedRow({ item, canHide }: { item: FeedItem; canHide: boolean }) {
     <div className={cn(ruledCellClassName, 'relative')}>
       {link}
       <HideFeedItemButton item={item} className="absolute top-3 right-3" />
+    </div>
+  );
+}
+
+/** The row that opens the rest of a day's kind, hung from the rail like the items. */
+function FoldRow({
+  fold,
+  kind,
+  onToggle,
+}: {
+  fold: Fold;
+  kind: { label: string; className: string; plural?: string };
+  onToggle: () => void;
+}) {
+  const noun = kind.plural ?? kind.label;
+  return (
+    <div className="relative grid">
+      <span
+        aria-hidden
+        className={cn(
+          'absolute top-1/2 -left-4 size-[7px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed bg-black',
+          kind.className,
+        )}
+      />
+      <button
+        type="button"
+        aria-expanded={fold.expanded}
+        onClick={onToggle}
+        className="flex group items-center gap-2 border-r border-b border-pcnGreen-200 px-3 py-2 text-left font-mono text-[11px] text-muted-foreground transition-colors hover:bg-pcnGreen/[0.04] hover:text-pcnGreen"
+      >
+        <span className={cn('border border-dashed px-1 leading-4 tabular-nums', kind.className)}>
+          {fold.expanded ? '−' : '+'}
+          {fold.hidden}
+        </span>
+        {fold.expanded ? `mostrar menos ${noun}` : `${fold.hidden} ${noun} más de este día`}
+        <ChevronDown
+          aria-hidden
+          className={cn(
+            'ml-auto size-3.5 transition-transform group-hover:translate-y-0.5',
+            fold.expanded && 'rotate-180 group-hover:-translate-y-0.5',
+          )}
+        />
+      </button>
     </div>
   );
 }
@@ -251,18 +327,50 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
     [items, filter],
   );
 
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const toggleFold = (key: string) =>
+    setExpanded((keys) => {
+      const next = new Set(keys);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+
+  // Each day with its rows, a kind that fills the day folded after its first few. Filtering by a
+  // kind shows it whole: that's what the reader asked to see.
   const byDay = useMemo(() => {
     const groups = new Map<string, FeedItem[]>();
     for (const item of visible) groups.set(item.day, [...(groups.get(item.day) ?? []), item]);
-    return [...groups.entries()];
-  }, [visible]);
+    return [...groups.entries()].map(([day, dayItems]) => {
+      const totals = new Map<FeedKind, number>();
+      for (const item of dayItems) totals.set(item.kind, (totals.get(item.kind) ?? 0) + 1);
+      const seen = new Map<FeedKind, number>();
+      const rows: DayRow[] = [];
+      for (const item of dayItems) {
+        const total = totals.get(item.kind)!;
+        const index = (seen.get(item.kind) ?? 0) + 1;
+        seen.set(item.kind, index);
+        if (filter !== 'todo' || total <= PER_KIND_PER_DAY + 1) {
+          rows.push({ item });
+          continue;
+        }
+        const key = `${day}:${item.kind}`;
+        const open = expanded.has(key);
+        if (!open && index > PER_KIND_PER_DAY) continue;
+        const fold = { key, kind: item.kind, hidden: total - PER_KIND_PER_DAY, expanded: open };
+        const last = open ? index === total : index === PER_KIND_PER_DAY;
+        rows.push(last ? { item, fold } : { item });
+      }
+      return { day, total: dayItems.length, rows };
+    });
+  }, [visible, filter, expanded]);
+  const shown = byDay.flatMap(({ rows }) => rows.map(({ item }) => item));
 
   const newIds = useNewSinceLastVisit(items);
   // The line between what's new and what was already there, drawn after the last new item, only
   // when there's something older below it.
-  const visibleNew = visible.filter((item) => newIds.has(item.id));
+  const shownNew = shown.filter((item) => newIds.has(item.id));
   const lastNewId =
-    visibleNew.length > 0 && visibleNew.length < visible.length ? visibleNew.at(-1)!.id : null;
+    shownNew.length > 0 && shownNew.length < shown.length ? shownNew.at(-1)!.id : null;
 
   const feedRef = useRef<HTMLDivElement>(null);
   useFeedCursor(feedRef);
@@ -374,7 +482,7 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                     <span className="absolute -left-px h-16 w-[3px] animate-feed-signal bg-linear-to-b from-transparent via-pcnGreen to-transparent opacity-0 shadow-[0_0_10px_rgba(4,244,190,0.8)] motion-reduce:hidden" />
                   </span>
 
-                  {byDay.map(([day, dayItems]) => (
+                  {byDay.map(({ day, total, rows }) => (
                     <section
                       key={day}
                       id={dayAnchor(day)}
@@ -393,10 +501,10 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                           aria-hidden
                           className="h-px flex-1 bg-linear-to-r from-pcnGreen-400 to-transparent"
                         />
-                        <span className="tabular-nums">[{dayItems.length}]</span>
+                        <span className="tabular-nums">[{total}]</span>
                       </h2>
                       <RuledGrid className="grid-cols-1">
-                        {dayItems.map((item) => {
+                        {rows.map(({ item, fold }) => {
                           const kind = KINDS[item.kind];
                           const isNew = newIds.has(item.id);
                           const time = itemTime(item.sortKey);
@@ -466,6 +574,14 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                                   )}
                                 </div>
                               </div>
+
+                              {fold && (
+                                <FoldRow
+                                  fold={fold}
+                                  kind={KINDS[fold.kind]}
+                                  onToggle={() => toggleFold(fold.key)}
+                                />
+                              )}
 
                               {item.id === lastNewId && (
                                 <div

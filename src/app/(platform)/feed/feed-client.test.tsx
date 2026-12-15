@@ -329,4 +329,48 @@ describe('FeedClient', () => {
     await user.keyboard('{Escape}');
     expect(cursor()).toBeNull();
   });
+
+  it('folds a kind that fills a day after its first few and opens it in place', async () => {
+    const user = userEvent.setup();
+    const chats: FeedItem[] = Array.from({ length: 6 }, (_, i) => ({
+      id: `chat-${i}`,
+      kind: 'conversacion',
+      day: '2025-03-10',
+      sortKey: `2025-03-10T1${9 - i}:00`,
+      title: `Charla ${i}`,
+      href: `/conversaciones/${i}`,
+    }));
+    renderInPlatform(<FeedClient items={[...chats, items[0]]} today="2025-03-10" />);
+    const titles = () =>
+      screen.queryAllByRole('link', { name: /Charla \d/ }).map((l) => l.textContent);
+
+    expect(titles()).toHaveLength(3);
+    expect(screen.getByText('[7]')).toBeInTheDocument();
+    // Other kinds of the same day still show.
+    expect(screen.getByRole('link', { name: /Meetup de marzo/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /3 conversaciones más de este día/ }));
+    expect(titles()).toHaveLength(6);
+    await user.click(screen.getByRole('button', { name: /mostrar menos conversaciones/ }));
+    expect(titles()).toHaveLength(3);
+
+    // Filtering by the kind shows it whole.
+    await user.click(screen.getByRole('tab', { name: /conversaciones/ }));
+    expect(titles()).toHaveLength(6);
+    expect(screen.queryByRole('button', { name: /más de este día/ })).not.toBeInTheDocument();
+  });
+
+  it("doesn't fold a kind for a single extra item", () => {
+    const chats: FeedItem[] = Array.from({ length: 4 }, (_, i) => ({
+      id: `chat-${i}`,
+      kind: 'conversacion',
+      day: '2025-03-10',
+      sortKey: `2025-03-10T1${9 - i}:00`,
+      title: `Charla ${i}`,
+      href: `/conversaciones/${i}`,
+    }));
+    renderInPlatform(<FeedClient items={chats} today="2025-03-10" />);
+    expect(screen.getAllByRole('link', { name: /Charla \d/ })).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: /más de este día/ })).not.toBeInTheDocument();
+  });
 });

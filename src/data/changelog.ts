@@ -25,7 +25,7 @@ export const changelog: ChangelogEntry[] = [
     area: 'feed',
     title: 'El feed, como un log de la comunidad',
     description:
-      'Arriba de /feed está el pulso de la comunidad: lo que pasó hoy y en la semana, los días seguidos con algo nuevo, un mapa de actividad de las últimas semanas (tocás un día y te lleva) y de qué está hecho el feed (tocás un tipo y lo filtra). El feed se lee como un `git log`: cada cosa cuelga de una línea con un punto del color de su tipo, su hora y su hash. Lo que llegó desde tu última visita viene marcado como nuevo, con una línea que separa lo que ya viste, y con el teclado lo recorrés como en vim: `j` y `k` para moverte, `enter` para abrir.',
+      'Arriba de /feed está el pulso de la comunidad: lo que pasó hoy y en la semana, los días seguidos con algo nuevo, un mapa de actividad de las últimas semanas (tocás un día y te lleva) y de qué está hecho el feed (tocás un tipo y lo filtra). El feed se lee como un `git log`: cada cosa cuelga de una línea con un punto del color de su tipo, su hora y su hash. Lo que llegó desde tu última visita viene marcado como nuevo, con una línea que separa lo que ya viste, y con el teclado lo recorrés como en vim: `j` y `k` para moverte, `enter` para abrir. Y si un día trae muchas cosas del mismo tipo, se ven las primeras y el resto se abre con "N más de este día".',
     authors: ['agustin-sanc'],
     href: '/feed',
   },
