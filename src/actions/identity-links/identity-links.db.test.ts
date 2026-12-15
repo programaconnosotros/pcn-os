@@ -4,7 +4,7 @@ import { setIdentityLink } from '@/actions/identity-links/set-identity-link';
 import { members } from '@/data/whatsapp-conversations/members';
 import { HISTORIA_PEOPLE } from '@/components/historia/people';
 import { actAs } from '@/test/db/fixtures';
-import { expiredModel, quickUser, uid } from '@/test/db/actions-fixtures';
+import { expiredModel, quickUser, uid, waitUntilBlocked } from '@/test/db/actions-fixtures';
 
 // Vínculos entre identidades externas (WhatsApp, GitHub, artículos, /historia) y usuarios,
 // contra Postgres real.
@@ -241,6 +241,44 @@ describe('setIdentityLink and the extracted forum threads', () => {
   });
 });
 
+describe('setIdentityLink and a thread being edited', () => {
+  it('keeps the date of an edit that lands while the thread changes hands', async () => {
+    await asAdmin();
+    const user = await quickUser();
+    const name = members[3].name;
+    const written = new Date('2026-12-02T12:00:00Z');
+    const post = await prisma.forumPost.create({
+      data: {
+        title: 'Un tema',
+        content: 'Texto',
+        categoryId: 'forum-cat-general',
+        extractedId: `auto-${uid()}`,
+        extractedMember: name,
+        createdAt: written,
+        updatedAt: written,
+      },
+    });
+    let linking: Promise<unknown> = Promise.resolve();
+
+    // An edit in progress: it holds the row, the link request arrives, then the edit commits.
+    await prisma.$transaction(async (tx) => {
+      await tx.forumPost.update({ where: { id: post.id }, data: { title: 'Un tema, editado' } });
+      linking = setIdentityLink({ source: 'whatsapp', externalName: name, userId: user.id });
+      linking.catch(() => {});
+      await waitUntilBlocked(tx);
+    });
+    await linking;
+
+    const after = await prisma.forumPost.findUniqueOrThrow({ where: { id: post.id } });
+    expect(after.authorId).toBe(user.id);
+    expect(after.title).toBe('Un tema, editado');
+    // The edit's date, not the one the thread had before it.
+    expect(after.updatedAt.getTime()).toBeGreaterThan(written.getTime());
+    await prisma.identityLink.deleteMany({ where: { source: 'whatsapp', externalName: name } });
+    await prisma.forumPost.delete({ where: { id: post.id } });
+  }, 20_000);
+});
+
 describe('setIdentityLink and an account being deactivated', () => {
   it('waits for whoever holds the user row and refuses the account once it is deactivated', async () => {
     await asAdmin();
@@ -258,7 +296,8 @@ describe('setIdentityLink and an account being deactivated', () => {
         },
       );
       linking.catch(() => {});
-      await new Promise((resolve) => setTimeout(resolve, 700));
+      // The link request passed its early check and is now waiting for the row.
+      await waitUntilBlocked(tx);
       expect(settled).toBe(false);
       await tx.user.update({ where: { id: user.id }, data: { deactivatedAt: new Date() } });
     });

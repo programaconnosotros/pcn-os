@@ -21,6 +21,7 @@ describe('/foro/tema/[id] OG image', () => {
       command: 'cat tema.md --por "Ana"',
       title: 'Monorepos con pnpm',
       meta: ['@Ana', '2 respuestas'],
+      wholeMeta: ['Miembro de la comunidad'],
     });
     expect(alt).toMatch(/programaConNosotros/);
   });
@@ -38,6 +39,7 @@ describe('/foro/tema/[id] OG image', () => {
       command: 'cat tema.md --por "Miembro de la comunidad"',
       title: 'Un tema extraído',
       meta: ['Miembro de la comunidad', '1 respuesta'],
+      wholeMeta: ['Miembro de la comunidad'],
     });
   });
 

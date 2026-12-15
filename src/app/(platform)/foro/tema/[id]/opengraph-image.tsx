@@ -22,5 +22,7 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           `${replies} ${replies === 1 ? 'respuesta' : 'respuestas'}`,
         ]
       : [],
+    // One character over what a chip shows: it is the whole attribution, never trimmed.
+    wholeMeta: [COMMUNITY_MEMBER],
   });
 }

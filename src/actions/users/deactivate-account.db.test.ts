@@ -1,6 +1,6 @@
 import prisma from '@/lib/prisma';
 import { actAs, createUser } from '@/test/db/fixtures';
-import { quickUser, sessionCookie, uid } from '@/test/db/actions-fixtures';
+import { quickUser, sessionCookie, uid, waitUntilBlocked } from '@/test/db/actions-fixtures';
 import { createTestEvent, daysFromNow } from '@/test/db/content-fixtures';
 import { DEACTIVATED_EMAIL_DOMAIN } from '@/lib/active-user';
 import { findSession } from '@/lib/session';
@@ -224,7 +224,8 @@ it('waits for a link being written to the account, and then removes it too', asy
     await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${member.id} FOR UPDATE`;
     leaving = deactivateAccount({ password: PASSWORD, confirmation: 'desactivar' });
     leaving.catch(() => {});
-    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    // The deactivation reached its lock on the user row and is waiting for this transaction.
+    await waitUntilBlocked(tx);
     await tx.identityLink.create({
       data: { source: 'github', externalName: login, userId: member.id },
     });

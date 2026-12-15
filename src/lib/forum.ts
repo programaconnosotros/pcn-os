@@ -17,7 +17,10 @@ const FORUM_MODELS = [
 /**
  * Hands the threads extracted from the conversations that match `where` to `authorId`, or to
  * nobody. One by one, each keeping its own `updatedAt`: whose thread it is changing is not an
- * edit, and the thread page reads "editado" from that date. A thread deleted meanwhile is skipped.
+ * edit, and the thread page reads "editado" from that date. Each row is locked before its date is
+ * read, like `lockEvent` and `lockUser` do, so an edit that lands in between is not undone: the
+ * date written back is the one the row holds once nobody else is changing it. A thread deleted
+ * meanwhile is skipped.
  */
 export const setExtractedThreadsAuthor = async (
   tx: TransactionClient,
@@ -26,10 +29,16 @@ export const setExtractedThreadsAuthor = async (
 ) => {
   const threads = await tx.forumPost.findMany({
     where: { ...where, extractedId: { not: null } },
-    select: { id: true, updatedAt: true },
+    select: { id: true },
   });
-  for (const { id, updatedAt } of threads) {
-    await tx.forumPost.updateMany({ where: { id }, data: { authorId, updatedAt } });
+  for (const { id } of threads) {
+    await tx.$queryRaw`SELECT id FROM "ForumPost" WHERE id = ${id} FOR UPDATE`;
+    const thread = await tx.forumPost.findUnique({ where: { id }, select: { updatedAt: true } });
+    if (!thread) continue;
+    await tx.forumPost.updateMany({
+      where: { id },
+      data: { authorId, updatedAt: thread.updatedAt },
+    });
   }
 };
 

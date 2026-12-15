@@ -19,7 +19,8 @@ const linkedBefore = (previous: { userId: string } | null) => {
     fn(prismaMock)) as any);
   prismaMock.identityLink.findUnique.mockResolvedValue(previous as any);
   prismaMock.identityLink.deleteMany.mockResolvedValue({ count: previous ? 1 : 0 });
-  prismaMock.forumPost.findMany.mockResolvedValue([{ id: 'thread-1', updatedAt: WRITTEN }] as any);
+  prismaMock.forumPost.findMany.mockResolvedValue([{ id: 'thread-1' }] as any);
+  prismaMock.forumPost.findUnique.mockResolvedValue({ updatedAt: WRITTEN } as any);
 };
 const WRITTEN = new Date('2026-12-02T12:00:00Z');
 
@@ -199,7 +200,7 @@ describe('setIdentityLink and the extracted forum threads', () => {
 
     expect(prismaMock.forumPost.findMany).toHaveBeenCalledWith({
       where: { extractedMember: 'Agustín Sánchez', extractedId: { not: null } },
-      select: { id: true, updatedAt: true },
+      select: { id: true },
     });
     expect(prismaMock.forumPost.updateMany).toHaveBeenCalledWith(handedTo('user-2'));
     expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
