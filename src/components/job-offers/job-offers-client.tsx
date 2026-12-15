@@ -288,7 +288,7 @@ export function JobOffersClient({
                   {offer.imported && offer.sourceUrl ? (
                     <Button asChild variant="outline" size="sm">
                       <a href={offer.sourceUrl} target="_blank" rel="noopener noreferrer">
-                        Ver publicación original
+                        verPublicacionOriginal();
                         <ArrowUpRight className="ml-1 size-3.5" />
                       </a>
                     </Button>

@@ -133,7 +133,7 @@ describe('JobOffersClient', () => {
     expect(within(card).queryByText('Admin')).not.toBeInTheDocument();
     expect(within(card).getByText('USD 120k–150k')).toBeInTheDocument();
     expect(within(card).getByText('desde LATAM')).toBeInTheDocument();
-    expect(within(card).getByRole('link', { name: /Ver publicación original/ })).toHaveAttribute(
+    expect(within(card).getByRole('link', { name: /verPublicacionOriginal\(\);/ })).toHaveAttribute(
       'href',
       url,
     );

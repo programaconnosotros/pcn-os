@@ -54,7 +54,7 @@ export const changelog: ChangelogEntry[] = [
     area: 'empleos',
     title: 'Ofertas de otras bolsas en /empleos',
     description:
-      'Además de las búsquedas que publican miembros, /empleos suma posiciones de ingeniería que encontramos en otras bolsas. Cada una dice de dónde salió, el rango de salario y si toma gente desde Latinoamérica cuando se sabe, y lleva a la publicación original con "Ver publicación original". Cuando la búsqueda se cierra, la oferta sale de la lista.',
+      'Además de las búsquedas que publican miembros, /empleos suma posiciones de ingeniería que encontramos en otras bolsas. Cada una dice de dónde salió, el rango de salario y si toma gente desde Latinoamérica cuando se sabe, y lleva a la publicación original con "verPublicacionOriginal();". Cuando la búsqueda se cierra, la oferta sale de la lista.',
     authors: ['agustin-sanc'],
     href: '/empleos',
   },
