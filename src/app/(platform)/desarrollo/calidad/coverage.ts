@@ -58,7 +58,7 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
       lines: 97.1,
       statements: 96.4,
       functions: 95.2,
-      branches: 92.3,
+      branches: 92.4,
     },
     {
       folder: 'src/app',

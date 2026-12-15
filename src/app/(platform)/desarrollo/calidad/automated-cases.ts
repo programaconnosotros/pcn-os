@@ -5371,7 +5371,7 @@ export const automatedSuites: AutomatedSuite[] = [
       ],
       [
         'TC-PLT-A169',
-        'SoftwareRecommendationsPage › filters by name, description, category or tag and clears an empty search',
+        'SoftwareRecommendationsPage › filters by name, description, category or tag, ignoring accents, and clears an empty search',
       ],
       [
         'TC-PLT-A170',
@@ -6224,7 +6224,10 @@ export const automatedSuites: AutomatedSuite[] = [
         'TC-PLT-A234',
         '/software-recomendado › links every app to its site, marking the free and popular ones',
       ],
-      ['TC-PLT-A235', '/software-recomendado › searches by name, description, category or tag'],
+      [
+        'TC-PLT-A235',
+        '/software-recomendado › searches by name, description, category or tag, ignoring accents',
+      ],
       ['TC-PLT-A236', '/software-recomendado › shows an empty state that clears the search'],
       ['TC-PLT-A237', '/software-recomendado › uses the software section card for link previews'],
       ['TC-PLT-A238', '/software-recomendado › shows only placeholders while loading'],

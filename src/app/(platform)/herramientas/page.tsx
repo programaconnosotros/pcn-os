@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
 import { SearchBar } from '@/components/ui/search-bar';
 import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
+import { normalize } from '@/lib/search-highlight';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import {
   softwareRecommendations,
@@ -106,12 +107,12 @@ function RecommendationsList({ header, recommendations }: RecommendationsListPro
   const [activeTab, setActiveTab] = useState<SoftwareType>('app');
 
   const matches = (software: SoftwareRecommendation) => {
-    const searchLower = searchTerm.toLowerCase();
+    const searchLower = normalize(searchTerm);
     return (
-      software.name.toLowerCase().includes(searchLower) ||
-      software.description.toLowerCase().includes(searchLower) ||
-      software.category.toLowerCase().includes(searchLower) ||
-      software.tags.some((tag) => tag.toLowerCase().includes(searchLower))
+      normalize(software.name).includes(searchLower) ||
+      normalize(software.description).includes(searchLower) ||
+      normalize(software.category).includes(searchLower) ||
+      software.tags.some((tag) => normalize(tag).includes(searchLower))
     );
   };
   const matchesIn = (tab: SoftwareType) =>
