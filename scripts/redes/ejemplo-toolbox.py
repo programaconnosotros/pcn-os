@@ -3,8 +3,10 @@
 Sirve de ejemplo para piezas nuevas y para chequear que los componentes siguen andando.
 
     npm pack geist@1.3.1 && tar xzf geist-1.3.1.tgz
-    python3 scripts/redes/ejemplo-toolbox.py package/dist/fonts public/logo.webp salida/ \
-        [--sponsor NOMBRE LOGO.png]
+    python3 scripts/redes/ejemplo-toolbox.py package/dist/fonts public/logo.webp salida/
+
+Con sponsor (opcional), sumá al final: --sponsor NOMBRE logo.png
+Requiere Python 3 con Pillow y numpy.
 
 Genera: ejemplo-01..06.png, ejemplo-linkedin.pdf, ejemplo-vista.png, flyer-ejemplo.png y
 tratamientos.png (los cuatro tratamientos del logo grande, uno al lado del otro).

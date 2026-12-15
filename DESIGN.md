@@ -141,7 +141,7 @@ python3 -c "import sys; from PIL import Image; p=[Image.open(f).convert('RGB') f
 ## 7. Logo y firma
 
 - **Sin logo arriba.** En el feed, el avatar y el nombre del perfil ya aparecen arriba a la izquierda. La pieza arranca directo con el label de categoría y la ventana.
-- **Firma abajo.** La pieza igual tiene que decir de quién es, porque circula fuera del perfil (Explorar, reposts, stories de otros, capturas por WhatsApp). La firma es `programaconnosotros.com` en Geist Mono 400, 22 px, color secundario, abajo a la derecha, alineada al margen.
+- **Firma abajo.** La pieza igual tiene que decir de quién es, porque circula fuera del perfil (Explorar, reposts, stories de otros, capturas por WhatsApp). La firma es `programaconnosotros.com` en Geist Mono 400, 22 px, color secundario, abajo y alineada al margen: a la izquierda cuando a la derecha va el sponsor o `deslizá();` (portadas, cierres y flyers con sponsor), y a la derecha en el resto.
 - **Si el CTA ya muestra la URL completa** (`> Inscribite en programaconnosotros.com/showcase`), esa URL hace de firma y no se repite abajo.
 - **Carruseles:** firma solo en la portada y en el cierre, no en cada slide. La portada puede llevar la marca sola (el `<>` de `public/logo.webp`, sin el nombre) a 96 px si el carrusel se va a compartir mucho.
 - **Marca:** el `<>` verde de `public/logo.webp` (fondo transparente), siempre sobre fondo oscuro. No recolorear, no poner sobre placa clara, no estirar, no agregar sombras.
@@ -213,8 +213,12 @@ Patrones que ya se usaron y se aprobaron en el Projects Showcase (diciembre 2026
 
 ```bash
 npm pack geist@1.3.1 && tar xzf geist-1.3.1.tgz
-python3 scripts/redes/ejemplo-toolbox.py package/dist/fonts public/logo.webp salida/ [--sponsor NOMBRE logo.png]
+python3 scripts/redes/ejemplo-toolbox.py package/dist/fonts public/logo.webp salida/
+# con sponsor:
+python3 scripts/redes/ejemplo-toolbox.py package/dist/fonts public/logo.webp salida/ --sponsor NOMBRE logo.png
 ```
+
+Requiere Python 3 con Pillow y numpy (`pip install pillow numpy`).
 
 Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y elegí qué patrones van. Las medidas de abajo ya están en las constantes del módulo (`GAP_*`, `PAD_PANEL`, `FADE_PIE`): si una pieza necesita otra medida, se cambia acá y en el módulo, no en la pieza.
 
@@ -265,7 +269,7 @@ Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y el
 
 - Arriba `// pregunta 01 de 05` en mono 26, color secundario. 48 px más abajo, la pregunta en mono 600 de 58 px.
 - `¿` y `?` en verde, una barra verde de 5 px a la izquierda que acompaña todas las líneas y el cursor de bloque al final.
-- Entre la pregunta y el panel de respuesta, 72 px.
+- Entre la pregunta y el panel de respuesta, 80 px (texto y panel, sección 5).
 
 ### Respuesta como salida de terminal
 
@@ -284,7 +288,7 @@ Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y el
 ![Pie de una slide con deslizá();](docs/redes/toolbox/pie-deslizar.png)
 
 - `deslizá` en verde y `();` en secundario, como una llamada a función. En la portada va arriba, al lado del número de página; en el resto, abajo a la derecha del pie. La última slide no lo lleva.
-- El pie es una hairline a 130 px del borde inferior y una sola línea de texto (`PROJECTS SHOWCASE · 18/12 · 18:00` a la izquierda). Sin sombras ni placas detrás.
+- El pie es una hairline a 130 px del borde inferior y una sola línea de texto cuyo borde inferior (con descendentes) termina en el margen de 72 (`PROJECTS SHOWCASE · 18/12 · 18:00` a la izquierda). Sin sombras ni placas detrás.
 - El arte de fondo (logos grandes) se apaga de a poco entre 270 y 140 px antes del borde inferior, para que el pie quede sobre fondo limpio.
 
 ### Cierre `$ whoami`
@@ -302,7 +306,7 @@ Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y el
 ![Pie con firma y sponsor](docs/redes/toolbox/pie-firma-sponsor.png)
 
 - CTA: `> Inscribite en` y, abajo, la URL en verde alineada con el texto. Nunca forma de botón (sección 6).
-- Firma `programaconnosotros.com` abajo a la izquierda; sponsor abajo a la derecha: label `SPONSOR`, logo de 40 px sin placa y el nombre en mono 600. Solo en portada, cierre y flyer.
+- Firma `programaconnosotros.com` abajo a la izquierda (sección 7); sponsor abajo a la derecha: label `SPONSOR`, logo de 40 px sin placa y el nombre en mono 600. Solo en portada, cierre y flyer.
 - Sin logo arriba a la izquierda (sección 7).
 
 ### Para agentes que arman piezas
@@ -317,7 +321,7 @@ Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y el
 - [ ] Todo el texto en Geist; títulos en Mono 600.
 - [ ] Sin logo arriba; firma `programaconnosotros.com` abajo o URL completa en el CTA.
 - [ ] Ventana con ruta `~/seccion` y esquinas iluminadas.
-- [ ] Datos clave en una RuledGrid; CTA como línea de texto con la URL, sin forma de botón.
+- [ ] Datos clave en una RuledGrid; CTA como línea de texto con la URL, sin forma de botón (en stories el CTA apunta al sticker de link y la URL puede faltar).
 - [ ] Nada importante fuera de la zona segura del formato.
 - [ ] Copy con voseo, sin ciudad, sin emojis en la imagen.
 - [ ] Se lee a tamaño de celular (texto de 20 px o más).

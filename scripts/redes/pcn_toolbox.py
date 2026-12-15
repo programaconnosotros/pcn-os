@@ -43,10 +43,11 @@ W, H, M = 1080, 1350, 72     # post 4:5 y margen exterior
 # Espaciados aprobados, medidos sobre la tinta (DESIGN.md, Grilla y márgenes)
 GAP_BAJADA_PANEL = 100
 GAP_PANEL_CTA = 80
-GAP_TITULO_PANEL = 72
+GAP_TITULO_PANEL = 80
 GAP_TITULO_LOGO = 80         # aire horizontal mínimo entre el título y el logo de al lado
 PAD_PANEL = 60               # padding del panel RESPUESTA.TXT
 PIE_ALTO = 130               # la línea del pie va a H - 130
+PAD_DATOS = 56               # padding mínimo de un panel (DESIGN.md, espaciado horizontal)
 FADE_PIE = (270, 140)        # el arte se apaga entre H-270 y H-140, antes del pie
 
 
@@ -338,13 +339,14 @@ class Slide:
         el arte de fondo ya se apagó antes (ver Carrusel.render)."""
         yl = self.h - PIE_ALTO
         self.d.line([(M, yl), (self.w - M, yl)], fill=g(0.2), width=2)
-        y = yl + 46
+        # el borde inferior de la tinta (con descendentes) termina justo en el margen
+        y = self.h - M - self.tb.mono(24).getbbox('gjpqy();')[3]
         if firma:
             self.text((M, y), 'programaconnosotros.com', self.tb.mono(24), MUTED)
         elif izquierda:
             self.label((M, y + 1), izquierda, size=22)
         if sponsor:
-            self.sponsor(self.w - M, y - 6, *sponsor)
+            self.sponsor(self.w - M, y - 14, *sponsor)
         elif deslizar:
             self.deslizar(self.w - M, y)
 
@@ -358,7 +360,8 @@ class Slide:
             lg = lg.crop(lg.getchannel('A').getbbox())
             lg.thumbnail((size, size), Image.LANCZOS)
             x -= 16 + lg.width
-            self.img.paste(lg, (round(x), round(y + 20 - lg.height / 2)), lg)
+            ly = min(round(y + 20 - lg.height / 2), self.h - M - lg.height)
+            self.img.paste(lg, (round(x), ly), lg)
         lf = self.tb.mono(20, 'Medium')
         self.text((x - 18 - self.width('SPONSOR', lf, 0.14), y + 9), 'SPONSOR', lf, MUTED, 0.14)
 
@@ -439,11 +442,16 @@ class Slide:
         c_lines = self.wrap(corta, cf, inner - 24)
         d_lines = self.wrap(detalle, df, inner) if detalle else []
         clh, dlh = 52, 38 * 1.42
-        y_head = y + 44
-        y_div = y_head + 22 + 32
+        top, bot = hf.getbbox('RESPUESTA.TXT')[1], hf.getbbox('RESPUESTA.TXT')[3]
+        y_head = y + PAD_PANEL - top          # tinta del encabezado a 60 px del borde
+        y_div = y_head + bot + 32
         y_c = y_div + 48
         y_d = y_c + len(c_lines) * clh + 28
-        y_end = (y_d + len(d_lines) * dlh - 10 if d_lines else y_c + len(c_lines) * clh) + PAD_PANEL
+        if d_lines:
+            ink = y_d + (len(d_lines) - 1) * dlh + df.getbbox('gjpqy')[3]
+        else:
+            ink = y_c + (len(c_lines) - 1) * clh + cf.getbbox('gjpqy')[3] + 8
+        y_end = ink + PAD_PANEL
         self.panel((x0, y, x1, y_end))
         self.text((x0 + PAD_PANEL, y_head), archivo, hf, MUTED, 0.14)
         ex = 'exit 0'
@@ -463,12 +471,14 @@ class Slide:
         lf = self.tb.mono(26, 'Medium')
         vf = self.tb.mono(38, 'Medium')
         rh = 60
-        y_end = y + 52 + rh * len(filas) - 8 + 40
+        y0 = y + PAD_DATOS - vf.getbbox('Fh')[1]           # tinta de la primera fila a 56 px
+        y_end = y0 + (len(filas) - 1) * rh + vf.getbbox('gjpqy()')[3] + PAD_DATOS
+        x0 = M + PAD_DATOS
         self.panel((M, y, self.w - M, y_end))
         for i, (lab, val) in enumerate(filas):
-            yy = y + 52 + i * rh
-            self.text((M + 44, yy + 6), lab.upper(), lf, MUTED, 0.14)
-            self.text((M + 44 + label_w, yy), val, vf, FG)
+            yy = y0 + i * rh
+            self.text((x0, yy + 6), lab.upper(), lf, MUTED, 0.14)
+            self.text((x0 + label_w, yy), val, vf, FG)
         return y_end
 
     def cta(self, y, accion, url, size=38):
