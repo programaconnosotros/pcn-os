@@ -187,6 +187,30 @@ describe('JobOffersClient', () => {
     globalThis.IntersectionObserver = original;
   });
 
+  it('points to interview practice and to other job boards, by how you would be hired', async () => {
+    const user = userEvent.setup();
+    render(
+      <JobOffersClient offers={offers} viewer={null} practice={{ tracks: 20, questions: 1500 }} />,
+    );
+
+    expect(screen.getByRole('link', { name: /Practicala antes/ })).toHaveAttribute(
+      'href',
+      '/entrevistas',
+    );
+    expect(screen.getByText(/20 tipos/)).toHaveTextContent('1.500 preguntas');
+    const boards = screen.getByRole('region', { name: /dónde más buscar/ });
+    for (const kind of ['--relación de dependencia', '--contractor', '--freelance'])
+      expect(within(boards).getByRole('heading', { name: kind })).toBeInTheDocument();
+    expect(within(boards).getByRole('link', { name: /Workana/ })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+
+    // Searching hides the banner, so the results come first.
+    await user.type(screen.getByRole('textbox', { name: 'Buscar ofertas' }), 'data');
+    expect(screen.queryByRole('link', { name: /Practicala antes/ })).not.toBeInTheDocument();
+  });
+
   it('writes the pay range short', () => {
     const pay = (salaryMin: number | null, salaryMax: number | null, currency: string | null) =>
       salaryLabel({ salaryMin, salaryMax, currency });

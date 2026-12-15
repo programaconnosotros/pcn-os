@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    area: 'empleos',
+    title: 'Practicar entrevistas y dónde más buscar trabajo, desde /empleos',
+    description:
+      'Arriba de las ofertas, un aviso te lleva a /entrevistas para practicar la entrevista antes de postularte. Y al final, una lista de plataformas para seguir buscando según cómo quieras trabajar: en relación de dependencia, como contractor para empresas de afuera o como freelance.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-15',
     area: 'changelog',
     title: 'El pulso del desarrollo en el changelog',
     description:

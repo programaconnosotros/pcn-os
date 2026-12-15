@@ -27,6 +27,7 @@ import {
   type JobOfferInput,
 } from '@/schemas/job-offer-schema';
 import { JobOfferForm } from './job-offer-form';
+import { InterviewBanner, JobPlatforms, type InterviewPractice } from './job-search-help';
 
 /** Offers mounted at first, and how many more each time the end of the list comes near. */
 export const OFFERS_PAGE_SIZE = 30;
@@ -88,9 +89,12 @@ const toInput = (offer: JobOfferWithAuthor): { id: string } & JobOfferInput => (
 export function JobOffersClient({
   offers,
   viewer,
+  practice,
 }: {
   offers: JobOfferWithAuthor[];
   viewer: Viewer;
+  /** How much there is to practice on /entrevistas, for the banner. */
+  practice?: InterviewPractice;
 }) {
   const [query, setQuery] = useState('');
   const [modality, setModality] = useState<Modality | null>(null);
@@ -200,6 +204,8 @@ export function JobOffersClient({
           </div>
         </div>
       </StickyHeader>
+
+      {practice && !filtered && <InterviewBanner practice={practice} />}
 
       {visible.length === 0 ? (
         <EmptyState
@@ -374,6 +380,8 @@ export function JobOffersClient({
           )}
         </SearchHighlight>
       )}
+
+      {!hasMore && <JobPlatforms className="mt-8" />}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[680px]">
