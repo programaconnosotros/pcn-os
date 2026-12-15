@@ -22,6 +22,15 @@ export interface ChangelogEntry {
 export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-15',
+    area: 'conversaciones',
+    title: 'Conversaciones se despliega en el menú',
+    description:
+      'En el menú lateral, Conversaciones ahora se abre con atajos: todas las charlas, solo las que tuvieron muchos participantes y las opiniones del grupo sobre cada tecnología.',
+    authors: ['agustin-sanc'],
+    href: '/conversaciones/opiniones',
+  },
+  {
+    date: '2026-12-15',
     area: 'foro',
     title: 'Temas del foro que salen de las charlas del grupo',
     description:
