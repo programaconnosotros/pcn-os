@@ -12,7 +12,7 @@ export type AutomatedSuite = {
   tests: [string, string][];
 };
 
-export const AUTOMATED_CASES_UPDATED_AT = '2026-12-15';
+export const AUTOMATED_CASES_UPDATED_AT = '2026-12-16';
 
 export const automatedSuites: AutomatedSuite[] = [
   {
@@ -9659,6 +9659,21 @@ export const automatedSuites: AutomatedSuite[] = [
       ['TC-OS-A117', 'OsWindow › ignores a resize with a secondary button'],
       ['TC-OS-A118', 'OsWindow › sleeps while suspended and resumes at the page it was on'],
       ['TC-OS-A119', 'OsWindow › renders minimized and lite windows without blocking the desktop'],
+      ['TC-OS-A120', 'OsWindow › sweeps the CRT scan beam once when the window switches on'],
+      [
+        'TC-OS-A121',
+        'OsWindow › keeps the window at full size once the CRT switch-on has finished',
+      ],
+      ['TC-OS-A122', 'OsWindow › skips the CRT switch-on in liviano'],
+      [
+        'TC-OS-A123',
+        'OsWindow › stays hidden when minimized mid switch-on, and comes back without a brightness filter',
+      ],
+      [
+        'TC-OS-A124',
+        'OsWindow › switching to liviano mid switch-on leaves the window full size and unfiltered',
+      ],
+      ['TC-OS-A125', 'OsWindow › minimizes and restores instantly under reduced motion'],
     ],
   },
   {
@@ -9667,40 +9682,40 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'component',
     priority: 'media',
     tests: [
-      ['TC-OS-A120', 'PcnOs › renders only the menu bar and wallpaper outside the desktop'],
+      ['TC-OS-A126', 'PcnOs › renders only the menu bar and wallpaper outside the desktop'],
       [
-        'TC-OS-A121',
+        'TC-OS-A127',
         'PcnOs › opens the landing page in a window and mirrors it in the address bar and tab',
       ],
-      ['TC-OS-A122', 'PcnOs › opens the home next to the feed on a wide screen, home in front'],
-      ['TC-OS-A123', 'PcnOs › opens only the home in PCN OS liviano'],
+      ['TC-OS-A128', 'PcnOs › opens the home next to the feed on a wide screen, home in front'],
+      ['TC-OS-A129', 'PcnOs › opens only the home in PCN OS liviano'],
       [
-        'TC-OS-A124',
+        'TC-OS-A130',
         'PcnOs › focuses a running program from the dock, or opens it in a new window',
       ],
-      ['TC-OS-A125', 'PcnOs › opens programs from the launcher'],
-      ['TC-OS-A126', 'PcnOs › minimizes, restores, maximizes and closes windows'],
-      ['TC-OS-A127', 'PcnOs › brings a window to the front when clicked'],
+      ['TC-OS-A131', 'PcnOs › opens programs from the launcher'],
+      ['TC-OS-A132', 'PcnOs › minimizes, restores, maximizes and closes windows'],
+      ['TC-OS-A133', 'PcnOs › brings a window to the front when clicked'],
       [
-        'TC-OS-A128',
+        'TC-OS-A134',
         'PcnOs › moves and resizes windows inside the desktop, shielding the iframes meanwhile',
       ],
-      ['TC-OS-A129', 'PcnOs › follows the messages its windows send'],
-      ['TC-OS-A130', 'PcnOs › relays a session change to the other windows and refreshes'],
-      ['TC-OS-A131', 'PcnOs › ignores messages from other origins or from outside its windows'],
+      ['TC-OS-A135', 'PcnOs › follows the messages its windows send'],
+      ['TC-OS-A136', 'PcnOs › relays a session change to the other windows and refreshes'],
+      ['TC-OS-A137', 'PcnOs › ignores messages from other origins or from outside its windows'],
       [
-        'TC-OS-A132',
+        'TC-OS-A138',
         'PcnOs › opens pages asked for by the photos widget, the search and the user menu',
       ],
-      ['TC-OS-A133', 'PcnOs › reads the location of pages that load without the bridge'],
-      ['TC-OS-A134', 'PcnOs › keeps windows in proportion when the screen is resized'],
-      ['TC-OS-A135', 'PcnOs › saves the desktop and brings it back after a reload'],
+      ['TC-OS-A139', 'PcnOs › reads the location of pages that load without the bridge'],
+      ['TC-OS-A140', 'PcnOs › keeps windows in proportion when the screen is resized'],
+      ['TC-OS-A141', 'PcnOs › saves the desktop and brings it back after a reload'],
       [
-        'TC-OS-A136',
+        'TC-OS-A142',
         'PcnOs › opens the address bar page on top of a restored session that lacks it',
       ],
       [
-        'TC-OS-A137',
+        'TC-OS-A143',
         'PcnOs › puts windows to sleep in PCN OS liviano beyond the three most recent',
       ],
     ],
@@ -9711,15 +9726,15 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'unit',
     priority: 'media',
     tests: [
-      ['TC-OS-A138', 'findProgramForPath › matches the home only exactly'],
+      ['TC-OS-A144', 'findProgramForPath › matches the home only exactly'],
       [
-        'TC-OS-A139',
+        'TC-OS-A145',
         'findProgramForPath › matches a program route and its subpages, ignoring query and hash',
       ],
-      ['TC-OS-A140', 'findProgramForPath › does not match a route that only shares a prefix'],
-      ['TC-OS-A141', 'findProgramForPath › prefers the longest matching route'],
-      ['TC-OS-A142', 'findProgramForPath › falls back to the generic program'],
-      ['TC-OS-A143', 'visiblePrograms › hides hidden programs and admin-only ones for members'],
+      ['TC-OS-A146', 'findProgramForPath › does not match a route that only shares a prefix'],
+      ['TC-OS-A147', 'findProgramForPath › prefers the longest matching route'],
+      ['TC-OS-A148', 'findProgramForPath › falls back to the generic program'],
+      ['TC-OS-A149', 'visiblePrograms › hides hidden programs and admin-only ones for members'],
     ],
   },
   {
@@ -17670,8 +17685,8 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'e2e',
     priority: 'baja',
     tests: [
-      ['TC-OS-A144', 'a phone never loads the PCN OS desktop, even in full mode'],
-      ['TC-OS-A145', 'rotating the phone to landscape still keeps the classic layout'],
+      ['TC-OS-A150', 'a phone never loads the PCN OS desktop, even in full mode'],
+      ['TC-OS-A151', 'rotating the phone to landscape still keeps the classic layout'],
     ],
   },
   {
@@ -17680,52 +17695,52 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'e2e',
     priority: 'baja',
     tests: [
-      ['TC-OS-A146', 'full mode › TC-OS-001 El escritorio aparece solo en pantallas grandes'],
+      ['TC-OS-A152', 'full mode › TC-OS-001 El escritorio aparece solo en pantallas grandes'],
       [
-        'TC-OS-A147',
+        'TC-OS-A153',
         'full mode › the classic layout at 1000px shows the URL of the focused window',
       ],
-      ['TC-OS-A148', 'full mode › TC-OS-002 Ventanas: maximizar, minimizar, mover y cerrar'],
+      ['TC-OS-A154', 'full mode › TC-OS-002 Ventanas: maximizar, minimizar, mover y cerrar'],
       [
-        'TC-OS-A149',
+        'TC-OS-A155',
         'full mode › window buttons maximize and restore; dragging, minimizing and closing work',
       ],
       [
-        'TC-OS-A150',
+        'TC-OS-A156',
         'full mode › opening a program that is already open focuses its window instead of a new one',
       ],
-      ['TC-OS-A151', 'full mode › a reload brings back the open windows'],
-      ['TC-OS-A152', 'full mode › TC-OS-003 Links que abren ventanas nuevas'],
+      ['TC-OS-A157', 'full mode › a reload brings back the open windows'],
+      ['TC-OS-A158', 'full mode › TC-OS-003 Links que abren ventanas nuevas'],
       [
-        'TC-OS-A153',
+        'TC-OS-A159',
         'full mode › an event picked from the /eventos listing opens in the same window',
       ],
-      ['TC-OS-A154', 'full mode › TC-OS-004 Cambiar el modo de PCN OS'],
-      ['TC-OS-A155', 'full mode › TC-OS-007 Launcher y búsqueda desde una ventana'],
+      ['TC-OS-A160', 'full mode › TC-OS-004 Cambiar el modo de PCN OS'],
+      ['TC-OS-A161', 'full mode › TC-OS-007 Launcher y búsqueda desde una ventana'],
       [
-        'TC-OS-A156',
+        'TC-OS-A162',
         'full mode › the launcher filters programs, says when nothing matches and closes with Escape',
       ],
-      ['TC-OS-A157', 'full mode › anonymous visitors see the sign-in links in the menu bar'],
-      ['TC-OS-A158', 'full mode as a member › TC-OS-006 Programas de admin ocultos'],
-      ['TC-OS-A159', 'full mode as an admin › admins do get the admin programs in the launcher'],
+      ['TC-OS-A163', 'full mode › anonymous visitors see the sign-in links in the menu bar'],
+      ['TC-OS-A164', 'full mode as a member › TC-OS-006 Programas de admin ocultos'],
+      ['TC-OS-A165', 'full mode as an admin › admins do get the admin programs in the launcher'],
       [
-        'TC-OS-A160',
+        'TC-OS-A166',
         'no mode chosen › TC-OS-005 Modo liviano automático en compus con pocos recursos',
       ],
       [
-        'TC-OS-A161',
+        'TC-OS-A167',
         'no mode chosen › the low-resources notice can switch to the full experience or the classic layout',
       ],
       [
-        'TC-OS-A162',
+        'TC-OS-A168',
         'no mode chosen › a low-memory computer also starts in lite, and "Ocultar aviso" dismisses the notice',
       ],
       [
-        'TC-OS-A163',
+        'TC-OS-A169',
         'no mode chosen › a capable computer starts in the full desktop with no notice',
       ],
-      ['TC-OS-A164', 'classic mode › pages render with the sidebar and no desktop'],
+      ['TC-OS-A170', 'classic mode › pages render with the sidebar and no desktop'],
     ],
   },
   {
