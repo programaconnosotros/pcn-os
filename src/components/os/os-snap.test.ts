@@ -1,4 +1,4 @@
-import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, type OsWindowState } from './os-window-geometry';
+import { MIN_WINDOW_WIDTH, type OsWindowState } from './os-window-geometry';
 import {
   SNAP_GAP,
   clampDivider,
@@ -37,19 +37,28 @@ describe('snapZoneAt', () => {
     expect(snapZoneAt(800, 400, area)).toBeNull();
   });
 
-  it('takes a quarter when a side edge is near the top or the bottom', () => {
+  it('takes a bottom quarter when a side edge is near the bottom', () => {
     const corner = snapCornerSize(area);
-    expect(snapZoneAt(0, area.y + corner, area)).toBe('top-left');
-    expect(snapZoneAt(1599, 100, area)).toBe('top-right');
     expect(snapZoneAt(0, area.y + area.h - corner, area)).toBe('bottom-left');
     // Below the desktop, beside the dock.
     expect(snapZoneAt(1599, 850, area)).toBe('bottom-right');
-    expect(snapZoneAt(0, area.y + corner + 1, area)).toBe('left');
+    expect(snapZoneAt(0, area.y + area.h - corner - 1, area)).toBe('left');
   });
 
-  it('takes a quarter when the menu bar is near a side', () => {
-    expect(snapZoneAt(60, 10, area)).toBe('top-left');
+  it('keeps the half for a top-aligned window dragged sideways by its title bar', () => {
+    const titleBar = area.y + 14;
+    expect(snapZoneAt(0, titleBar, area)).toBe('left');
+    expect(snapZoneAt(1599, titleBar, area)).toBe('right');
+    expect(snapZoneAt(0, area.y + 3, area)).toBe('left');
+  });
+
+  it('takes a top quarter against the menu bar near a side', () => {
+    const corner = snapCornerSize(area);
+    expect(snapZoneAt(0, 10, area)).toBe('top-left');
+    expect(snapZoneAt(60, area.y, area)).toBe('top-left');
     expect(snapZoneAt(1550, 10, area)).toBe('top-right');
+    expect(snapZoneAt(corner, 10, area)).toBe('top-left');
+    expect(snapZoneAt(corner + 1, 10, area)).toBe('top');
   });
 
   it('never snaps along the bottom edge alone, where the dock is', () => {
@@ -95,12 +104,20 @@ describe('resolveSnap', () => {
     });
   });
 
-  it('takes the half when a quarter would be smaller than a window can be', () => {
-    const short = { ...area, h: MIN_WINDOW_HEIGHT * 2 };
+  it('on a desktop too short for quarters, maximizes at a top corner and halves at a bottom one', () => {
+    const short = { ...area, w: 1366, h: 600 - area.y - 60 };
     expect(quartersFit(short)).toBe(false);
-    expect(resolveSnap('bottom-left', short, [win('a')], ['a'], 'a')).toEqual({
-      position: 'left',
-      rect: splitRects(short).left,
+    const top = snapZoneAt(10, 10, short);
+    expect(top).toBe('top-left');
+    expect(resolveSnap(top!, short, [win('a')], ['a'], 'a')).toEqual({
+      position: null,
+      rect: short,
+    });
+    const bottom = snapZoneAt(1365, short.y + short.h - 5, short);
+    expect(bottom).toBe('bottom-right');
+    expect(resolveSnap(bottom!, short, [win('a')], ['a'], 'a')).toEqual({
+      position: 'right',
+      rect: splitRects(short).right,
     });
   });
 });

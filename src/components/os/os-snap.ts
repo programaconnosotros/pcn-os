@@ -21,38 +21,31 @@ export const SNAP_EDGE = 16;
 export const SNAP_GAP = 8;
 
 /**
- * How far from the top or the bottom of the desktop a side edge counts as a corner: about a
- * seventh of its height, so it is easy to hit on a laptop and not too greedy on a large screen.
+ * How close to a corner the pointer counts as that corner: along the menu bar, how far from a
+ * side; along a side edge, how far from the bottom. About a seventh of the desktop's height, so it
+ * is easy to hit on a laptop and not too greedy on a large screen.
  */
 export const snapCornerSize = (area: Rect) => Math.round(Math.max(80, Math.min(140, area.h / 7)));
 
 /**
  * Where a window dragged with the pointer at (x, y) would snap, if anywhere. `area` is the
- * desktop between the menu bar and the dock. Corners win over edges: a side edge near the top or
- * the bottom is a quarter, and so is the menu bar near a side; the rest of a side edge is that
- * half and the rest of the menu bar maximizes. The bottom edge alone does nothing, so dragging
- * over the dock never snaps.
+ * desktop between the menu bar and the dock. Against the menu bar near a side it takes that top
+ * quarter, and elsewhere along the menu bar it maximizes. A side edge is that half, except near
+ * the bottom, where it is the bottom quarter. A side edge high up stays a half: new windows open
+ * at the top of the desktop, so their title bar is there when they are dragged sideways. The
+ * bottom edge alone does nothing, so dragging over the dock never snaps.
  */
 export const snapZoneAt = (x: number, y: number, area: Rect): SnapZone | null => {
   const corner = snapCornerSize(area);
-  const atTop = y <= area.y + 2;
-  const nearLeft = x <= area.x + SNAP_EDGE;
-  const nearRight = x >= area.x + area.w - 1 - SNAP_EDGE;
-  const side: SnapSide | null = nearLeft
-    ? 'left'
-    : nearRight
-      ? 'right'
-      : atTop && x <= area.x + corner
-        ? 'left'
-        : atTop && x >= area.x + area.w - 1 - corner
-          ? 'right'
-          : null;
-  if (side) {
-    if (y <= area.y + corner) return `top-${side}`;
-    if (y >= area.y + area.h - corner) return `bottom-${side}`;
-    return side;
+  if (y <= area.y + 2) {
+    if (x <= area.x + corner) return 'top-left';
+    if (x >= area.x + area.w - 1 - corner) return 'top-right';
+    return 'top';
   }
-  return atTop ? 'top' : null;
+  const side: SnapSide | null =
+    x <= area.x + SNAP_EDGE ? 'left' : x >= area.x + area.w - 1 - SNAP_EDGE ? 'right' : null;
+  if (!side) return null;
+  return y >= area.y + area.h - corner ? `bottom-${side}` : side;
 };
 
 /** Keeps a divider position so both halves stay at least the minimum window width. */
@@ -131,7 +124,8 @@ export const quarterRect = (corner: SnapCorner, area: Rect): Rect => {
 
 /**
  * What dropping a window on `zone` does: the position it is stored with (none when it maximizes)
- * and the rect it takes. On a desktop too short for a quarter, a corner takes that whole half.
+ * and the rect it takes. On a desktop too short for a quarter, a top corner maximizes (as the rest
+ * of the menu bar does) and a bottom corner takes that whole half.
  */
 export const resolveSnap = (
   zone: SnapZone,
@@ -143,7 +137,9 @@ export const resolveSnap = (
   if (zone === 'top') return { position: null, rect: area };
   if (zone === 'left' || zone === 'right')
     return { position: zone, rect: snapRect(zone, area, windows, order, id) };
-  if (!quartersFit(area))
-    return resolveSnap(zone.endsWith('left') ? 'left' : 'right', area, windows, order, id);
+  if (!quartersFit(area)) {
+    const fallback = zone.startsWith('top') ? 'top' : zone.endsWith('left') ? 'left' : 'right';
+    return resolveSnap(fallback, area, windows, order, id);
+  }
   return { position: zone, rect: quarterRect(zone, area) };
 };
