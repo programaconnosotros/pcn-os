@@ -118,6 +118,22 @@ describe('ProjectForm', () => {
     expect(tech).toHaveValue('');
   });
 
+  it('keeps the pending text when a list is pasted', async () => {
+    const user = userEvent.setup();
+    render(<ProjectForm currentUser={me} />);
+
+    const tech = screen.getByPlaceholderText('Ej: Next.js, PostgreSQL...');
+    await user.type(tech, 'Go');
+    await user.paste('React, Vite');
+
+    expect(screen.getAllByText(/^(React|Vite)$/)).toHaveLength(2);
+    expect(tech).toHaveValue('Go');
+
+    await user.type(tech, '{Enter}');
+    expect(screen.getAllByText(/^(Go|React|Vite)$/)).toHaveLength(3);
+    expect(tech).toHaveValue('');
+  });
+
   it('splits a typed list on Enter', async () => {
     const user = userEvent.setup();
     render(<ProjectForm currentUser={me} />);

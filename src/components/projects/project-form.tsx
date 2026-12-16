@@ -84,7 +84,6 @@ export function ProjectForm({ project, currentUser, onSuccess, onCancel }: Props
     if (merged.length !== techStack.length) {
       form.setValue('techStack', merged, { shouldValidate: true });
     }
-    setTechInput('');
   }
 
   // "Next, React" typed and confirmed becomes two tags; without separators it splits on spaces.
@@ -92,6 +91,7 @@ export function ProjectForm({ project, currentUser, onSuccess, onCancel }: Props
     const tags = parseTechList(techInput);
     if (tags.length === 0) return;
     addTechTags(tags);
+    setTechInput('');
   }
 
   // A pasted list ("Next, React, Vite" or "React Vite Next") becomes one tag per item.
@@ -99,6 +99,7 @@ export function ProjectForm({ project, currentUser, onSuccess, onCancel }: Props
     const tags = parseTechList(e.clipboardData.getData('text'));
     if (tags.length < 2) return;
     e.preventDefault();
+    // Pending text in the input is kept as is: only the pasted list becomes tags.
     addTechTags(tags);
   }
 
