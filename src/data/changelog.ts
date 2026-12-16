@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Cerrá los widgets del escritorio de PCN OS',
+    description:
+      'Los widgets que decoran el escritorio de PCN OS (htop, el agente, los eventos en vivo, el monitor de red y las fotos de la galería) ahora se cierran con la ✕ de su barra de título. Para volver a mostrarlos, entrá al menú PCN_OS → Widgets del escritorio, donde también podés mostrarlos u ocultarlos todos juntos. Tu elección queda guardada en el navegador.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
     date: '2026-12-15',
     area: 'perfil',
     title: 'Un mapa de calor de tu actividad en el perfil',
