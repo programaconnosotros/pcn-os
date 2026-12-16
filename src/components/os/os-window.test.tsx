@@ -322,4 +322,17 @@ describe('OsWindow', () => {
     expect(screen.queryByRole('dialog', { name: 'Eventos' })).not.toBeInTheDocument();
     expect(screen.getByText('~/eventos')).toHaveTextContent(/^~\/eventos$/);
   });
+
+  it('sweeps the CRT scan beam once when the window switches on', () => {
+    setup();
+    const beam = screen.getByTestId('os-window-beam');
+    expect(beam).toHaveClass('crt-beam');
+    fireEvent.animationEnd(beam);
+    expect(screen.queryByTestId('os-window-beam')).not.toBeInTheDocument();
+  });
+
+  it('skips the CRT switch-on in liviano', () => {
+    setup({ lite: true });
+    expect(screen.queryByTestId('os-window-beam')).not.toBeInTheDocument();
+  });
 });

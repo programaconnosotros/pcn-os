@@ -20,7 +20,11 @@ export function OsWallpaper({
       <div className="absolute inset-0 bg-grid-fade" />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-5 pb-24 select-none">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.webp" alt="" className="size-24 drop-shadow-[0_0_24px_#04f4be]" />
+        <img
+          src="/logo.webp"
+          alt=""
+          className="size-24 os-logo-idle drop-shadow-[0_0_24px_#04f4be]"
+        />
         <p
           className={cn(
             GeistMono.className,

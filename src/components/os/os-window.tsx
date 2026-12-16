@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion, type TargetAndTransition } from 'motion/react';
 import { Copy, ExternalLink, Minus, RotateCw, Square, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -176,6 +176,27 @@ const resizeHandles: { direction: ResizeDirection; className: string }[] = [
   { direction: 'sw', className: 'bottom-0 left-0 size-3 cursor-nesw-resize' },
 ];
 
+// Windows switch on and off like the notifications dialog (`dialog-boot` / `dialog-off` in
+// globals.css), so the whole shell reads as one CRT: a bright line that snaps open vertically,
+// and an old TV switching off (squashed to a line, then to a dot) on close. Only the container
+// scales; once on, the filter drops to `none` so nothing blurs the page inside the iframe.
+const CRT_LINE = 0.006;
+const crtBoot: TargetAndTransition = {
+  opacity: [0, 1, 1, 1],
+  scaleX: [0.15, 1, 1, 1],
+  scaleY: [CRT_LINE, CRT_LINE, 1.015, 1],
+  filter: ['brightness(3)', 'brightness(3)', 'brightness(1.4)', 'brightness(1)'],
+  transition: { duration: 0.45, times: [0, 0.35, 0.7, 1], ease: [0.2, 0.9, 0.2, 1] },
+  transitionEnd: { filter: 'none' },
+};
+const crtOff: TargetAndTransition = {
+  opacity: [1, 1, 0],
+  scaleX: [1, 1, 0],
+  scaleY: [1, CRT_LINE, CRT_LINE],
+  filter: ['brightness(1)', 'brightness(3)', 'brightness(3)'],
+  transition: { duration: 0.28, times: [0, 0.55, 1], ease: 'easeIn' },
+};
+
 export function OsWindow({
   win,
   program,
@@ -197,6 +218,13 @@ export function OsWindow({
   lite = false,
   suspended = false,
 }: OsWindowProps) {
+  // The CRT switch-on/off is off in liviano and under reduced motion: the window just appears.
+  const reduceMotion = useReducedMotion();
+  const crt = !lite && !reduceMotion;
+  // `booting` until the switch-on finishes, so a later restore from the dock doesn't replay it;
+  // `beaming` while the scan beam sweeps down once over the freshly lit window.
+  const [booting, setBooting] = useState(crt);
+  const [beaming, setBeaming] = useState(crt);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   // Where the page loads from. A suspended window resumes at the page it was on, not the one it
@@ -384,7 +412,7 @@ export function OsWindow({
       role="dialog"
       aria-label={program.name}
       data-focused={focused}
-      initial={lite ? false : { opacity: 0, scale: 0.94, y: 16 }}
+      initial={crt ? { opacity: 0, scaleX: 0.15, scaleY: CRT_LINE } : false}
       // Once minimized, `visibility: hidden` stops the browser painting the window and its page
       // (opacity 0 alone keeps compositing it). Restoring shows it before fading back in.
       animate={
@@ -398,21 +426,23 @@ export function OsWindow({
                 scale: 0.4,
                 y: 480,
                 transition: { duration: 0.25, ease: 'easeIn' },
-                transitionEnd: { visibility: 'hidden' },
+                // A minimize during the switch-on must not leave the window brightened.
+                transitionEnd: { visibility: 'hidden', filter: 'none', scaleX: 1, scaleY: 1 },
               }
-            : {
-                opacity: 1,
-                scale: 1,
-                y: 0,
-                visibility: 'visible',
-                transition: { duration: 0.22, ease: 'easeOut' },
-              }
+            : booting
+              ? { ...crtBoot, scale: 1, y: 0, visibility: 'visible' }
+              : {
+                  opacity: 1,
+                  scale: 1,
+                  y: 0,
+                  visibility: 'visible',
+                  transition: { duration: 0.22, ease: 'easeOut' },
+                }
       }
-      exit={
-        lite
-          ? { opacity: 0, transition: { duration: 0 } }
-          : { opacity: 0, scale: 0.92, transition: { duration: 0.15 } }
-      }
+      onAnimationComplete={() => {
+        if (booting) setBooting(false);
+      }}
+      exit={crt ? crtOff : { opacity: 0, transition: { duration: 0 } }}
       onPointerDownCapture={onFocus}
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex }}
       className={cn(
@@ -425,6 +455,13 @@ export function OsWindow({
         lite && 'shadow-none',
       )}
     >
+      {crt && beaming && (
+        <div
+          data-testid="os-window-beam"
+          className="crt-beam"
+          onAnimationEnd={() => setBeaming(false)}
+        />
+      )}
       <header
         onPointerDown={startDrag}
         onMouseDown={maximizeOnDoubleClick}
