@@ -236,6 +236,76 @@ describe('HackerCursor', () => {
     iframe.remove();
   });
 
+  it('sees a resize press even when the handle stops its propagation', () => {
+    const { container } = render(
+      <div>
+        <HackerCursor />
+        <div data-cursor-resize="ew" onPointerDown={(event) => event.stopPropagation()}>
+          <span>handle</span>
+        </div>
+      </div>,
+    );
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    iframe.getBoundingClientRect = () => ({ left: 100, top: 40 }) as DOMRect;
+    const { ring } = parts(container);
+    const handle = container.querySelector('span:not([class])')!;
+    // React stops the event at its root, below window: only a capturing listener still sees it.
+    container.addEventListener('pointerdown', (event) => event.stopPropagation());
+
+    pointer('pointerdown', { x: 5, y: 5 }, handle);
+    pointer('pointermove', { x: 5, y: 5 }, handle);
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: {
+            source: 'pcn-os',
+            type: 'cursor',
+            phase: 'move',
+            x: 1,
+            y: 1,
+            label: null,
+            inText: false,
+          },
+          origin: window.location.origin,
+          source: iframe.contentWindow,
+        }),
+      );
+    });
+    expect(ring.dataset.resize).toBe('ew');
+    iframe.remove();
+  });
+
+  it('clears the resize arrow when the display mode changes and the cursor restarts', () => {
+    const { container } = render(
+      <div>
+        <HackerCursor />
+        <div data-cursor-resize="ns">
+          <span>handle</span>
+        </div>
+      </div>,
+    );
+    const { ring } = parts(container);
+    const handle = container.querySelector('span:not([class])')!;
+    pointer('pointermove', { x: 5, y: 5 }, handle);
+    expect(ring.dataset.resize).toBe('ns');
+
+    const setMode = (mode: 'lite' | null) => {
+      if (mode) root.setAttribute('data-os-mode', mode);
+      else root.removeAttribute('data-os-mode');
+      act(() => {
+        window.dispatchEvent(new Event('pcn-os-mode-change'));
+      });
+    };
+    setMode('lite');
+    setMode(null);
+    expect(ring.dataset.resize).toBeUndefined();
+
+    // Over plain content again, no stale arrow is left behind.
+    pointer('pointermove', { x: 9, y: 9 });
+    expect(ring.dataset.resize).toBeUndefined();
+  });
+
   it('does not report resize handles from inside a PCN OS window', () => {
     root.setAttribute('data-embedded', '');
     const postMessage = jest.spyOn(window.parent, 'postMessage').mockImplementation(() => {});

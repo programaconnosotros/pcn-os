@@ -287,10 +287,13 @@ export function HackerCursor() {
     };
 
     setVisible(false);
+    // A previous run may have left the arrow on the ring; this run starts with no axis.
+    delete ring.dataset.resize;
+    // Capture: a resize handle stops the event's propagation, which would hide it from window.
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onDown, { passive: true });
-    window.addEventListener('pointerup', onUp, { passive: true });
-    window.addEventListener('pointercancel', onCancel, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true, capture: true });
+    window.addEventListener('pointerup', onUp, { passive: true, capture: true });
+    window.addEventListener('pointercancel', onCancel, { passive: true, capture: true });
     root.addEventListener('pointerleave', onLeave);
     window.addEventListener('blur', onLeave);
     window.addEventListener('message', onMessage);
@@ -299,12 +302,13 @@ export function HackerCursor() {
       cancelAnimationFrame(frame);
       root.classList.remove('pcn-cursor', 'pcn-cursor-hidden');
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('pointerdown', onDown, { capture: true });
+      window.removeEventListener('pointerup', onUp, { capture: true });
+      window.removeEventListener('pointercancel', onCancel, { capture: true });
       root.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
       window.removeEventListener('message', onMessage);
+      delete ring.dataset.resize;
     };
   }, [enabled]);
 
