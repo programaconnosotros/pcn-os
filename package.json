@@ -46,7 +46,7 @@
     "@aws-sdk/cloudfront-signer": "^3.1138.0",
     "@aws-sdk/s3-presigned-post": "^3.1146.0",
     "@aws-sdk/s3-request-presigner": "^3.1146.0",
-    "@hookform/resolvers": "^5.9.1",
+    "@hookform/resolvers": "^7.0.13",
     "@modelcontextprotocol/server": "2.3.1",
     "@prisma/adapter-pg": "7.10.0",
     "@prisma/client": "7.10.0",
