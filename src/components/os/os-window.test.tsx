@@ -1,5 +1,6 @@
-import { act, createEvent, fireEvent, render, screen } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MotionGlobalConfig } from 'motion/react';
 import { OsWindow } from './os-window';
 import type { OsWindowState, Rect } from './os-window-geometry';
 import { findProgramForPath } from './programs';
@@ -329,6 +330,20 @@ describe('OsWindow', () => {
     expect(beam).toHaveClass('crt-beam');
     fireEvent.animationEnd(beam);
     expect(screen.queryByTestId('os-window-beam')).not.toBeInTheDocument();
+  });
+
+  it('keeps the window at full size once the CRT switch-on has finished', async () => {
+    MotionGlobalConfig.skipAnimations = true;
+    try {
+      const { props, rerender } = setup();
+      // An unrelated re-render after the boot must not pull scaleX/scaleY back to the CRT line.
+      rerender(<OsWindow {...props} focused={false} />);
+      await waitFor(() => expect(dialog().style.opacity).toBe('1'));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+      expect(dialog().style.transform).not.toMatch(/0\.15|0\.006/);
+    } finally {
+      MotionGlobalConfig.skipAnimations = false;
+    }
   });
 
   it('skips the CRT switch-on in liviano', () => {

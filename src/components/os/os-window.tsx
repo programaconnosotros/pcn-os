@@ -189,6 +189,14 @@ const crtBoot: TargetAndTransition = {
   transition: { duration: 0.45, times: [0, 0.35, 0.7, 1], ease: [0.2, 0.9, 0.2, 1] },
   transitionEnd: { filter: 'none' },
 };
+// Module-level so a re-render (e.g. the iframe's `loaded` flag) doesn't hand motion a new keyframe
+// object and restart the switch-on.
+const crtBootTarget: TargetAndTransition = {
+  ...crtBoot,
+  scale: 1,
+  y: 0,
+  visibility: 'visible',
+};
 const crtOff: TargetAndTransition = {
   opacity: [1, 1, 0],
   scaleX: [1, 1, 0],
@@ -424,16 +432,23 @@ export function OsWindow({
             ? {
                 opacity: 0,
                 scale: 0.4,
+                // Stated explicitly: a value missing from `animate` reverts to its `initial` one
+                // (the CRT line), which would collapse the window.
+                scaleX: 1,
+                scaleY: 1,
                 y: 480,
                 transition: { duration: 0.25, ease: 'easeIn' },
                 // A minimize during the switch-on must not leave the window brightened.
-                transitionEnd: { visibility: 'hidden', filter: 'none', scaleX: 1, scaleY: 1 },
+                transitionEnd: { visibility: 'hidden', filter: 'none' },
               }
             : booting
-              ? { ...crtBoot, scale: 1, y: 0, visibility: 'visible' }
+              ? crtBootTarget
               : {
                   opacity: 1,
                   scale: 1,
+                  scaleX: 1,
+                  scaleY: 1,
+                  filter: 'none',
                   y: 0,
                   visibility: 'visible',
                   transition: { duration: 0.22, ease: 'easeOut' },
