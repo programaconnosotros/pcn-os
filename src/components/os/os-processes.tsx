@@ -2,12 +2,20 @@
 
 import { cn } from '@/lib/utils';
 import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import {
+  DESKTOP_WIDGETS,
+  setWidgetVisible,
+  useHiddenWidgets,
+  type DesktopWidgetId,
+} from './use-desktop-widgets';
 
 /*
  * Decorative "processes" running on the PCN OS wallpaper: htop, a coding agent, an event
  * stream and a network monitor. Everything is generated on the client (no requests), each
  * pane ticks on a slow interval, and all of them stop when nobody can see them: hidden tab,
- * a maximized window covering the desktop, reduced motion, or a few idle minutes.
+ * a maximized window covering the desktop, reduced motion, or a few idle minutes. Each one can
+ * be closed from its title bar (see use-desktop-widgets.ts); a closed one unmounts.
  */
 
 const IDLE_AFTER_MS = 3 * 60 * 1000;
@@ -70,43 +78,85 @@ function useTicker(ms: number, active: boolean, onTick: () => void) {
   }, [ms, active]);
 }
 
+/** Open and close like an old CRT: squashed to a line that fades. Instant with reduced motion. */
+export function useWidgetMotion() {
+  const reducedMotion = useReducedMotion();
+  return {
+    initial: { opacity: 0, scaleY: 0.02 },
+    animate: { opacity: 1, scaleY: 1 },
+    exit: { opacity: 0, scaleY: 0.02 },
+    transition: reducedMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' as const },
+  };
+}
+
+/**
+ * The three squares of a widget's title bar; the first one is a real close button, the only
+ * part of a widget that takes the pointer (the rest lets clicks reach the wallpaper).
+ */
+export const WidgetTitleButtons = ({ id }: { id: DesktopWidgetId }) => {
+  const label = DESKTOP_WIDGETS.find((widget) => widget.id === id)!.closeLabel;
+  return (
+    <span className="flex gap-1">
+      <button
+        type="button"
+        aria-label={label}
+        title={label}
+        onClick={() => setWidgetVisible(id, false)}
+        // A 6px square with a 12px target around it.
+        className="group/close pointer-events-auto -m-[3px] grid size-3 cursor-pointer place-items-center outline-hidden"
+      >
+        <span className="size-1.5 bg-pcnGreen-300 transition-[background-color,scale] duration-150 group-hover/close:scale-150 group-hover/close:bg-red-400 group-focus-visible/close:scale-150 group-focus-visible/close:bg-red-400 motion-reduce:transition-none" />
+      </button>
+      <span aria-hidden className="size-1.5 bg-pcnGreen-400" />
+      <span aria-hidden className="size-1.5 bg-pcnGreen" />
+    </span>
+  );
+};
+
 const Pane = ({
+  id,
   title,
   status,
   active,
   className,
   children,
 }: {
+  id: DesktopWidgetId;
   title: string;
   status: ReactNode;
   active: boolean;
   className?: string;
   children: ReactNode;
 }) => (
-  <section
+  <motion.section
+    {...useWidgetMotion()}
     className={cn(
       'absolute overflow-hidden border border-pcnGreen-200 bg-black/70 font-mono text-[10px] leading-[1.45] text-pcnGreen-700 shadow-[0_0_40px_-18px_rgba(4,244,190,0.5)] contain-[paint]',
       className,
     )}
   >
     <header className="flex items-center gap-2 border-b border-pcnGreen-200 px-2 py-1 text-pcnGreen-600">
-      <span className="flex gap-1">
-        <span className="size-1.5 bg-pcnGreen-300" />
-        <span className="size-1.5 bg-pcnGreen-400" />
-        <span className="size-1.5 bg-pcnGreen" />
+      <WidgetTitleButtons id={id} />
+      {/* Decorative: only the close button is for screen readers. */}
+      <span aria-hidden className="flex-1 truncate">
+        {title}
       </span>
-      <span className="flex-1 truncate">{title}</span>
-      <span className={active ? 'text-pcnGreen' : 'text-pcnGreen-500'}>{status}</span>
+      <span aria-hidden className={active ? 'text-pcnGreen' : 'text-pcnGreen-500'}>
+        {status}
+      </span>
     </header>
-    <div className="relative p-2">{children}</div>
+    <div aria-hidden className="relative p-2">
+      {children}
+    </div>
     {/* Scan line: a transform-only animation, so it never triggers layout. */}
     <div
+      aria-hidden
       className={cn(
         'pointer-events-none absolute inset-x-0 top-0 h-10 os-scan bg-linear-to-b from-transparent via-pcnGreen/[0.07] to-transparent',
         !active && '[animation-play-state:paused]',
       )}
     />
-  </section>
+  </motion.section>
 );
 
 /* ── htop ─────────────────────────────────────────────────────────────── */
@@ -144,6 +194,7 @@ function Htop({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="htop"
       title="htop — pcn-prod-01"
       status={`load ${load}`}
       active={active}
@@ -279,6 +330,7 @@ function Agent({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="agent"
       title="agent@pcn — ~/pcn-os"
       status={done ? '● idle' : `${SPINNER[step % SPINNER.length]} working`}
       active={active}
@@ -343,6 +395,7 @@ function EventStream({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="events"
       title="pcn-events --tail -f"
       status={`${processed.toLocaleString('es-AR')} procesados`}
       active={active}
@@ -388,6 +441,7 @@ function NetMonitor({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="netmon"
       title="netmon — edge"
       status={`${Math.round(current * 4.2)} req/s`}
       active={active}
@@ -415,16 +469,29 @@ function NetMonitor({ active }: { active: boolean }) {
   );
 }
 
-/** The whole set of background processes. `covered` pauses them behind a maximized window. */
+const PANES: { id: DesktopWidgetId; Component: (_props: { active: boolean }) => ReactNode }[] = [
+  { id: 'htop', Component: Htop },
+  { id: 'agent', Component: Agent },
+  { id: 'events', Component: EventStream },
+  { id: 'netmon', Component: NetMonitor },
+];
+
+/**
+ * The background processes that weren't closed. `covered` pauses them behind a maximized
+ * window. The layer never takes the pointer (clicking the wallpaper minimizes every window);
+ * only the close buttons do.
+ */
 export function OsProcesses({ covered }: { covered: boolean }) {
   const active = useBackgroundActive(covered);
+  const hidden = useHiddenWidgets();
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 opacity-80 select-none">
-      <Htop active={active} />
-      <Agent active={active} />
-      <EventStream active={active} />
-      <NetMonitor active={active} />
+    <div className="pointer-events-none absolute inset-0 opacity-80 select-none">
+      <AnimatePresence initial={false}>
+        {PANES.filter(({ id }) => !hidden.includes(id)).map(({ id, Component }) => (
+          <Component key={id} active={active} />
+        ))}
+      </AnimatePresence>
     </div>
   );
 }

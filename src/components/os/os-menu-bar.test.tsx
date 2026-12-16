@@ -8,6 +8,7 @@ import { MODE_ATTR } from './os-display-mode-script';
 import { OsMenuBar, type OsUser } from './os-menu-bar';
 import { OsMusicControl } from './os-music-control';
 import { OS_PROGRAMS, type OsProgram } from './programs';
+import { WIDGETS_STORAGE_KEY } from './use-desktop-widgets';
 
 // The bell polls its own endpoint; its behaviour is covered in notification-center.test.tsx.
 jest.mock('@/components/notifications/notification-center', () => ({
@@ -125,6 +126,42 @@ describe('OsMenuBar', () => {
     expect(full).toBeChecked();
     await userEvent.click(screen.getByRole('menuitemradio', { name: /Liviano/ }));
     expect(document.documentElement.getAttribute(MODE_ATTR)).toBe('lite');
+  });
+
+  it('closes and brings back the desktop widgets from their submenu', async () => {
+    localStorage.setItem(WIDGETS_STORAGE_KEY, JSON.stringify(['htop', 'photos']));
+    renderBar();
+    await userEvent.click(screen.getByRole('button', { name: 'PCN_OS' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Widgets del escritorio' }));
+    const htop = await screen.findByRole('menuitemcheckbox', { name: 'Procesos (htop)' });
+    expect(htop).not.toBeChecked();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Agente' })).toBeChecked();
+
+    await userEvent.click(htop);
+    expect(JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY)!)).toEqual(['photos']);
+    // The submenu stays open to toggle several in a row.
+    await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'Agente' }));
+    expect(JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY)!)).toEqual(['photos', 'agent']);
+
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Mostrar todos' }));
+    expect(localStorage.getItem(WIDGETS_STORAGE_KEY)).toBeNull();
+    localStorage.clear();
+  });
+
+  it('hides every widget at once, and skips the submenu in PCN OS liviano', async () => {
+    renderBar();
+    await userEvent.click(screen.getByRole('button', { name: 'PCN_OS' }));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Widgets del escritorio' }));
+    await userEvent.click(await screen.findByRole('menuitem', { name: 'Ocultar todos' }));
+    expect(JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY)!)).toHaveLength(5);
+    localStorage.clear();
+
+    act(() => {
+      document.documentElement.setAttribute(MODE_ATTR, 'lite');
+      window.dispatchEvent(new Event('pcn-os-mode-change'));
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'PCN_OS' }));
+    expect(screen.queryByRole('menuitem', { name: 'Widgets del escritorio' })).toBeNull();
   });
 
   it('lists the social networks', async () => {
