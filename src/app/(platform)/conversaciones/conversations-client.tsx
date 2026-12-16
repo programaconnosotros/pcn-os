@@ -1,7 +1,8 @@
 'use client';
 
 import { EmptyState } from '@/components/empty-state';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { PageTitle } from '@/components/ui/page-title';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import { RuledGrid, ruledCellClassName } from '@/components/ui/ruled-grid';
@@ -26,6 +27,13 @@ import {
 import { normalize } from '@/lib/search-highlight';
 
 const TOP_VOICES = 8;
+
+/** Months of conversations mounted at first, and how many more each time the end comes near. */
+export const MONTHS_PER_PAGE = 2;
+
+/** `?filtro=grupales` (the sidebar's "Con muchos participantes") opens with that flag on. */
+export const FILTER_PARAM = 'filtro';
+const GROUP_FILTER = 'grupales';
 
 const monthKey = (date: string) => date.slice(0, 7);
 
@@ -102,8 +110,16 @@ interface ConversationsClientProps {
 }
 
 export function ConversationsClient({ profiles, events, isAdmin }: ConversationsClientProps) {
+  const searchParams = useSearchParams();
+  const filterParam = searchParams.get(FILTER_PARAM);
   const [searchTerm, setSearchTerm] = useState('');
-  const [groupOnly, setGroupOnly] = useState(false);
+  const [groupOnly, setGroupOnly] = useState(filterParam === GROUP_FILTER);
+  // Following the sidebar's links while already here changes the param without a remount.
+  const [prevFilterParam, setPrevFilterParam] = useState(filterParam);
+  if (prevFilterParam !== filterParam) {
+    setPrevFilterParam(filterParam);
+    setGroupOnly(filterParam === GROUP_FILTER);
+  }
   const [participant, setParticipant] = useState<string | null>(null);
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
@@ -150,6 +166,48 @@ export function ConversationsClient({ profiles, events, isAdmin }: Conversations
     return [...groups.entries()];
   }, [filtered]);
 
+  // Mount a couple of months at a time, more as the visitor scrolls: the whole archive is hundreds
+  // of rows. A new search or filter starts over from the newest months.
+  const resetKey = `${searchTerm}|${groupOnly}|${participant}`;
+  const [visibleMonths, setVisibleMonths] = useState(MONTHS_PER_PAGE);
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setVisibleMonths(MONTHS_PER_PAGE);
+  }
+  const shownGroups = grouped.slice(0, visibleMonths);
+  const hasMore = visibleMonths < grouped.length;
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting))
+          setVisibleMonths((current) => current + MONTHS_PER_PAGE);
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, visibleMonths]);
+
+  // A month picked in the activity graph may not be mounted yet: mount up to it, then scroll.
+  const [pendingMonth, setPendingMonth] = useState<string | null>(null);
+  const goToMonth = (key: string) => {
+    const index = grouped.findIndex(([month]) => month === key);
+    if (index === -1) return;
+    setVisibleMonths((current) => Math.max(current, index + 1));
+    setPendingMonth(key);
+  };
+  useEffect(() => {
+    if (!pendingMonth) return;
+    document.getElementById(`m-${pendingMonth}`)?.scrollIntoView({ behavior: 'smooth' });
+    window.history.replaceState(window.history.state, '', `#m-${pendingMonth}`);
+    setPendingMonth(null);
+  }, [pendingMonth]);
+
   const activity = useMemo<MonthActivity[]>(
     () =>
       allMonthKeys.map((key) => ({
@@ -171,7 +229,7 @@ export function ConversationsClient({ profiles, events, isAdmin }: Conversations
             <Stat key={stat.label} {...stat} />
           ))}
         </RuledGrid>
-        <ActivityGraph months={activity} />
+        <ActivityGraph months={activity} onMonthClick={goToMonth} />
       </div>
 
       <div className="mb-5 flex flex-wrap items-center gap-1 font-mono text-[11px]">
@@ -286,7 +344,7 @@ export function ConversationsClient({ profiles, events, isAdmin }: Conversations
               />
             ) : (
               <div className="mb-14 space-y-6">
-                {grouped.map(([key, items]) => {
+                {shownGroups.map(([key, items]) => {
                   const groupCount = items.filter(isGroupThread).length;
                   return (
                     <section key={key} id={`m-${key}`} className="scroll-mt-4">
@@ -324,6 +382,16 @@ export function ConversationsClient({ profiles, events, isAdmin }: Conversations
                     </section>
                   );
                 })}
+                {hasMore && (
+                  <div
+                    ref={sentinelRef}
+                    className="py-4 text-center font-mono text-xs text-muted-foreground tabular-nums"
+                    aria-live="polite"
+                  >
+                    <span className="text-pcnGreen-600">$ </span>cargando meses anteriores…{' '}
+                    {shownGroups.length}/{grouped.length}
+                  </div>
+                )}
               </div>
             )}
           </div>

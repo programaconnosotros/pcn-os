@@ -10,26 +10,26 @@ export type CoverageMetrics = {
 
 export type CoverageGroup = CoverageMetrics & { folder: string; detail: string; files: number };
 
-export const COVERAGE_UPDATED_AT = '2026-12-15';
+export const COVERAGE_UPDATED_AT = '2026-12-16';
 
 export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
-  total: { lines: 93.2, statements: 92, functions: 91.9, branches: 87.2 },
+  total: { lines: 93.3, statements: 92.1, functions: 92.1, branches: 87.2 },
   groups: [
     {
       folder: 'src/lib',
       detail: 'lógica compartida, seguridad, cache, S3',
-      files: 180,
-      lines: 85,
-      statements: 83.9,
-      functions: 81.1,
-      branches: 75.4,
+      files: 183,
+      lines: 85.2,
+      statements: 84.1,
+      functions: 81.6,
+      branches: 75.5,
     },
     {
       folder: 'src/actions',
       detail: 'server actions',
-      files: 131,
-      lines: 88.6,
-      statements: 87.6,
+      files: 132,
+      lines: 88.7,
+      statements: 87.7,
       functions: 90,
       branches: 81.9,
     },
@@ -45,28 +45,28 @@ export const coverage: { total: CoverageMetrics; groups: CoverageGroup[] } = {
     {
       folder: 'src/hooks',
       detail: 'hooks de React',
-      files: 3,
+      files: 4,
       lines: 100,
-      statements: 97.9,
+      statements: 98.2,
       functions: 100,
-      branches: 90,
+      branches: 92.3,
     },
     {
       folder: 'src/components',
       detail: 'componentes',
-      files: 400,
-      lines: 97.1,
+      files: 405,
+      lines: 97.2,
       statements: 96.4,
       functions: 95.2,
-      branches: 92.4,
+      branches: 92.3,
     },
     {
       folder: 'src/app',
       detail: 'páginas, layouts y route handlers',
-      files: 372,
-      lines: 94.2,
-      statements: 92.8,
-      functions: 94.3,
+      files: 373,
+      lines: 94.4,
+      statements: 92.9,
+      functions: 94.5,
       branches: 88.3,
     },
   ],

@@ -10,6 +10,7 @@ import { UserCombobox } from '@/components/admin/user-combobox';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import type { IdentitySource, LinkedUser } from '@/lib/identity-links';
 import { cn } from '@/lib/utils';
+import { useDebouncedValue } from '@/hooks/use-debounced-value';
 import { actionErrorMessage } from '@/lib/rate-limit-messages';
 
 export type IdentityRow = {
@@ -40,12 +41,14 @@ export function IdentityLinksTable({
   const [rows, setRows] = useState(initialRows);
   const [filter, setFilter] = useState<Filter>('todos');
   const [query, setQuery] = useState('');
+  // Filter once typing pauses: the tables run to hundreds of rows.
+  const search = useDebouncedValue(query);
   const [pendingName, setPendingName] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   const linkedCount = rows.filter((row) => row.user).length;
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = search.trim().toLowerCase();
     return rows.filter((row) => {
       if (filter === 'vinculados' && !row.user) return false;
       if (filter === 'pendientes' && row.user) return false;
@@ -53,7 +56,7 @@ export function IdentityLinksTable({
         !q || [row.externalName, row.user?.name ?? ''].some((t) => t.toLowerCase().includes(q))
       );
     });
-  }, [rows, filter, query]);
+  }, [rows, filter, search]);
 
   const save = (externalName: string, user: LinkedUser | null) => {
     const previous = rows;

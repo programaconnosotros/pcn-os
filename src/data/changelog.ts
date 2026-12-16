@@ -21,6 +21,69 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Cerrá los widgets del escritorio de PCN OS',
+    description:
+      'Los widgets que decoran el escritorio de PCN OS (htop, el agente, los eventos en vivo, el monitor de red y las fotos de la galería) ahora se cierran con la ✕ de su barra de título. Para volver a mostrarlos, entrá al menú PCN_OS → Widgets del escritorio, donde también podés mostrarlos u ocultarlos todos juntos. Tu elección queda guardada en el navegador.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
+    date: '2026-12-15',
+    area: 'perfil',
+    title: 'Un mapa de calor de tu actividad en el perfil',
+    description:
+      'En la pestaña timeline de cada perfil, un mapa del último año muestra los días en que la persona participó en la comunidad (charlas, consejos, proyectos, conversaciones, eventos, lo que construyó en el sitio), con sus participaciones, los días activos y la racha más larga.',
+    authors: ['agustin-sanc'],
+    href: '/miembros',
+  },
+  {
+    date: '2026-12-15',
+    area: 'empleos',
+    title: 'Practicar entrevistas y dónde más buscar trabajo, desde /empleos',
+    description:
+      'Arriba de las ofertas, un aviso te lleva a /entrevistas para practicar la entrevista antes de postularte. Y al final, una lista de plataformas para seguir buscando según cómo quieras trabajar: en relación de dependencia, como contractor para empresas de afuera o como freelance.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-15',
+    area: 'changelog',
+    title: 'El pulso del desarrollo en el changelog',
+    description:
+      'Arriba de /changelog hay un mapa de calor con cada día desde que arrancó la plataforma, más encendido cuantos más cambios salieron, y al lado los totales: cambios, días con cambios, la racha más larga y los últimos 30 días. Tocás un día y te lleva a lo que se hizo. Las descripciones ahora marcan el código como `código` y las secciones como /links a donde verlas.',
+    authors: ['agustin-sanc'],
+    href: '/changelog',
+  },
+  {
+    date: '2026-12-15',
+    area: 'empleos',
+    title: 'Las ofertas de empleo muestran la bandera de su país',
+    description:
+      'En /empleos, cada oferta muestra junto a su ubicación la bandera de los países donde se puede trabajar (o un globo si es remota para una región entera), así ves de un vistazo dónde es. Además, ahora el contador y el buscador abarcan todas las ofertas abiertas, no solo las 200 más nuevas.',
+    authors: ['agustin-sanc'],
+    href: '/empleos',
+  },
+  {
+    date: '2026-12-15',
+    area: 'conversaciones',
+    title: 'Conversaciones se despliega en el menú',
+    description:
+      'En el menú lateral, Conversaciones ahora se abre con atajos: todas las charlas, solo las que tuvieron muchos participantes y las opiniones del grupo sobre cada tecnología.',
+    authors: ['agustin-sanc'],
+    href: '/conversaciones/opiniones',
+  },
+  {
+    date: '2026-12-15',
+    area: 'foro',
+    title: 'Temas del foro que salen de las charlas del grupo',
+    description:
+      'Las mejores conversaciones del grupo de WhatsApp pueden llegar al /foro como temas, con la etiqueta auto-extraído y un aviso que lleva a la conversación de la que salieron. Cada tema lo firma quien arrancó la charla si su nombre de WhatsApp está vinculado a su cuenta; si no, aparece como "Miembro de la comunidad". Cuando se vincula ese nombre, los temas pasan solos a su perfil.',
+    authors: ['MaxiR23', 'agustin-sanc'],
+    href: '/foro',
+  },
+  {
     date: '2026-12-15',
     area: 'búsqueda',
     title: 'Las búsquedas marcan lo que encontraron',

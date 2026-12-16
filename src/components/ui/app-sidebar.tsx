@@ -78,7 +78,16 @@ const homeItem: NavItem = { title: 'Inicio', url: '/', icon: Home };
 
 const actividadesItems: NavItem[] = [
   { title: 'Eventos', url: '/eventos', icon: CalendarDays },
-  { title: 'Conversaciones', url: '/conversaciones', icon: MessageCircle },
+  {
+    title: 'Conversaciones',
+    url: '/conversaciones',
+    icon: MessageCircle,
+    items: [
+      { title: 'Todas', url: '/conversaciones' },
+      { title: 'Con muchos participantes', url: '/conversaciones?filtro=grupales' },
+      { title: 'Opiniones del grupo', url: '/conversaciones/opiniones' },
+    ],
+  },
   { title: 'Foro', url: '/foro', icon: MessagesSquare },
   { title: 'Consejos', url: '/consejos', icon: MessageSquare },
   { title: 'Charlas', url: '/charlas', icon: MicVocal },

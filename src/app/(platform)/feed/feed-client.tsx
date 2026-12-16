@@ -1,7 +1,7 @@
 'use client';
 
 import { EmptyState } from '@/components/empty-state';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRealtimeRefresh } from '@/components/realtime/realtime-refresh';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
@@ -122,6 +122,9 @@ const dayAnchor = (day: string) => `feed-dia-${day}`;
 // row) shows the first ones and folds the rest behind a "N más" row.
 const PER_KIND_PER_DAY = 3;
 
+/** Rows mounted at first, and how many more each time the reader nears the end: whole days. */
+export const FEED_ROWS_PER_PAGE = 25;
+
 /** Where a day's folded kind can be opened (or closed again), drawn after the row it belongs to. */
 interface Fold {
   key: string;
@@ -213,7 +216,7 @@ function FoldRow({
 }) {
   const noun = kind.plural ?? kind.label;
   return (
-    <div className="relative grid">
+    <div className="relative grid grid-cols-1">
       <span
         aria-hidden
         className={cn(
@@ -273,7 +276,13 @@ interface FeedClientProps {
 }
 
 export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientProps) {
-  const [filter, setFilter] = useState<Filter>('todo');
+  const [filter, setFilterState] = useState<Filter>('todo');
+  // How many rows are mounted; whole days, so a day never shows half. A new filter starts over.
+  const [rowLimit, setRowLimit] = useState(FEED_ROWS_PER_PAGE);
+  const setFilter = (value: Filter) => {
+    setFilterState(value);
+    setRowLimit(FEED_ROWS_PER_PAGE);
+  };
   // Any change to what the feed shows (src/lib/realtime-signals.ts) re-reads it in place: new
   // items show up, deleted or hidden ones go away. The browser's scroll anchoring keeps whoever
   // is reading further down where they were.
@@ -365,6 +374,46 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
   }, [visible, filter, expanded]);
   const shown = byDay.flatMap(({ rows }) => rows.map(({ item }) => item));
 
+  // The days mounted: each one that starts before the limit, so the last one shows whole.
+  const mountedDays = useMemo(() => {
+    let rows = 0;
+    return byDay.filter((day) => {
+      const fits = rows < rowLimit;
+      rows += day.rows.length;
+      return fits;
+    });
+  }, [byDay, rowLimit]);
+  const hasMoreDays = mountedDays.length < byDay.length;
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMoreDays || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting))
+          setRowLimit((limit) => limit + FEED_ROWS_PER_PAGE);
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMoreDays, rowLimit]);
+
+  // Going to a day (from the pulse, or to the last new item) mounts the feed down to it first,
+  // then scrolls once it has rendered.
+  const [pendingAnchor, setPendingAnchor] = useState<string | null>(null);
+  const showAllAndGo = (day: string, anchor: string) => {
+    setFilterState('todo');
+    // Every item down to that day: at least as many as the rows it takes.
+    setRowLimit(Math.max(FEED_ROWS_PER_PAGE, items.filter((item) => item.day >= day).length));
+    setPendingAnchor(anchor);
+  };
+  useEffect(() => {
+    if (!pendingAnchor) return;
+    document.getElementById(pendingAnchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setPendingAnchor(null);
+  }, [pendingAnchor]);
+
   const newIds = useNewSinceLastVisit(items);
   // The line between what's new and what was already there, drawn after the last new item, only
   // when there's something older below it.
@@ -377,8 +426,9 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
 
   const [pulseOpen, setPulseOpen] = useState(false);
   const jumpToNew = () => {
-    setFilter('todo');
-    scrollTo('feed-nuevo');
+    // The oldest of the new ones (the line goes after it), or wherever the feed starts.
+    const oldestNew = items.filter((item) => newIds.has(item.id)).at(-1);
+    showAllAndGo(oldestNew?.day ?? today, 'feed-nuevo');
   };
   // The same panel pinned in the side column or unfolded above the feed.
   const pulse = ({ weeks }: { weeks: number }) => (
@@ -388,10 +438,7 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
       kinds={KINDS}
       newCount={newIds.size}
       weeks={weeks}
-      onPickDay={(day) => {
-        setFilter('todo');
-        scrollTo(dayAnchor(day));
-      }}
+      onPickDay={(day) => showAllAndGo(day, dayAnchor(day))}
       onPickKind={(kind) => {
         setFilter(kind);
         scrollTo('feed-top');
@@ -482,7 +529,7 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                     <span className="absolute -left-px h-16 w-[3px] animate-feed-signal bg-linear-to-b from-transparent via-pcnGreen to-transparent opacity-0 shadow-[0_0_10px_rgba(4,244,190,0.8)] motion-reduce:hidden" />
                   </span>
 
-                  {byDay.map(({ day, total, rows }) => (
+                  {mountedDays.map(({ day, total, rows }) => (
                     <section
                       key={day}
                       id={dayAnchor(day)}
@@ -509,11 +556,14 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                           const isNew = newIds.has(item.id);
                           const time = itemTime(item.sortKey);
                           return (
-                            <div key={item.id} className="feed-reveal relative grid scroll-mt-28">
+                            <div
+                              key={item.id}
+                              className="feed-reveal relative grid scroll-mt-28 grid-cols-1"
+                            >
                               <div
                                 data-feed-item
                                 data-new={isNew || undefined}
-                                className="group/row relative grid outline-pcnGreen transition-colors data-cursor:z-10 data-cursor:bg-pcnGreen/[0.06] data-cursor:outline data-cursor:-outline-offset-1 data-new:shadow-[inset_2px_0_0_rgba(4,244,190,0.7)]"
+                                className="group/row relative grid grid-cols-1 outline-pcnGreen transition-colors data-cursor:z-10 data-cursor:bg-pcnGreen/[0.06] data-cursor:outline data-cursor:-outline-offset-1 data-new:shadow-[inset_2px_0_0_rgba(4,244,190,0.7)]"
                               >
                                 {/* Time and hash, left of the rail. */}
                                 <span
@@ -556,7 +606,7 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
 
                                 <div
                                   data-fresh={fresh.has(item.id) || undefined}
-                                  className="grid data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
+                                  className="grid grid-cols-1 data-fresh:animate-feed-fresh motion-reduce:data-fresh:animate-none"
                                 >
                                   {item.markdown ? (
                                     <FeedNewsRow item={item} kind={kind} canHide={isAdmin} />
@@ -603,31 +653,45 @@ export function FeedClient({ items, today, aside, isAdmin = false }: FeedClientP
                     </section>
                   ))}
 
+                  {hasMoreDays && (
+                    <div
+                      ref={sentinelRef}
+                      aria-live="polite"
+                      className="relative pl-[calc(var(--rail)+16px)] font-mono text-xs text-muted-foreground tabular-nums"
+                    >
+                      <span className="text-pcnGreen-600">$ </span>tail -n +
+                      {mountedDays.reduce((sum, { rows }) => sum + rows.length, 0)} — cargando días
+                      anteriores… {mountedDays.length}/{byDay.length}
+                    </div>
+                  )}
+
                   {/* The end of the log. */}
-                  <footer className="feed-reveal relative pl-[calc(var(--rail)+16px)] font-mono text-xs text-muted-foreground">
-                    <span
-                      aria-hidden
-                      className="absolute top-1.5 left-(--rail) size-2 -translate-x-1/2 rounded-full border border-pcnGreen-400 bg-black"
-                    />
-                    <p className="text-pcnGreen-600">
-                      -- EOF --{' '}
-                      <span className="text-muted-foreground">
-                        {visible.length} {visible.length === 1 ? 'entrada' : 'entradas'} en{' '}
-                        {byDay.length} {byDay.length === 1 ? 'día' : 'días'}. Seguimos escuchando
-                      </span>
+                  {!hasMoreDays && (
+                    <footer className="feed-reveal relative pl-[calc(var(--rail)+16px)] font-mono text-xs text-muted-foreground">
                       <span
                         aria-hidden
-                        className="ml-1 inline-block h-3 w-1.5 translate-y-0.5 animate-pulse bg-pcnGreen"
+                        className="absolute top-1.5 left-(--rail) size-2 -translate-x-1/2 rounded-full border border-pcnGreen-400 bg-black"
                       />
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => scrollTo('feed-top')}
-                      className="mt-1 text-pcnGreen-700 transition-colors hover:text-pcnGreen"
-                    >
-                      $ cd ~/feed — volver arriba ↑
-                    </button>
-                  </footer>
+                      <p className="text-pcnGreen-600">
+                        -- EOF --{' '}
+                        <span className="text-muted-foreground">
+                          {visible.length} {visible.length === 1 ? 'entrada' : 'entradas'} en{' '}
+                          {byDay.length} {byDay.length === 1 ? 'día' : 'días'}. Seguimos escuchando
+                        </span>
+                        <span
+                          aria-hidden
+                          className="ml-1 inline-block h-3 w-1.5 translate-y-0.5 animate-pulse bg-pcnGreen"
+                        />
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => scrollTo('feed-top')}
+                        className="mt-1 text-pcnGreen-700 transition-colors hover:text-pcnGreen"
+                      >
+                        $ cd ~/feed — volver arriba ↑
+                      </button>
+                    </footer>
+                  )}
                 </div>
               )}
             </div>

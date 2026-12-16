@@ -2,7 +2,8 @@ import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { shortHash } from '@/components/conversations/conversation-utils';
 import { renderInPlatform } from '@/test/platform';
-import { ConversationsClient } from './conversations-client';
+import { setLocation } from '@/test/dom';
+import { ConversationsClient, MONTHS_PER_PAGE } from './conversations-client';
 
 jest.mock('@/data/whatsapp-conversations', () => ({
   conversations: [
@@ -50,11 +51,78 @@ const renderClient = (isAdmin = false) =>
 // Interaction tests run slowly when the whole suite shares a busy machine
 jest.setTimeout(20_000);
 
+/** An IntersectionObserver whose sentinel is in view: on `observe` it fires right away, unless
+ * `manual`, where it waits for `trigger()`. */
+const stubObserver = ({ manual = false } = {}) => {
+  const control = { trigger: () => {} };
+  globalThis.IntersectionObserver = class {
+    callback: IntersectionObserverCallback;
+    constructor(callback: IntersectionObserverCallback) {
+      this.callback = callback;
+    }
+    observe() {
+      control.trigger = () =>
+        this.callback([{ isIntersecting: true } as IntersectionObserverEntry], this as never);
+      if (!manual) control.trigger();
+    }
+    disconnect() {}
+    unobserve() {}
+    takeRecords() {
+      return [];
+    }
+  } as unknown as typeof IntersectionObserver;
+  return control;
+};
+const originalObserver = globalThis.IntersectionObserver;
+
 describe('ConversationsClient', () => {
   beforeAll(() => {
     Element.prototype.scrollTo = jest.fn() as unknown as typeof Element.prototype.scrollTo;
   });
-  afterEach(() => window.history.replaceState(null, '', '/'));
+  beforeEach(() => stubObserver());
+  afterEach(() => {
+    window.history.replaceState(null, '', '/');
+    setLocation('/');
+    globalThis.IntersectionObserver = originalObserver;
+  });
+
+  it('mounts a couple of months at a time, older ones as the end of the list comes near', () => {
+    const observer = stubObserver({ manual: true });
+    renderClient();
+
+    expect(MONTHS_PER_PAGE).toBe(2);
+    expect(titles()).toEqual(['Charla grupal de IA', 'Testing en React']);
+    expect(screen.getByText(/cargando meses anteriores… 2\/3/)).toBeInTheDocument();
+
+    act(() => observer.trigger());
+    expect(titles()).toEqual(['Charla grupal de IA', 'Testing en React', 'Primer mensaje']);
+    expect(screen.queryByText(/cargando meses anteriores/)).not.toBeInTheDocument();
+  });
+
+  it('mounts the month picked in the activity graph before scrolling to it', async () => {
+    stubObserver({ manual: true });
+    const scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const user = userEvent.setup();
+    renderClient();
+
+    const [bar] = screen.getAllByTitle('2025-04: 1/1 conversaciones');
+    await user.click(bar);
+    expect(document.getElementById('m-2025-04')).toHaveTextContent('Primer mensaje');
+    expect(scrollIntoView).toHaveBeenCalled();
+    expect(window.location.hash).toBe('#m-2025-04');
+  });
+
+  it('opens with the group filter on from ?filtro=grupales', () => {
+    setLocation('/conversaciones', 'filtro=grupales');
+    renderClient();
+
+    expect(titles()).toEqual(['Charla grupal de IA']);
+    expect(screen.getByRole('button', { name: /--muchos-participantes/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
 
   it('lists conversations by month, newest first, with stats', () => {
     renderClient(true);

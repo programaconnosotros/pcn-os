@@ -1,5 +1,10 @@
+'use client';
+
 import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { loadProfileTimeline } from '@/actions/users/load-profile-timeline';
+import type { TimelinePage } from '@/lib/profile-timeline-page';
 import { cn } from '@/lib/utils';
 
 export type TimelineKind =
@@ -108,8 +113,48 @@ function TimelineEntry({ item }: { item: TimelineItem }) {
   );
 }
 
-/** What the person did in the community, newest first, one section per month. */
-export function ProfileTimeline({ items }: { items: TimelineItem[] }) {
+/**
+ * What the person did in the community, newest first, one section per month. The page brings
+ * the first items; the rest come from the server a page at a time as the reader nears the end.
+ */
+export function ProfileTimeline({ userId, initial }: { userId: string; initial: TimelinePage }) {
+  const [items, setItems] = useState(initial.items);
+  const [total, setTotal] = useState(initial.total);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const hasMore = items.length < total;
+  const sentinelRef = useRef<HTMLDivElement>(null);
+
+  const loadMore = useCallback(async () => {
+    setLoading(true);
+    setFailed(false);
+    try {
+      const page = await loadProfileTimeline({ userId, offset: items.length });
+      const fresh = page.items.filter((item) => !items.some(({ id }) => id === item.id));
+      setItems([...items, ...fresh]);
+      // Nothing new means the timeline changed meanwhile: stop at what's shown.
+      setTotal(fresh.length ? page.total : items.length);
+    } catch {
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [userId, items]);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || loading || failed) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) void loadMore();
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loading, failed, loadMore]);
+
   const months = new Map<string, TimelineItem[]>();
   for (const item of items) {
     const month = item.day.slice(0, 7);
@@ -136,6 +181,24 @@ export function ProfileTimeline({ items }: { items: TimelineItem[] }) {
           </ol>
         </section>
       ))}
+      {hasMore && (
+        <div
+          ref={sentinelRef}
+          aria-live="polite"
+          className="py-2 text-center font-mono text-xs text-muted-foreground tabular-nums"
+        >
+          {failed ? (
+            <button type="button" onClick={loadMore} className="text-pcnGreen hover:underline">
+              no se pudo cargar más · reintentar
+            </button>
+          ) : (
+            <>
+              <span className="text-pcnGreen-600">$ </span>cargando más actividad… {items.length}/
+              {total}
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

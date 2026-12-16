@@ -25,7 +25,8 @@ describe('ChangelogPage', () => {
     jest.mocked(getAdminUser).mockResolvedValue(null);
     render(await ChangelogPage());
 
-    const { entries, isAdmin } = clientProps();
+    const { entries, isAdmin, today } = clientProps();
+    expect(today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(getIdentityMap).toHaveBeenCalledWith('github');
     expect(isAdmin).toBe(false);
     expect(entries).toHaveLength(changelog.length - adminOnly.length);

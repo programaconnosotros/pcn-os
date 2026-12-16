@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { consumeOpenSidebarRequest } from '@/components/os/os-display-mode';
 import type { SessionUser } from '@/lib/session';
 import { AppSidebar, secondaryItems, socialNetworks } from './app-sidebar';
@@ -66,6 +67,25 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: 'Soporte' })).toBeInTheDocument();
     expect(screen.getByText('nav-user:anon')).toBeInTheDocument();
     expect(screen.getByLabelText('estado')).toHaveTextContent('collapsed');
+  });
+
+  it('opens Conversaciones into its sections, the group opinions among them', async () => {
+    const user = userEvent.setup();
+    renderSidebar();
+
+    const conversations = screen.getByRole('link', { name: 'Conversaciones' });
+    expect(conversations).toHaveAttribute('href', '/conversaciones');
+    await user.click(within(conversations.closest('li')!).getByRole('button', { name: 'Toggle' }));
+
+    expect(screen.getByRole('link', { name: 'Todas' })).toHaveAttribute('href', '/conversaciones');
+    expect(screen.getByRole('link', { name: 'Con muchos participantes' })).toHaveAttribute(
+      'href',
+      '/conversaciones?filtro=grupales',
+    );
+    expect(screen.getByRole('link', { name: 'Opiniones del grupo' })).toHaveAttribute(
+      'href',
+      '/conversaciones/opiniones',
+    );
   });
 
   it('adds the admin section for admins', () => {

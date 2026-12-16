@@ -9,7 +9,14 @@ export interface MonthActivity {
 
 // A commit-graph style histogram: one bar per month, the dim bar is every conversation that
 // month and the lit bar is how many of them pass the current filters. Bars link to their month.
-export function ActivityGraph({ months }: { months: MonthActivity[] }) {
+export function ActivityGraph({
+  months,
+  onMonthClick,
+}: {
+  months: MonthActivity[];
+  /** Instead of following the `#m-…` anchor (the list may not have mounted that month yet). */
+  onMonthClick?: (_key: string) => void;
+}) {
   const max = Math.max(1, ...months.map((month) => month.total));
 
   return (
@@ -29,6 +36,14 @@ export function ActivityGraph({ months }: { months: MonthActivity[] }) {
               key={month.key}
               href={hasMatches ? `#m-${month.key}` : undefined}
               aria-disabled={!hasMatches}
+              onClick={
+                hasMatches && onMonthClick
+                  ? (event) => {
+                      event.preventDefault();
+                      onMonthClick(month.key);
+                    }
+                  : undefined
+              }
               title={`${month.key}: ${month.matches}/${month.total} conversaciones`}
               className={cn(
                 'relative flex h-full flex-1 group items-end',

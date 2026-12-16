@@ -250,7 +250,7 @@ export const getProfileChangelog = cache(async (userId: string, isAdmin: boolean
 });
 
 export const getProfileCounts = cache(
-  async (userId: string): Promise<Partial<Record<ProfileTab, number>>> => {
+  async (userId: string, isAdmin = false): Promise<Partial<Record<ProfileTab, number>>> => {
     const [
       projects,
       advice,
@@ -264,6 +264,7 @@ export const getProfileCounts = cache(
       working,
       conversations,
       github,
+      built,
     ] = await Promise.all([
       getProfileProjects(userId),
       getProfileAdvice(userId),
@@ -277,6 +278,7 @@ export const getProfileCounts = cache(
       getProfileWorkingPhotos(userId),
       getProfileConversations(userId),
       getProfileContributions(userId),
+      getProfileChangelog(userId, isAdmin),
     ]);
     return {
       proyectos: projects.length,
@@ -290,7 +292,11 @@ export const getProfileCounts = cache(
       setups: setups.length,
       trabajando: working.length,
       conversaciones: conversations.length,
-      ...(github.contributions.length > 0 && { contribuciones: github.mergedPrs }),
+      // What they built (the changelog entries crediting them), which is what the tab lists; the
+      // merged PRs only when no entry credits them yet.
+      ...((github.contributions.length > 0 || built.length > 0) && {
+        contribuciones: built.length || github.mergedPrs,
+      }),
     };
   },
 );

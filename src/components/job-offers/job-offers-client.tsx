@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { ArrowUpRight, Building2, Check, MapPin, Pencil, Plus, Trash2 } from 'lucide-react';
@@ -14,6 +14,7 @@ import { SearchBar } from '@/components/ui/search-bar';
 import { Highlight, SearchHighlight } from '@/components/ui/search-highlight';
 import { StickyHeader } from '@/components/ui/sticky-header';
 import type { JobOfferWithAuthor } from '@/lib/job-offers';
+import { offerCountries } from '@/lib/job-offer-countries';
 import { timeAgo } from '@/lib/forum-utils';
 import { actionErrorMessage } from '@/lib/rate-limit-messages';
 import { normalize } from '@/lib/search-highlight';
@@ -26,6 +27,25 @@ import {
   type JobOfferInput,
 } from '@/schemas/job-offer-schema';
 import { JobOfferForm } from './job-offer-form';
+import { InterviewBanner, JobPlatforms, type InterviewPractice } from './job-search-help';
+
+/** Offers mounted at first, and how many more each time the end of the list comes near. */
+export const OFFERS_PAGE_SIZE = 30;
+
+/** The flags of the countries (or the globe of the region) an offer's location names. */
+export function OfferFlags({ location }: { location: string }) {
+  const places = offerCountries(location);
+  if (places.length === 0) return null;
+  return (
+    <span className="flex shrink-0 items-center gap-0.5 text-sm leading-none">
+      {places.map(({ code, name, emoji }) => (
+        <span key={code} role="img" aria-label={name} title={name}>
+          {emoji}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 type Viewer = { id: string; isAdmin: boolean } | null;
 type Modality = keyof typeof JOB_MODALITIES;
@@ -69,9 +89,12 @@ const toInput = (offer: JobOfferWithAuthor): { id: string } & JobOfferInput => (
 export function JobOffersClient({
   offers,
   viewer,
+  practice,
 }: {
   offers: JobOfferWithAuthor[];
   viewer: Viewer;
+  /** How much there is to practice on /entrevistas, for the banner. */
+  practice?: InterviewPractice;
 }) {
   const [query, setQuery] = useState('');
   const [modality, setModality] = useState<Modality | null>(null);
@@ -94,6 +117,31 @@ export function JobOffersClient({
       return words.every((word) => text.includes(word));
     });
   }, [offers, query, modality]);
+
+  // Hundreds of offers: mount a page at a time, more as the visitor scrolls. A new search or
+  // filter starts again from the newest.
+  const resetKey = `${query}|${modality}`;
+  const [shown, setShown] = useState(OFFERS_PAGE_SIZE);
+  const [prevResetKey, setPrevResetKey] = useState(resetKey);
+  if (prevResetKey !== resetKey) {
+    setPrevResetKey(resetKey);
+    setShown(OFFERS_PAGE_SIZE);
+  }
+  const hasMore = shown < visible.length;
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasMore || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting))
+          setShown((current) => current + OFFERS_PAGE_SIZE);
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, shown]);
 
   const run = async (action: () => Promise<void>, success: string, failure: string) => {
     try {
@@ -157,6 +205,8 @@ export function JobOffersClient({
         </div>
       </StickyHeader>
 
+      {practice && !filtered && <InterviewBanner practice={practice} />}
+
       {visible.length === 0 ? (
         <EmptyState
           command={filtered ? `grep -i "${query.trim()}" ~/empleos` : 'ls ~/empleos'}
@@ -176,7 +226,7 @@ export function JobOffersClient({
       ) : (
         <SearchHighlight query={query}>
           <RuledGrid className="grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3">
-            {visible.map((offer) => {
+            {visible.slice(0, shown).map((offer) => {
               const canChange = !!viewer && (viewer.isAdmin || viewer.id === offer.authorId);
               const facts = [
                 label(JOB_MODALITIES, offer.modality),
@@ -202,6 +252,7 @@ export function JobOffersClient({
                         </span>
                         <span className="flex items-center gap-1">
                           <MapPin className="size-3 shrink-0" aria-hidden />
+                          <OfferFlags location={offer.location} />
                           <Highlight text={offer.location} />
                         </span>
                       </p>
@@ -317,8 +368,20 @@ export function JobOffersClient({
               );
             })}
           </RuledGrid>
+          {hasMore && (
+            <div
+              ref={sentinelRef}
+              aria-live="polite"
+              className="py-4 text-center font-mono text-xs text-muted-foreground tabular-nums"
+            >
+              <span className="text-pcnGreen-600">$ </span>cargando más ofertas… {shown}/
+              {visible.length}
+            </div>
+          )}
         </SearchHighlight>
       )}
+
+      {!hasMore && <JobPlatforms className="mt-8" />}
 
       <Dialog open={editing !== null} onOpenChange={(open) => !open && setEditing(null)}>
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[680px]">

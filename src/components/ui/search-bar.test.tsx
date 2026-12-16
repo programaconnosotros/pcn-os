@@ -1,7 +1,10 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { SearchBar } from './search-bar';
+
+const debounce = jest.requireMock('@/hooks/use-debounced-value');
+const actualDebounce = jest.requireActual('@/hooks/use-debounced-value');
 
 const Harness = ({ initial = '' }: { initial?: string }) => {
   const [query, setQuery] = useState(initial);
@@ -54,6 +57,49 @@ describe('SearchBar', () => {
 
     expect(other).toHaveValue('a/b');
     expect(other).toHaveFocus();
+  });
+
+  it('waits for a pause in typing before the page filters, but clears at once', async () => {
+    jest.useFakeTimers();
+    const useDebounced = jest
+      .spyOn(debounce, 'useDebouncedValue')
+      .mockImplementation(actualDebounce.useDebouncedValue as never);
+    const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+    render(<Harness />);
+    const input = screen.getByRole('textbox', { name: 'Buscar eventos' });
+
+    await user.type(input, 'react');
+    expect(input).toHaveValue('react');
+    expect(screen.getByRole('status')).toHaveTextContent('');
+
+    act(() => jest.advanceTimersByTime(actualDebounce.SEARCH_DEBOUNCE_MS));
+    expect(screen.getByRole('status')).toHaveTextContent('react');
+
+    await user.type(input, '{Escape}');
+    expect(screen.getByRole('status')).toHaveTextContent('');
+
+    useDebounced.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it('shows a query the page sets itself', async () => {
+    const Resettable = () => {
+      const [query, setQuery] = useState('');
+      return (
+        <>
+          <SearchBar searchQuery={query} setSearchQuery={setQuery} label="Buscar eventos" />
+          <button type="button" onClick={() => setQuery('')}>
+            reset
+          </button>
+        </>
+      );
+    };
+    render(<Resettable />);
+    const input = screen.getByRole('textbox', { name: 'Buscar eventos' });
+
+    await userEvent.type(input, 'vue');
+    await userEvent.click(screen.getByRole('button', { name: 'reset' }));
+    expect(input).toHaveValue('');
   });
 
   it('prefills the query from ?q= in the URL', () => {

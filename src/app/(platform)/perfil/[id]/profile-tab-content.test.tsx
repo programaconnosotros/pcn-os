@@ -1,3 +1,4 @@
+import { TIMELINE_PAGE_SIZE } from '@/lib/profile-timeline-page';
 import { isValidElement, type ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import { AdviceCard } from '@/components/advice/advice-card';
@@ -35,6 +36,7 @@ jest.mock('./profile-data', () => ({
   getProfilePendingWorkingPhotos: jest.fn(),
 }));
 jest.mock('@/lib/admin', () => ({ getAdminUser: jest.fn() }));
+jest.mock('@/actions/users/load-profile-timeline', () => ({ loadProfileTimeline: jest.fn() }));
 jest.mock('@/components/videos/video-grid', () => ({
   VideoGrid: ({ videos }: { videos: unknown[] }) => <p>{videos.length} videos</p>,
 }));
@@ -186,7 +188,7 @@ describe('ProfileCountsLoader', () => {
 
     render(await ProfileCountsLoader({ userId: 'u1' }));
 
-    expect(m.getProfileCounts).toHaveBeenCalledWith('u1');
+    expect(m.getProfileCounts).toHaveBeenCalledWith('u1', false);
     expect(jest.mocked(ProfileTabCounts).mock.calls[0][0]).toEqual({ counts });
   });
 });
@@ -512,6 +514,26 @@ describe('ProfileTabContent: timeline', () => {
       '/consejos/a',
     );
     expect(screen.getByText('Se sumó a programaConNosotros')).toBeInTheDocument();
+  });
+
+  it('sends only the first page with the profile', async () => {
+    mockData();
+    m.getProfileTimeline.mockResolvedValue(
+      Array.from({ length: TIMELINE_PAGE_SIZE + 10 }, (_, i) => ({
+        id: `c${i}`,
+        kind: 'consejo',
+        day: '2024-03-05',
+        title: `Consejo ${i}`,
+      })),
+    );
+    await renderTab('timeline');
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(TIMELINE_PAGE_SIZE);
+    expect(
+      screen.getByText(`cargando más actividad… ${TIMELINE_PAGE_SIZE}/${TIMELINE_PAGE_SIZE + 10}`, {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('says when the member has no activity yet', async () => {
