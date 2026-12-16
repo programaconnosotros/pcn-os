@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ClipboardEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -18,9 +18,11 @@ import {
 import { Input } from '@/components/ui/input';
 import { checkboxClassName } from '@/components/ui/field-surface';
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
+import { badgeVariants } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { FileUpload } from '@/components/ui/file-upload';
 import { CollaboratorsField } from './collaborators-field';
+import { mergeTechTags, parseTechList } from './parse-tech-list';
 import { projectSchema, ProjectFormData } from '@/schemas/project-schema';
 import { createProject } from '@/actions/projects/create-project';
 import { updateProject } from '@/actions/projects/update-project';
@@ -77,11 +79,27 @@ export function ProjectForm({ project, currentUser, onSuccess, onCancel }: Props
   const techStack = form.watch('techStack') ?? [];
   const isOpenSource = form.watch('isOpenSource');
 
-  function addTech() {
-    const tag = techInput.trim();
-    if (!tag || techStack.includes(tag)) return;
-    form.setValue('techStack', [...techStack, tag], { shouldValidate: true });
+  function addTechTags(tags: string[]) {
+    const merged = mergeTechTags(techStack, tags);
+    if (merged.length !== techStack.length) {
+      form.setValue('techStack', merged, { shouldValidate: true });
+    }
     setTechInput('');
+  }
+
+  // "Next, React" typed and confirmed becomes two tags; without separators it splits on spaces.
+  function addTech() {
+    const tags = parseTechList(techInput);
+    if (tags.length === 0) return;
+    addTechTags(tags);
+  }
+
+  // A pasted list ("Next, React, Vite" or "React Vite Next") becomes one tag per item.
+  function handleTechPaste(e: ClipboardEvent<HTMLInputElement>) {
+    const tags = parseTechList(e.clipboardData.getData('text'));
+    if (tags.length < 2) return;
+    e.preventDefault();
+    addTechTags(tags);
   }
 
   function removeTech(tag: string) {
@@ -286,6 +304,7 @@ export function ProjectForm({ project, currentUser, onSuccess, onCancel }: Props
                   placeholder="Ej: Next.js, PostgreSQL..."
                   value={techInput}
                   onChange={(e) => setTechInput(e.target.value)}
+                  onPaste={handleTechPaste}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       e.preventDefault();
@@ -306,16 +325,23 @@ export function ProjectForm({ project, currentUser, onSuccess, onCancel }: Props
               {techStack.length > 0 && (
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {techStack.map((tag) => (
-                    <Badge key={tag} variant="secondary" className="flex items-center gap-1 pr-1">
+                    <button
+                      key={tag}
+                      type="button"
+                      aria-label={`Quitar ${tag}`}
+                      title={`Quitar ${tag}`}
+                      onClick={() => removeTech(tag)}
+                      className={cn(
+                        badgeVariants({ variant: 'secondary' }),
+                        'group cursor-pointer gap-1 pr-1 hover:border-red-500/60 hover:text-red-400 focus-visible:ring-1 focus-visible:ring-pcnGreen',
+                      )}
+                    >
                       {tag}
-                      <button
-                        type="button"
-                        onClick={() => removeTech(tag)}
-                        className="ml-0.5 rounded-sm opacity-70 hover:opacity-100"
-                      >
-                        <X className="h-3 w-3" />
-                      </button>
-                    </Badge>
+                      <X
+                        aria-hidden="true"
+                        className="ml-0.5 h-3 w-3 opacity-70 transition-opacity group-hover:opacity-100"
+                      />
+                    </button>
                   ))}
                 </div>
               )}

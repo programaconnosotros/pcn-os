@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    area: 'proyectos',
+    title: 'Pegá tu stack y se divide solo en etiquetas',
+    description:
+      'Al cargar un proyecto podés pegar o escribir tu stack separado por comas o espacios (por ejemplo "Next, React, Vite" o "Next React Vite") y se divide solo en una etiqueta por tecnología.',
+    authors: ['NicLen17'],
+    href: '/proyectos',
+  },
+  {
     date: '2026-12-15',
     area: 'perfil',
     title: 'Un mapa de calor de tu actividad en el perfil',
