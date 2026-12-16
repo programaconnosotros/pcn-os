@@ -1194,6 +1194,18 @@
   }
 }
 
+@utility crt-boot-flash {
+  /* PCN OS windows: the switch-on's brightness flash, beside motion's scale. No fill mode, so it
+     ends at no filter whatever interrupts the switch-on (a minimize, liviano). */
+  animation: crt-boot-flash 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+  html[data-os-mode='lite'] & {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility os-logo-idle {
   /* The desktop logo floats a few px and its glow breathes. Only translate and filter on one
      small image, so it stays cheap next to the wallpaper's blur. */
@@ -1987,6 +1999,18 @@
     100% {
       opacity: 1;
       background-position: 0 0;
+    }
+  }
+  @keyframes crt-boot-flash {
+    0%,
+    35% {
+      filter: brightness(3);
+    }
+    70% {
+      filter: brightness(1.4);
+    }
+    100% {
+      filter: brightness(1);
     }
   }
   @keyframes dialog-off {

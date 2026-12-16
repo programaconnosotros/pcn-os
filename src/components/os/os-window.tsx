@@ -179,23 +179,34 @@ const resizeHandles: { direction: ResizeDirection; className: string }[] = [
 // Windows switch on and off like the notifications dialog (`dialog-boot` / `dialog-off` in
 // globals.css), so the whole shell reads as one CRT: a bright line that snaps open vertically,
 // and an old TV switching off (squashed to a line, then to a dot) on close. Only the container
-// scales; once on, the filter drops to `none` so nothing blurs the page inside the iframe.
+// scales. The switch-on's brightness flash is a CSS animation (`crt-boot-flash`), not motion: it
+// ends at no filter on its own, so a minimize or a switch to liviano mid-boot can't leave a
+// `brightness()` behind that blurs the page inside the iframe.
 const CRT_LINE = 0.006;
-const crtBoot: TargetAndTransition = {
-  opacity: [0, 1, 1, 1],
-  scaleX: [0.15, 1, 1, 1],
-  scaleY: [CRT_LINE, CRT_LINE, 1.015, 1],
-  filter: ['brightness(3)', 'brightness(3)', 'brightness(1.4)', 'brightness(1)'],
-  transition: { duration: 0.45, times: [0, 0.35, 0.7, 1], ease: [0.2, 0.9, 0.2, 1] },
-  transitionEnd: { filter: 'none' },
-};
 // Module-level so a re-render (e.g. the iframe's `loaded` flag) doesn't hand motion a new keyframe
 // object and restart the switch-on.
 const crtBootTarget: TargetAndTransition = {
-  ...crtBoot,
+  opacity: [0, 1, 1, 1],
+  scaleX: [0.15, 1, 1, 1],
+  scaleY: [CRT_LINE, CRT_LINE, 1.015, 1],
   scale: 1,
   y: 0,
+  transition: { duration: 0.45, times: [0, 0.35, 0.7, 1], ease: [0.2, 0.9, 0.2, 1] },
+};
+// Liviano and reduced motion: minimize and restore are instant. Every transform and the filter are
+// stated, so switching to liviano mid-boot or while minimized doesn't freeze them half-way.
+const instantFull = { scale: 1, scaleX: 1, scaleY: 1, y: 0, filter: 'none' };
+const instantMinimized: TargetAndTransition = {
+  ...instantFull,
+  opacity: 0,
+  transition: { duration: 0 },
+  transitionEnd: { visibility: 'hidden' },
+};
+const instantVisible: TargetAndTransition = {
+  ...instantFull,
+  opacity: 1,
   visibility: 'visible',
+  transition: { duration: 0 },
 };
 const crtOff: TargetAndTransition = {
   opacity: [1, 1, 0],
@@ -424,10 +435,10 @@ export function OsWindow({
       // Once minimized, `visibility: hidden` stops the browser painting the window and its page
       // (opacity 0 alone keeps compositing it). Restoring shows it before fading back in.
       animate={
-        lite
+        lite || reduceMotion
           ? win.minimized
-            ? { opacity: 0, transition: { duration: 0 }, transitionEnd: { visibility: 'hidden' } }
-            : { opacity: 1, visibility: 'visible', transition: { duration: 0 } }
+            ? instantMinimized
+            : instantVisible
           : win.minimized
             ? {
                 opacity: 0,
@@ -438,8 +449,7 @@ export function OsWindow({
                 scaleY: 1,
                 y: 480,
                 transition: { duration: 0.25, ease: 'easeIn' },
-                // A minimize during the switch-on must not leave the window brightened.
-                transitionEnd: { visibility: 'hidden', filter: 'none' },
+                transitionEnd: { visibility: 'hidden' },
               }
             : booting
               ? crtBootTarget
@@ -468,6 +478,7 @@ export function OsWindow({
         win.maximized && 'rounded-none border-x-0',
         win.minimized && 'pointer-events-none',
         lite && 'shadow-none',
+        crt && booting && 'crt-boot-flash',
       )}
     >
       {crt && beaming && (

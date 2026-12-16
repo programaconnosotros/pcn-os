@@ -1,9 +1,14 @@
 import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MotionGlobalConfig } from 'motion/react';
+import { MotionGlobalConfig, useReducedMotion } from 'motion/react';
 import { OsWindow } from './os-window';
 import type { OsWindowState, Rect } from './os-window-geometry';
 import { findProgramForPath } from './programs';
+
+jest.mock('motion/react', () => ({
+  ...jest.requireActual('motion/react'),
+  useReducedMotion: jest.fn(() => false),
+}));
 
 // jsdom has no PointerEvent: without it fireEvent.pointerDown drops `button` and coordinates.
 beforeAll(() => {
@@ -349,5 +354,55 @@ describe('OsWindow', () => {
   it('skips the CRT switch-on in liviano', () => {
     setup({ lite: true });
     expect(screen.queryByTestId('os-window-beam')).not.toBeInTheDocument();
+  });
+
+  const wait = (ms: number) => act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  it('stays hidden when minimized mid switch-on, and comes back without a brightness filter', async () => {
+    const { props, rerender } = setup();
+    expect(dialog()).toHaveClass('crt-boot-flash');
+    await wait(100);
+    rerender(<OsWindow {...props} win={{ ...baseWin, minimized: true }} />);
+    await wait(700);
+    const section = screen.getByRole('dialog', { hidden: true });
+    expect(section.style.visibility).toBe('hidden');
+    expect(section).not.toHaveClass('crt-boot-flash');
+
+    rerender(<OsWindow {...props} />);
+    await wait(500);
+    expect(dialog().style.visibility).toBe('visible');
+    expect(dialog().style.filter).not.toMatch(/brightness/);
+    expect(dialog().style.transform).not.toMatch(/0\.15|0\.006|0\.4/);
+  });
+
+  it('switching to liviano mid switch-on leaves the window full size and unfiltered', async () => {
+    const { props, rerender } = setup();
+    await wait(100);
+    rerender(<OsWindow {...props} lite />);
+    await wait(600);
+    expect(dialog()).not.toHaveClass('crt-boot-flash');
+    expect(dialog().style.transform).not.toMatch(/0\.15|0\.006/);
+    expect(dialog().style.filter).not.toMatch(/brightness/);
+  });
+
+  it('minimizes and restores instantly under reduced motion', async () => {
+    jest.mocked(useReducedMotion).mockReturnValue(true);
+    try {
+      const { props, rerender } = setup();
+      expect(screen.queryByTestId('os-window-beam')).not.toBeInTheDocument();
+      expect(dialog()).not.toHaveClass('crt-boot-flash');
+      rerender(<OsWindow {...props} win={{ ...baseWin, minimized: true }} />);
+      await wait(50);
+      const section = screen.getByRole('dialog', { hidden: true });
+      expect(section.style.visibility).toBe('hidden');
+      expect(section.style.transform).not.toMatch(/0\.4|480/);
+
+      rerender(<OsWindow {...props} />);
+      await wait(50);
+      expect(dialog().style.opacity).toBe('1');
+      expect(dialog().style.transform).not.toMatch(/0\.4|480/);
+    } finally {
+      jest.mocked(useReducedMotion).mockReturnValue(false);
+    }
   });
 });
