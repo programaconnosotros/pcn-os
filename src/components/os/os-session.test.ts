@@ -59,6 +59,20 @@ describe('parseSession', () => {
     expect(parseSession(raw({ viewport: { w: 1440, h: 900 }, windows: [] }))).toBeNull();
   });
 
+  it('keeps windows snapped to a half or a quarter, and forgets unknown snaps', () => {
+    const session = parseSession(
+      raw({
+        viewport: { w: 1440, h: 900 },
+        windows: [
+          saved('/feed', { snap: 'bottom-right' }),
+          saved('/', { snap: 'left' }),
+          { ...saved('/eventos'), snap: 'middle' },
+        ],
+      }),
+    );
+    expect(session?.windows.map((win) => win.snap)).toEqual(['bottom-right', 'left', null]);
+  });
+
   it('drops invalid windows and keeps the rest', () => {
     const session = parseSession(
       raw({

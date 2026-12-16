@@ -1,5 +1,16 @@
-import { MIN_WINDOW_WIDTH, type OsWindowState } from './os-window-geometry';
-import { SNAP_GAP, clampDivider, snapRect, snapZoneAt, snappedPair, splitRects } from './os-snap';
+import { MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, type OsWindowState } from './os-window-geometry';
+import {
+  SNAP_GAP,
+  clampDivider,
+  quarterRect,
+  quartersFit,
+  resolveSnap,
+  snapCornerSize,
+  snapRect,
+  snapZoneAt,
+  snappedPair,
+  splitRects,
+} from './os-snap';
 
 const area = { x: 0, y: 28, w: 1600, h: 800 };
 
@@ -19,11 +30,78 @@ const win = (id: string, extra: Partial<OsWindowState> = {}): OsWindowState => (
 
 describe('snapZoneAt', () => {
   it('snaps at the side edges and maximizes against the menu bar', () => {
-    expect(snapZoneAt(0, 400, 1600, 28)).toBe('left');
-    expect(snapZoneAt(12, 400, 1600, 28)).toBe('left');
-    expect(snapZoneAt(1599, 400, 1600, 28)).toBe('right');
-    expect(snapZoneAt(800, 10, 1600, 28)).toBe('top');
-    expect(snapZoneAt(800, 400, 1600, 28)).toBeNull();
+    expect(snapZoneAt(0, 400, area)).toBe('left');
+    expect(snapZoneAt(16, 400, area)).toBe('left');
+    expect(snapZoneAt(1599, 400, area)).toBe('right');
+    expect(snapZoneAt(800, 10, area)).toBe('top');
+    expect(snapZoneAt(800, 400, area)).toBeNull();
+  });
+
+  it('takes a quarter when a side edge is near the top or the bottom', () => {
+    const corner = snapCornerSize(area);
+    expect(snapZoneAt(0, area.y + corner, area)).toBe('top-left');
+    expect(snapZoneAt(1599, 100, area)).toBe('top-right');
+    expect(snapZoneAt(0, area.y + area.h - corner, area)).toBe('bottom-left');
+    // Below the desktop, beside the dock.
+    expect(snapZoneAt(1599, 850, area)).toBe('bottom-right');
+    expect(snapZoneAt(0, area.y + corner + 1, area)).toBe('left');
+  });
+
+  it('takes a quarter when the menu bar is near a side', () => {
+    expect(snapZoneAt(60, 10, area)).toBe('top-left');
+    expect(snapZoneAt(1550, 10, area)).toBe('top-right');
+  });
+
+  it('never snaps along the bottom edge alone, where the dock is', () => {
+    expect(snapZoneAt(800, 850, area)).toBeNull();
+    expect(snapZoneAt(100, 850, area)).toBeNull();
+  });
+
+  it('scales the corners with the desktop, within limits', () => {
+    expect(snapCornerSize(area)).toBe(Math.round(800 / 7));
+    expect(snapCornerSize({ ...area, h: 300 })).toBe(80);
+    expect(snapCornerSize({ ...area, h: 2000 })).toBe(140);
+  });
+});
+
+describe('quarterRect', () => {
+  it('splits the desktop in four with the same gap as the halves', () => {
+    const half = 800 - SNAP_GAP / 2;
+    const quarterH = 400 - SNAP_GAP / 2;
+    expect(quarterRect('top-left', area)).toEqual({ x: 0, y: 28, w: half, h: quarterH });
+    expect(quarterRect('bottom-right', area)).toEqual({
+      x: 800 + SNAP_GAP / 2,
+      y: 28 + quarterH + SNAP_GAP,
+      w: half,
+      h: quarterH,
+    });
+    const bottom = quarterRect('bottom-left', area);
+    expect(bottom.y + bottom.h).toBe(area.y + area.h);
+  });
+});
+
+describe('resolveSnap', () => {
+  it('maximizes at the top, without a snap position', () => {
+    expect(resolveSnap('top', area, [win('a')], ['a'], 'a')).toEqual({
+      position: null,
+      rect: area,
+    });
+  });
+
+  it('takes a quarter for a corner', () => {
+    expect(resolveSnap('top-right', area, [win('a')], ['a'], 'a')).toEqual({
+      position: 'top-right',
+      rect: quarterRect('top-right', area),
+    });
+  });
+
+  it('takes the half when a quarter would be smaller than a window can be', () => {
+    const short = { ...area, h: MIN_WINDOW_HEIGHT * 2 };
+    expect(quartersFit(short)).toBe(false);
+    expect(resolveSnap('bottom-left', short, [win('a')], ['a'], 'a')).toEqual({
+      position: 'left',
+      rect: splitRects(short).left,
+    });
   });
 });
 
@@ -76,5 +154,12 @@ describe('snappedPair', () => {
     expect(snappedPair([a], ['a'])).toBeNull();
     const far = win('b', { ...right, x: right.x + 100, snap: 'right' });
     expect(snappedPair([a, far], ['a', 'b'])).toBeNull();
+  });
+
+  it('leaves quarters out of the shared divider', () => {
+    const { right } = splitRects(area);
+    const quarter = win('a', { ...quarterRect('top-left', area), snap: 'top-left' });
+    const b = win('b', { ...right, snap: 'right' });
+    expect(snappedPair([quarter, b], ['a', 'b'])).toBeNull();
   });
 });

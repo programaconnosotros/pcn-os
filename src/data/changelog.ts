@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Ventanas de PCN OS en las esquinas',
+    description:
+      'Arrastrá una ventana a una esquina de la pantalla y ocupa ese cuarto; contra un costado, esa mitad; contra la barra de arriba, toda la pantalla. Mientras arrastrás, un recuadro verde muestra dónde va a quedar.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
     date: '2026-12-15',
     area: 'perfil',
     title: 'Un mapa de calor de tu actividad en el perfil',
