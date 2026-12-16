@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Se nota cuándo podés cambiar el tamaño de una ventana',
+    description:
+      'En PCN OS, al pasar el puntero por el borde o la esquina de una ventana (o por el divisor de dos ventanas lado a lado), el cursor se vuelve una flecha de redimensionar que apunta hacia donde podés estirarla, y la mantiene mientras arrastrás.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
     date: '2026-12-15',
     area: 'perfil',
     title: 'Un mapa de calor de tu actividad en el perfil',
