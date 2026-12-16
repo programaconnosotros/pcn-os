@@ -3,7 +3,12 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { RandomGalleryPhoto } from '@/lib/gallery';
-import { useBackgroundActive, useWidgetMotion, WidgetTitleButtons } from './os-processes';
+import {
+  useBackgroundActive,
+  useWidgetMotion,
+  WidgetCloseButton,
+  WidgetTitleSquares,
+} from './os-processes';
 import { useWidgetVisible } from './use-desktop-widgets';
 
 const INTERVAL_MS = 2000;
@@ -86,14 +91,15 @@ function PhotosWidget({ covered, onOpen }: OsPhotosProps) {
         className="flex w-full group flex-col overflow-hidden border border-pcnGreen-200 bg-black/70 text-left font-mono text-[10px] leading-[1.45] text-pcnGreen-700 opacity-80 shadow-[0_0_40px_-18px_rgba(4,244,190,0.5)] outline-hidden transition-[opacity,border-color,box-shadow] duration-200 select-none hover:border-pcnGreen-500 hover:opacity-100 hover:shadow-[0_0_40px_-10px_rgba(4,244,190,0.7)] focus-visible:border-pcnGreen focus-visible:opacity-100"
       >
         <span className="flex items-center gap-2 border-b border-pcnGreen-200 px-2 py-1 text-pcnGreen-600">
-          {/* Room for the title bar squares, drawn on top by the frame. */}
-          <span className="w-[26px] shrink-0" />
+          <WidgetTitleSquares />
           <span className="flex-1 truncate">feh --random ~/galeria</span>
           <span className="text-pcnGreen tabular-nums">
             {photo
               ? `${String(index + 1).padStart(2, '0')}/${String(count).padStart(2, '0')}`
               : '--/--'}
           </span>
+          {/* Room for the close button, drawn on top by the frame. */}
+          <span aria-hidden className="w-4 shrink-0" />
         </span>
 
         <span className="relative block aspect-square overflow-hidden bg-black">
@@ -122,8 +128,8 @@ function PhotosWidget({ covered, onOpen }: OsPhotosProps) {
           </span>
         </span>
       </button>
-      <span className="pointer-events-none absolute top-px left-px flex h-[22.5px] items-center px-2 opacity-80">
-        <WidgetTitleButtons id="photos" />
+      <span className="pointer-events-none absolute top-px right-2 flex h-[22.5px] items-center opacity-80">
+        <WidgetCloseButton id="photos" />
       </span>
     </motion.div>
   );

@@ -3,6 +3,7 @@
 import { cn } from '@/lib/utils';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { X } from 'lucide-react';
 import {
   DESKTOP_WIDGETS,
   setWidgetVisible,
@@ -89,27 +90,40 @@ export function useWidgetMotion() {
   };
 }
 
+/** The three decorative squares of a widget's title bar. */
+export const WidgetTitleSquares = () => (
+  <span aria-hidden className="flex gap-1">
+    <span className="size-1.5 bg-pcnGreen-300" />
+    <span className="size-1.5 bg-pcnGreen-400" />
+    <span className="size-1.5 bg-pcnGreen" />
+  </span>
+);
+
 /**
- * The three squares of a widget's title bar; the first one is a real close button, the only
- * part of a widget that takes the pointer (the rest lets clicks reach the wallpaper).
+ * Visible `x` at the right end of a widget's title bar: the only part of a widget that takes the
+ * pointer (the rest lets clicks reach the wallpaper). A 20px target that doesn't grow the bar.
  */
-export const WidgetTitleButtons = ({ id }: { id: DesktopWidgetId }) => {
+export const WidgetCloseButton = ({
+  id,
+  className,
+}: {
+  id: DesktopWidgetId;
+  className?: string;
+}) => {
   const label = DESKTOP_WIDGETS.find((widget) => widget.id === id)!.closeLabel;
   return (
-    <span className="flex gap-1">
-      <button
-        type="button"
-        aria-label={label}
-        title={label}
-        onClick={() => setWidgetVisible(id, false)}
-        // A 6px square with a 12px target around it.
-        className="group/close pointer-events-auto -m-[3px] grid size-3 cursor-pointer place-items-center outline-hidden"
-      >
-        <span className="size-1.5 bg-pcnGreen-300 transition-[background-color,scale] duration-150 group-hover/close:scale-150 group-hover/close:bg-red-400 group-focus-visible/close:scale-150 group-focus-visible/close:bg-red-400 motion-reduce:transition-none" />
-      </button>
-      <span aria-hidden className="size-1.5 bg-pcnGreen-400" />
-      <span aria-hidden className="size-1.5 bg-pcnGreen" />
-    </span>
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={() => setWidgetVisible(id, false)}
+      className={cn(
+        'pointer-events-auto -my-[3px] -mr-1 grid size-5 shrink-0 cursor-pointer place-items-center text-pcnGreen-500 outline-hidden transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400 focus-visible:bg-red-500/10 focus-visible:text-red-400 focus-visible:ring-1 focus-visible:ring-pcnGreen motion-reduce:transition-none',
+        className,
+      )}
+    >
+      <X aria-hidden className="size-3" />
+    </button>
   );
 };
 
@@ -136,7 +150,7 @@ const Pane = ({
     )}
   >
     <header className="flex items-center gap-2 border-b border-pcnGreen-200 px-2 py-1 text-pcnGreen-600">
-      <WidgetTitleButtons id={id} />
+      <WidgetTitleSquares />
       {/* Decorative: only the close button is for screen readers. */}
       <span aria-hidden className="flex-1 truncate">
         {title}
@@ -144,6 +158,7 @@ const Pane = ({
       <span aria-hidden className={active ? 'text-pcnGreen' : 'text-pcnGreen-500'}>
         {status}
       </span>
+      <WidgetCloseButton id={id} />
     </header>
     <div aria-hidden className="relative p-2">
       {children}
