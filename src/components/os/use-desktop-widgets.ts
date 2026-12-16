@@ -37,11 +37,16 @@ export const parseHiddenWidgets = (raw: string | null): readonly DesktopWidgetId
   }
 };
 
+// Blocked or full storage still has to work for the current page: the choice lives here too.
+let memoryRaw: string | null = null;
+let usingMemory = false;
+
 const readRaw = () => {
+  if (usingMemory) return memoryRaw;
   try {
     return localStorage.getItem(WIDGETS_STORAGE_KEY);
   } catch {
-    return null;
+    return memoryRaw;
   }
 };
 
@@ -59,10 +64,14 @@ const readHidden = () => {
 };
 
 const writeHidden = (hidden: readonly DesktopWidgetId[]) => {
+  memoryRaw = hidden.length === 0 ? null : JSON.stringify(hidden);
   try {
-    if (hidden.length === 0) localStorage.removeItem(WIDGETS_STORAGE_KEY);
-    else localStorage.setItem(WIDGETS_STORAGE_KEY, JSON.stringify(hidden));
-  } catch {}
+    if (memoryRaw === null) localStorage.removeItem(WIDGETS_STORAGE_KEY);
+    else localStorage.setItem(WIDGETS_STORAGE_KEY, memoryRaw);
+    usingMemory = false;
+  } catch {
+    usingMemory = true;
+  }
   window.dispatchEvent(new Event(WIDGETS_CHANGE));
 };
 

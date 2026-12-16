@@ -127,3 +127,11 @@ describe('OsPhotos', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe('OsPhotos covered', () => {
+  it('is inert while covered', async () => {
+    fetchMock.mockReturnValue(respond({ photos }));
+    const { container } = await renderPhotos(true);
+    expect(container.firstElementChild).toHaveAttribute('inert');
+  });
+});

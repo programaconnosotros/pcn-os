@@ -25,7 +25,7 @@ export const changelog: ChangelogEntry[] = [
     area: 'os',
     title: 'Cerrá los widgets del escritorio de PCN OS',
     description:
-      'Los widgets que decoran el escritorio de PCN OS (htop, el agente, los eventos en vivo, el monitor de red y las fotos de la galería) ahora se cierran con el primer cuadradito de su barra de título. Para volver a mostrarlos, entrá al menú PCN_OS → Widgets del escritorio, donde también podés mostrarlos u ocultarlos todos juntos. Tu elección queda guardada en el navegador.',
+      'Los widgets que decoran el escritorio de PCN OS (htop, el agente, los eventos en vivo, el monitor de red y las fotos de la galería) ahora se cierran con la ✕ de su barra de título. Para volver a mostrarlos, entrá al menú PCN_OS → Widgets del escritorio, donde también podés mostrarlos u ocultarlos todos juntos. Tu elección queda guardada en el navegador.',
     authors: ['NicLen17'],
     href: '/',
   },

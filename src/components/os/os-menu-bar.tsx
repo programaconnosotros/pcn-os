@@ -115,6 +115,7 @@ export function OsMenuBar({
     <header className="fixed inset-x-0 top-0 z-5000 flex h-7 items-center gap-1 border-b border-pcnGreen-300 bg-black/85 px-2 font-mono text-xs text-pcnGreen-900 backdrop-blur-xl">
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
+          data-os-menu-trigger
           className={cn(menuTriggerClassName, 'flex group items-center gap-1.5')}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}

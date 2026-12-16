@@ -138,3 +138,59 @@ describe('closing the widgets', () => {
     act(() => showAllWidgets());
   });
 });
+
+describe('widgets without storage', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    showAllWidgets();
+  });
+
+  it('still closes and restores widgets when localStorage throws', async () => {
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    render(<OsProcesses covered={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar htop' }));
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Cerrar htop' })).toBeNull();
+    act(() => setWidgetVisible('htop', true));
+    expect(screen.getByRole('button', { name: 'Cerrar htop' })).toBeTruthy();
+  });
+});
+
+describe('covered widgets layer', () => {
+  it('is inert while covered and not otherwise', () => {
+    const { container, rerender } = render(<OsProcesses covered />);
+    expect(container.firstElementChild).toHaveAttribute('inert');
+    rerender(<OsProcesses covered={false} />);
+    expect(container.firstElementChild).not.toHaveAttribute('inert');
+  });
+});
+
+describe('focus after closing with the keyboard', () => {
+  it('moves to the next widget close button, then to the menu trigger', async () => {
+    render(
+      <>
+        <button data-os-menu-trigger>PCN_OS</button>
+        <OsProcesses covered={false} />
+      </>,
+    );
+    const closes = () =>
+      screen.getAllByRole('button').filter((b) => b.hasAttribute('data-widget-close'));
+    const total = closes().length;
+    for (let i = 0; i < total; i++) {
+      const first = closes()[0];
+      first.focus();
+      fireEvent.click(first);
+      await act(async () => {});
+      if (i < total - 1) {
+        expect(document.activeElement).toBe(closes()[0]);
+        expect(document.activeElement).not.toBe(first);
+      }
+    }
+    expect(document.activeElement).toBe(screen.getByText('PCN_OS'));
+  });
+});

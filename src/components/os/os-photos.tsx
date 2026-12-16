@@ -81,6 +81,7 @@ function PhotosWidget({ covered, onOpen }: OsPhotosProps) {
     // The close button can't live inside the photo button, so both sit in this frame.
     <motion.div
       {...widgetMotion}
+      inert={covered}
       className="absolute top-1/2 right-6 hidden w-[300px] -translate-y-1/2 xl:top-auto xl:bottom-64 xl:translate-y-0 [@media(min-height:760px)]:block"
     >
       <button

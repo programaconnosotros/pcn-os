@@ -116,7 +116,18 @@ export const WidgetCloseButton = ({
       type="button"
       aria-label={label}
       title={label}
-      onClick={() => setWidgetVisible(id, false)}
+      data-widget-close
+      onClick={(event) => {
+        const button = event.currentTarget;
+        if (document.activeElement === button) {
+          // The focused button unmounts: hand focus to the next widget, or to the menu.
+          const next = Array.from(
+            document.querySelectorAll<HTMLElement>('[data-widget-close]'),
+          ).find((other) => other !== button);
+          (next ?? document.querySelector<HTMLElement>('[data-os-menu-trigger]'))?.focus();
+        }
+        setWidgetVisible(id, false);
+      }}
       className={cn(
         'pointer-events-auto -my-[3px] -mr-1 grid size-5 shrink-0 cursor-pointer place-items-center text-pcnGreen-500 outline-hidden transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400 focus-visible:bg-red-500/10 focus-visible:text-red-400 focus-visible:ring-1 focus-visible:ring-pcnGreen motion-reduce:transition-none',
         className,
@@ -501,7 +512,7 @@ export function OsProcesses({ covered }: { covered: boolean }) {
   const hidden = useHiddenWidgets();
 
   return (
-    <div className="pointer-events-none absolute inset-0 opacity-80 select-none">
+    <div inert={covered} className="pointer-events-none absolute inset-0 opacity-80 select-none">
       <AnimatePresence initial={false}>
         {PANES.filter(({ id }) => !hidden.includes(id)).map(({ id, Component }) => (
           <Component key={id} active={active} />
