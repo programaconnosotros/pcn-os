@@ -2201,7 +2201,44 @@
   .pcn-cursor-frame {
     position: absolute;
     inset: 0;
-    transition: rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+    transition:
+      rotate 0.35s cubic-bezier(0.3, 1.6, 0.5, 1),
+      opacity 0.15s;
+  }
+  /* Over a window's resize handle the brackets give way to a double-headed arrow along the
+   axis of the resize (the native resize cursors are hidden with the rest). */
+  .pcn-cursor-ring[data-resize] .pcn-cursor-frame {
+    opacity: 0;
+  }
+  .pcn-cursor-resize {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    color: #04f4be;
+    opacity: 0;
+    scale: 0.6;
+    filter: drop-shadow(0 0 4px rgba(4, 244, 190, 0.9));
+    transition:
+      opacity 0.15s,
+      scale 0.2s cubic-bezier(0.3, 1.6, 0.5, 1),
+      rotate 0.2s ease-out;
+  }
+  .pcn-cursor-ring[data-resize] .pcn-cursor-resize {
+    opacity: 1;
+    scale: 1;
+  }
+  .pcn-cursor-ring[data-resize='ns'] .pcn-cursor-resize {
+    rotate: 90deg;
+  }
+  .pcn-cursor-ring[data-resize='nwse'] .pcn-cursor-resize {
+    rotate: 45deg;
+  }
+  .pcn-cursor-ring[data-resize='nesw'] .pcn-cursor-resize {
+    rotate: -45deg;
+  }
+  .pcn-cursor-ring[data-pressed='true'] .pcn-cursor-resize {
+    color: #fff;
   }
   .pcn-cursor-ring[data-hover='true'] .pcn-cursor-frame {
     rotate: 90deg;

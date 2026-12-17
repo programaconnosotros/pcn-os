@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useDisplayMode } from '@/components/os/os-display-mode';
 import { isEmbedded, isOsMessage, postToOsHost } from '@/components/os/os-env';
+import { isResizeAxis, type ResizeAxis } from '@/components/os/os-window-geometry';
 
 const INTERACTIVE =
   'a[href], button:not(:disabled), [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="checkbox"], [role="switch"], select, summary, label[for], [data-cursor]';
@@ -12,6 +13,9 @@ const HEX = '0123456789ABCDEF';
 const PARTICLES = 10;
 const RING_SIZE = 26;
 const RING_HOVER_SIZE = 42;
+// The resize arrow needs room for its heads, so the ring grows a little over a resize handle.
+const RING_RESIZE_SIZE = 32;
+const RESIZE_HANDLE = '[data-cursor-resize]';
 // Share of the remaining distance the brackets cover per 60 Hz frame (scaled to the real frame
 // time, so 120 Hz screens don't make them twice as snappy).
 const RING_FOLLOW = 0.4;
@@ -31,7 +35,9 @@ const labelFor = (element: Element) => {
  * A terminal-style pointer for mouse users: a square that tracks the mouse exactly, corner
  * brackets that trail it with some inertia and lock onto anything clickable (with a tiny label
  * of what a click does), and a burst of hex characters on every click. Text fields keep the
- * native I-beam. Off for touch, pens and reduced motion. In PCN OS only the desktop draws it:
+ * native I-beam. Over a window's resize handles (`data-cursor-resize`, also set on the shield that
+ * covers the desktop while one is dragged) the brackets give way to a double-headed arrow along
+ * the axis, since this cursor hides the native resize ones. Off for touch, pens and reduced motion. In PCN OS only the desktop draws it:
  * each window hides its native cursor and reports the pointer to the desktop, so there is
  * never a second (or frozen) copy on screen. Off in PCN OS liviano and the classic layout, the
  * low-resource modes: it runs every frame and every window reports each pointer move.
@@ -53,8 +59,16 @@ export function HackerCursor() {
 
     const describe = (element: Element | null) => {
       const inText = !!element?.closest(TEXT_FIELD);
-      const interactive = inText ? null : element?.closest(INTERACTIVE);
-      return { inText, label: interactive ? labelFor(interactive) : null };
+      const axis = inText
+        ? null
+        : element?.closest(RESIZE_HANDLE)?.getAttribute('data-cursor-resize');
+      const resize = isResizeAxis(axis) ? axis : null;
+      const interactive = inText || resize ? null : element?.closest(INTERACTIVE);
+      return {
+        inText,
+        label: resize ? 'resize' : interactive ? labelFor(interactive) : null,
+        resize,
+      };
     };
 
     if (isEmbedded()) {
@@ -62,12 +76,15 @@ export function HackerCursor() {
       const report = (phase: 'move' | 'down' | 'up' | 'leave', event?: PointerEvent) => {
         if (event && event.pointerType !== 'mouse') return;
         const element = event?.target instanceof Element ? event.target : null;
+        // A page inside a window has no resize handles: the desktop owns those.
+        const { inText, label } = describe(element);
         postToOsHost({
           type: 'cursor',
           phase,
           x: event?.clientX ?? 0,
           y: event?.clientY ?? 0,
-          ...describe(element),
+          inText,
+          label,
         });
       };
       const onMove = (event: PointerEvent) => report('move', event);
@@ -101,6 +118,11 @@ export function HackerCursor() {
     let targetSize = RING_SIZE;
     let visible = false;
     let pressed = false;
+    // True from pressing a resize handle until the button is released. The desktop's shield and
+    // the handle already say "resize" to the pointer, so a late report from a window the pointer
+    // just left must not flip the indicator back for a frame.
+    let resizing = false;
+    let resizeAxis: ResizeAxis | null = null;
     let frame = 0;
     let lastFrame = 0;
 
@@ -145,7 +167,11 @@ export function HackerCursor() {
       root.classList.toggle('pcn-cursor-hidden', !value);
     };
 
-    const moveTo = (x: number, y: number, state: { inText: boolean; label: string | null }) => {
+    const moveTo = (
+      x: number,
+      y: number,
+      state: { inText: boolean; label: string | null; resize?: ResizeAxis | null },
+    ) => {
       target.x = x;
       target.y = y;
       if (!visible) {
@@ -156,7 +182,13 @@ export function HackerCursor() {
       setVisible(!state.inText);
 
       const hovering = state.label !== null;
-      targetSize = hovering ? RING_HOVER_SIZE : RING_SIZE;
+      const axis = state.resize ?? null;
+      targetSize = axis ? RING_RESIZE_SIZE : hovering ? RING_HOVER_SIZE : RING_SIZE;
+      if (axis !== resizeAxis) {
+        resizeAxis = axis;
+        if (axis) ring.dataset.resize = axis;
+        else delete ring.dataset.resize;
+      }
       ring.dataset.hover = label.dataset.hover = String(hovering);
       label.textContent = state.label ?? '';
       schedule();
@@ -214,17 +246,27 @@ export function HackerCursor() {
     };
 
     const onDown = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse') press();
+      if (event.pointerType !== 'mouse') return;
+      resizing = event.target instanceof Element && !!event.target.closest(RESIZE_HANDLE);
+      press();
     };
     const onUp = (event: PointerEvent) => {
-      if (event.pointerType === 'mouse') release(event.clientX, event.clientY);
+      if (event.pointerType !== 'mouse') return;
+      resizing = false;
+      release(event.clientX, event.clientY);
     };
-    const onLeave = () => setVisible(false);
+    const onLeave = () => {
+      resizing = false;
+      setVisible(false);
+    };
+    const onCancel = () => {
+      resizing = false;
+    };
 
     let lastSource: MessageEventSource | null = null;
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== window.location.origin || !isOsMessage(event.data)) return;
-      if (event.data.type !== 'cursor') return;
+      if (event.data.type !== 'cursor' || resizing) return;
       if (event.data.phase === 'leave') {
         // Only the window the pointer was last in can hide it (a blur can arrive late).
         if (event.source === lastSource) setVisible(false);
@@ -245,9 +287,13 @@ export function HackerCursor() {
     };
 
     setVisible(false);
+    // A previous run may have left the arrow on the ring; this run starts with no axis.
+    delete ring.dataset.resize;
+    // Capture: a resize handle stops the event's propagation, which would hide it from window.
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerdown', onDown, { passive: true });
-    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointerdown', onDown, { passive: true, capture: true });
+    window.addEventListener('pointerup', onUp, { passive: true, capture: true });
+    window.addEventListener('pointercancel', onCancel, { passive: true, capture: true });
     root.addEventListener('pointerleave', onLeave);
     window.addEventListener('blur', onLeave);
     window.addEventListener('message', onMessage);
@@ -256,11 +302,13 @@ export function HackerCursor() {
       cancelAnimationFrame(frame);
       root.classList.remove('pcn-cursor', 'pcn-cursor-hidden');
       window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointerdown', onDown, { capture: true });
+      window.removeEventListener('pointerup', onUp, { capture: true });
+      window.removeEventListener('pointercancel', onCancel, { capture: true });
       root.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
       window.removeEventListener('message', onMessage);
+      delete ring.dataset.resize;
     };
   }, [enabled]);
 
@@ -269,6 +317,17 @@ export function HackerCursor() {
       {/* Blended with the page so the brackets and dot turn dark over accent-colored fills. */}
       <div className="pcn-cursor-layer pcn-cursor-blend">
         <div ref={ringRef} className="pcn-cursor-ring" data-hover="false" data-pressed="false">
+          <svg
+            className="pcn-cursor-resize"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="square"
+            strokeLinejoin="miter"
+          >
+            <path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4" />
+          </svg>
           <span className="pcn-cursor-frame">
             <span className="pcn-cursor-corner top-0 left-0 border-t-2 border-l-2" />
             <span className="pcn-cursor-corner top-0 right-0 border-t-2 border-r-2" />

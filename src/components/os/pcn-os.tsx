@@ -18,16 +18,11 @@ import {
   type ClampMode,
   type OsWindowState,
   type Rect,
+  type SnapPosition,
+  resizeAxisOfCursor,
 } from './os-window-geometry';
 import { useOsMode } from './use-os-mode';
-import {
-  clampDivider,
-  snapRect,
-  snapZoneAt,
-  snappedPair,
-  splitRects,
-  type SnapZone,
-} from './os-snap';
+import { clampDivider, resolveSnap, snapZoneAt, snappedPair, splitRects } from './os-snap';
 import { readSession, restoreOrder, toSession, writeSession, type SavedWindow } from './os-session';
 import { osTabTitle } from '@/lib/tab-title';
 
@@ -85,8 +80,11 @@ type OsAction =
   | { type: 'minimizeAll' }
   | { type: 'toggleMaximize'; id: string }
   | { type: 'rect'; id: string; rect: Rect }
-  /** Dropped against an edge: takes that half of the desktop, or the whole of it at the top. */
-  | { type: 'snap'; id: string; zone: SnapZone; rect: Rect }
+  /**
+   * Dropped against an edge or into a corner: takes that half or quarter of the desktop, or the
+   * whole of it (maximized, `position` null) at the top.
+   */
+  | { type: 'snap'; id: string; position: SnapPosition | null; rect: Rect }
   /** The divider between two snapped windows moved: both resize, still meeting at it. */
   | { type: 'divider'; leftId: string; rightId: string; left: Rect; right: Rect }
   /** The screen changed size: windows keep their share of the desktop. */
@@ -182,9 +180,9 @@ const reducer = (state: OsState, action: OsAction): OsState => {
     case 'snap':
       return {
         ...updateWindow(state, action.id, () =>
-          action.zone === 'top'
+          action.position === null
             ? { maximized: true, snap: null }
-            : { ...action.rect, maximized: false, snap: action.zone },
+            : { ...action.rect, maximized: false, snap: action.position },
         ),
         order: bringToFront(state.order, action.id),
       };
@@ -346,6 +344,7 @@ function SplitDivider({
   return (
     <div
       role="separator"
+      data-cursor-resize="ew"
       aria-orientation="vertical"
       aria-label="Dividir el escritorio"
       aria-valuenow={Math.round(((shown - area.x) / area.w) * 100)}
@@ -395,7 +394,8 @@ export function PcnOs({ user, isAdmin }: PcnOsProps) {
   /** Cursor to show while a window is being moved or resized; null when idle. */
   const [interactionCursor, setInteractionCursor] = useState<string | null>(null);
   /** Where a window being dragged against an edge would snap, drawn under it. */
-  const [snapPreview, setSnapPreview] = useState<Rect | null>(null);
+  const [snapPreview, setSnapPreview] = useState<(Rect & { key: number }) | null>(null);
+  const snapPreviewKey = useRef(0);
   const [launcherOpen, setLauncherOpen] = useState(false);
   const musicPlayer = useMusicPlayer();
   const { play: playMusic } = musicPlayer;
@@ -578,37 +578,32 @@ export function PcnOs({ user, isAdmin }: PcnOsProps) {
                   onMinimize={() => dispatch({ type: 'minimize', id: win.id })}
                   onToggleMaximize={() => dispatch({ type: 'toggleMaximize', id: win.id })}
                   onRectChange={(rect) => dispatch({ type: 'rect', id: win.id, rect })}
-                  snapZoneAt={(x, y) => snapZoneAt(x, y, viewport.w, MENU_BAR_HEIGHT)}
-                  onSnapPreview={(zone) =>
-                    setSnapPreview(
-                      zone === null
-                        ? null
-                        : zone === 'top'
-                          ? desktopArea(viewport)
-                          : snapRect(
-                              zone,
-                              desktopArea(viewport),
-                              state.windows,
-                              state.order,
-                              win.id,
-                            ),
-                    )
-                  }
+                  snapZoneAt={(x, y) => snapZoneAt(x, y, desktopArea(viewport))}
+                  onSnapPreview={(zone) => {
+                    if (zone === null) return setSnapPreview(null);
+                    const { rect } = resolveSnap(
+                      zone,
+                      desktopArea(viewport),
+                      state.windows,
+                      state.order,
+                      win.id,
+                    );
+                    // A new preview (not one moving between zones) gets its own key, so it grows
+                    // in where it appears instead of sliding from where the last one was.
+                    const key = (snapPreviewKey.current += 1);
+                    setSnapPreview((shown) => ({ ...rect, key: shown?.key ?? key }));
+                  }}
                   onSnap={(zone) =>
                     dispatch({
                       type: 'snap',
                       id: win.id,
-                      zone,
-                      rect:
-                        zone === 'top'
-                          ? desktopArea(viewport)
-                          : snapRect(
-                              zone,
-                              desktopArea(viewport),
-                              state.windows,
-                              state.order,
-                              win.id,
-                            ),
+                      ...resolveSnap(
+                        zone,
+                        desktopArea(viewport),
+                        state.windows,
+                        state.order,
+                        win.id,
+                      ),
                     })
                   }
                   onInteractionChange={setInteractionCursor}
@@ -642,9 +637,16 @@ export function PcnOs({ user, isAdmin }: PcnOsProps) {
 
         {snapPreview && (
           <div
+            key={snapPreview.key}
             aria-hidden
             data-testid="snap-preview"
-            className="pointer-events-none absolute z-2147483646 rounded-md border-2 border-pcnGreen/70 bg-pcnGreen/10 shadow-[0_0_40px_-8px_rgba(4,244,190,0.6),inset_0_0_60px_-20px_rgba(4,244,190,0.5)] transition-all duration-150"
+            className={cn(
+              'pointer-events-none absolute z-2147483646 rounded-md border-2 border-pcnGreen/70 bg-pcnGreen/15 shadow-[0_0_40px_-8px_rgba(4,244,190,0.6),inset_0_0_60px_-20px_rgba(4,244,190,0.5)]',
+              // Grows in where it appears and glides between zones; still in PCN OS liviano and
+              // for people who asked for less motion.
+              !lite &&
+                'backdrop-blur-[2px] transition-[left,top,width,height] duration-200 ease-out animate-in fade-in zoom-in-95 motion-reduce:animate-none motion-reduce:transition-none',
+            )}
             style={{
               left: snapPreview.x + 4,
               top: snapPreview.y + 4,
@@ -677,6 +679,7 @@ export function PcnOs({ user, isAdmin }: PcnOsProps) {
         {interactionCursor && (
           <div
             aria-hidden
+            data-cursor-resize={resizeAxisOfCursor(interactionCursor)}
             className="absolute inset-0 z-2147483647"
             style={{ cursor: interactionCursor }}
           />

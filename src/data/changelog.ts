@@ -30,6 +30,42 @@ export const changelog: ChangelogEntry[] = [
     href: '/',
   },
   {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Ventanas de PCN OS en las esquinas',
+    description:
+      'Arrastrá una ventana a una esquina de la pantalla y ocupa ese cuarto; contra un costado, esa mitad; contra la barra de arriba, toda la pantalla. Mientras arrastrás, un recuadro verde muestra dónde va a quedar.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Se nota cuándo podés cambiar el tamaño de una ventana',
+    description:
+      'En PCN OS, al pasar el puntero por el borde o la esquina de una ventana (o por el divisor de dos ventanas lado a lado), el cursor se vuelve una flecha de redimensionar que apunta hacia donde podés estirarla, y la mantiene mientras arrastrás.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
+    date: '2026-12-16',
+    area: 'proyectos',
+    title: 'Pegá tu stack y se divide solo en etiquetas',
+    description:
+      'Al cargar un proyecto podés pegar o escribir tu stack separado por comas o espacios (por ejemplo "Next, React, Vite" o "Next React Vite") y se divide solo en una etiqueta por tecnología.',
+    authors: ['NicLen17'],
+    href: '/proyectos',
+  },
+  {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Cerrá los widgets del escritorio de PCN OS',
+    description:
+      'Los widgets que decoran el escritorio de PCN OS (htop, el agente, los eventos en vivo, el monitor de red y las fotos de la galería) ahora se cierran con la ✕ de su barra de título. Para volver a mostrarlos, entrá al menú PCN_OS → Widgets del escritorio, donde también podés mostrarlos u ocultarlos todos juntos. Tu elección queda guardada en el navegador.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
     date: '2026-12-15',
     area: 'perfil',
     title: 'Un mapa de calor de tu actividad en el perfil',

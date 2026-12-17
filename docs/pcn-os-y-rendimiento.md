@@ -92,9 +92,13 @@ el rect final al reducer, así ni el escritorio ni las otras ventanas se re-rend
 movimiento.
 
 **Dividir el escritorio:** al arrastrar una ventana contra el borde izquierdo o derecho de la
-pantalla aparece un recuadro con la mitad que va a ocupar, y al soltarla se acomoda ahí (contra la
-barra de menú, se maximiza). Si del otro lado ya hay una ventana acoplada, la nueva ocupa lo que
-esa deja libre. Dos ventanas acopladas una al lado de la otra comparten una línea vertical que se
+pantalla aparece un recuadro con la mitad que va a ocupar, y al soltarla se acomoda ahí. Contra la
+barra de menú se maximiza, salvo cerca de un costado, donde toma ese cuarto de arriba; contra un
+costado cerca de abajo toma el cuarto de abajo. Un costado bien arriba sigue siendo la mitad: las
+ventanas nuevas se abren pegadas arriba, así que al arrastrarlas de lado la barra de título pasa
+por ahí. El borde de abajo solo no acopla nada, para no chocar con el dock. En pantallas tan bajas
+que un cuarto no entra, la esquina de arriba maximiza y la de abajo toma la mitad. Si del otro lado
+ya hay una ventana acoplada, la nueva ocupa lo que esa deja libre. Dos ventanas acopladas una al lado de la otra comparten una línea vertical que se
 arrastra (o se mueve con las flechas) para redimensionar las dos a la vez. La geometría está en
 `os-snap.ts`; mover o redimensionar una ventana a mano la desacopla.
 
