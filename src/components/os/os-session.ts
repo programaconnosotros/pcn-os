@@ -2,7 +2,12 @@
 // of them back instead of only the one in the address bar. It lives in sessionStorage: it
 // survives reloads of this tab, while a new tab (or a shared link) starts a fresh desktop.
 
-import type { OsWindowState, Rect } from './os-window-geometry';
+import {
+  isSnapPosition,
+  type OsWindowState,
+  type Rect,
+  type SnapPosition,
+} from './os-window-geometry';
 
 export const SESSION_KEY = 'pcn-os-session';
 /** Every window is a whole copy of the site: a session never brings back more than this. */
@@ -17,7 +22,7 @@ export interface SavedWindow extends Rect {
   path: string;
   minimized: boolean;
   maximized: boolean;
-  snap?: 'left' | 'right' | null;
+  snap?: SnapPosition | null;
 }
 
 export interface OsSession {
@@ -55,7 +60,7 @@ const parseWindow = (value: unknown): SavedWindow | null => {
     h: Math.round(win.h),
     minimized: win.minimized === true,
     maximized: win.maximized === true,
-    snap: win.snap === 'left' || win.snap === 'right' ? win.snap : null,
+    snap: isSnapPosition(win.snap) ? win.snap : null,
   };
 };
 

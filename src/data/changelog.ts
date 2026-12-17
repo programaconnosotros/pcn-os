@@ -23,6 +23,15 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-16',
     area: 'os',
+    title: 'Ventanas de PCN OS en las esquinas',
+    description:
+      'Arrastrá una ventana a una esquina de la pantalla y ocupa ese cuarto; contra un costado, esa mitad; contra la barra de arriba, toda la pantalla. Mientras arrastrás, un recuadro verde muestra dónde va a quedar.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
+    date: '2026-12-16',
+    area: 'os',
     title: 'Se nota cuándo podés cambiar el tamaño de una ventana',
     description:
       'En PCN OS, al pasar el puntero por el borde o la esquina de una ventana (o por el divisor de dos ventanas lado a lado), el cursor se vuelve una flecha de redimensionar que apunta hacia donde podés estirarla, y la mantiene mientras arrastrás.',
