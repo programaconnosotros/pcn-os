@@ -30,6 +30,24 @@ export const changelog: ChangelogEntry[] = [
     href: '/',
   },
   {
+    date: '2026-12-16',
+    area: 'proyectos',
+    title: 'Pegá tu stack y se divide solo en etiquetas',
+    description:
+      'Al cargar un proyecto podés pegar o escribir tu stack separado por comas o espacios (por ejemplo "Next, React, Vite" o "Next React Vite") y se divide solo en una etiqueta por tecnología.',
+    authors: ['NicLen17'],
+    href: '/proyectos',
+  },
+  {
+    date: '2026-12-16',
+    area: 'os',
+    title: 'Cerrá los widgets del escritorio de PCN OS',
+    description:
+      'Los widgets que decoran el escritorio de PCN OS (htop, el agente, los eventos en vivo, el monitor de red y las fotos de la galería) ahora se cierran con la ✕ de su barra de título. Para volver a mostrarlos, entrá al menú PCN_OS → Widgets del escritorio, donde también podés mostrarlos u ocultarlos todos juntos. Tu elección queda guardada en el navegador.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
     date: '2026-12-15',
     area: 'perfil',
     title: 'Un mapa de calor de tu actividad en el perfil',
