@@ -12,7 +12,7 @@ export type AutomatedSuite = {
   tests: [string, string][];
 };
 
-export const AUTOMATED_CASES_UPDATED_AT = '2026-12-16';
+export const AUTOMATED_CASES_UPDATED_AT = '2026-12-17';
 
 export const automatedSuites: AutomatedSuite[] = [
   {
@@ -10296,19 +10296,20 @@ export const automatedSuites: AutomatedSuite[] = [
         'ProjectForm › publishes a new project with stack, repo, years, logo and author role',
       ],
       ['TC-PRO-A099', 'ProjectForm › splits a pasted list into one tech tag per item'],
-      ['TC-PRO-A100', 'ProjectForm › splits a typed list on Enter'],
-      ['TC-PRO-A101', 'ProjectForm › splits typed text on spaces when it has no separator'],
-      ['TC-PRO-A102', 'ProjectForm › removes a tech tag'],
-      ['TC-PRO-A103', 'ProjectForm › removes a tech tag when clicking its text'],
-      ['TC-PRO-A104', 'ProjectForm › validates the repo and the years'],
-      ['TC-PRO-A105', 'ProjectForm › updates a project as its author and cancels'],
-      ['TC-PRO-A106', 'ProjectForm › shows the team read-only to collaborators'],
-      ['TC-PRO-A107', 'ProjectForm › lets admins manage old projects without an author'],
+      ['TC-PRO-A100', 'ProjectForm › keeps the pending text when a list is pasted'],
+      ['TC-PRO-A101', 'ProjectForm › splits a typed list on Enter'],
+      ['TC-PRO-A102', 'ProjectForm › splits typed text on spaces when it has no separator'],
+      ['TC-PRO-A103', 'ProjectForm › removes a tech tag'],
+      ['TC-PRO-A104', 'ProjectForm › removes a tech tag when clicking its text'],
+      ['TC-PRO-A105', 'ProjectForm › validates the repo and the years'],
+      ['TC-PRO-A106', 'ProjectForm › updates a project as its author and cancels'],
+      ['TC-PRO-A107', 'ProjectForm › shows the team read-only to collaborators'],
+      ['TC-PRO-A108', 'ProjectForm › lets admins manage old projects without an author'],
       [
-        'TC-PRO-A108',
+        'TC-PRO-A109',
         'ProjectForm › reports a failed save ([Error: Ya existe un proyecto con esa URL])',
       ],
-      ['TC-PRO-A109', 'ProjectForm › reports a failed save ([Error])'],
+      ['TC-PRO-A110', 'ProjectForm › reports a failed save ([Error])'],
     ],
   },
   {
@@ -10318,12 +10319,12 @@ export const automatedSuites: AutomatedSuite[] = [
     priority: 'media',
     tests: [
       [
-        'TC-PRO-A110',
+        'TC-PRO-A111',
         'ProjectMediaGrid › shows the day and the description in the viewer, without editing for visitors',
       ],
-      ['TC-PRO-A111', 'ProjectMediaGrid › lets the team edit them'],
-      ['TC-PRO-A112', 'ProjectMediaGrid › invites the team to add them when a photo has neither'],
-      ['TC-PRO-A113', 'ProjectMediaGrid › removes a file'],
+      ['TC-PRO-A112', 'ProjectMediaGrid › lets the team edit them'],
+      ['TC-PRO-A113', 'ProjectMediaGrid › invites the team to add them when a photo has neither'],
+      ['TC-PRO-A114', 'ProjectMediaGrid › removes a file'],
     ],
   },
   {
@@ -10333,22 +10334,22 @@ export const automatedSuites: AutomatedSuite[] = [
     priority: 'media',
     tests: [
       [
-        'TC-PRO-A114',
+        'TC-PRO-A115',
         'ProjectMediaUploader › lists the picked files and explains which ones cannot go up',
       ],
-      ['TC-PRO-A115', 'ProjectMediaUploader › uploads photos and videos one by one'],
+      ['TC-PRO-A116', 'ProjectMediaUploader › uploads photos and videos one by one'],
       [
-        'TC-PRO-A116',
+        'TC-PRO-A117',
         'ProjectMediaUploader › keeps a failed file in the list to retry it without picking it again',
       ],
-      ['TC-PRO-A117', 'ProjectMediaUploader › lets a waiting file be removed'],
-      ['TC-PRO-A118', 'ProjectMediaUploader › only uploads what fits under the project limit'],
+      ['TC-PRO-A118', 'ProjectMediaUploader › lets a waiting file be removed'],
+      ['TC-PRO-A119', 'ProjectMediaUploader › only uploads what fits under the project limit'],
       [
-        'TC-PRO-A119',
+        'TC-PRO-A120',
         'ProjectMediaUploader › takes the day from the photo and lets it be changed, with a description',
       ],
       [
-        'TC-PRO-A120',
+        'TC-PRO-A121',
         'ProjectMediaUploader › shows each file as soon as it is ready, saying how many are still being prepared',
       ],
     ],
@@ -10359,36 +10360,36 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'component',
     priority: 'media',
     tests: [
-      ['TC-PRO-A121', 'ProjectsList › shows the projects, stats and a sign-in link to visitors'],
-      ['TC-PRO-A122', 'ProjectsList › shows an empty state without projects'],
-      ['TC-PRO-A123', 'ProjectsList › searches by text, person and open-source'],
-      ['TC-PRO-A124', 'ProjectsList › filters by open-source and stack flags, also from the tags'],
+      ['TC-PRO-A122', 'ProjectsList › shows the projects, stats and a sign-in link to visitors'],
+      ['TC-PRO-A123', 'ProjectsList › shows an empty state without projects'],
+      ['TC-PRO-A124', 'ProjectsList › searches by text, person and open-source'],
+      ['TC-PRO-A125', 'ProjectsList › filters by open-source and stack flags, also from the tags'],
       [
-        'TC-PRO-A125',
+        'TC-PRO-A126',
         'ProjectsList › links each project to its page and opens it in the web reader with ./run',
       ],
-      ['TC-PRO-A126', 'ProjectsList › signed in › opens the create and edit forms'],
-      ['TC-PRO-A127', 'ProjectsList › signed in › deletes a project after confirming'],
-      ['TC-PRO-A128', 'ProjectsList › signed in › reports a failed delete'],
+      ['TC-PRO-A127', 'ProjectsList › signed in › opens the create and edit forms'],
+      ['TC-PRO-A128', 'ProjectsList › signed in › deletes a project after confirming'],
       ['TC-PRO-A129', 'ProjectsList › signed in › reports a failed delete'],
-      ['TC-PRO-A130', 'ProjectsList › signed in › lets collaborators leave a project'],
-      ['TC-PRO-A131', 'ProjectsList › signed in › reports a failed leave'],
+      ['TC-PRO-A130', 'ProjectsList › signed in › reports a failed delete'],
+      ['TC-PRO-A131', 'ProjectsList › signed in › lets collaborators leave a project'],
       ['TC-PRO-A132', 'ProjectsList › signed in › reports a failed leave'],
+      ['TC-PRO-A133', 'ProjectsList › signed in › reports a failed leave'],
       [
-        'TC-PRO-A133',
+        'TC-PRO-A134',
         'ProjectsList › reordering (admins) › nudges projects with the arrows and saves the order',
       ],
-      ['TC-PRO-A134', 'ProjectsList › reordering (admins) › restores the order when saving fails'],
       ['TC-PRO-A135', 'ProjectsList › reordering (admins) › restores the order when saving fails'],
+      ['TC-PRO-A136', 'ProjectsList › reordering (admins) › restores the order when saving fails'],
       [
-        'TC-PRO-A136',
+        'TC-PRO-A137',
         'ProjectsList › reordering (admins) › drags a project to a new place and saves once',
       ],
       [
-        'TC-PRO-A137',
+        'TC-PRO-A138',
         'ProjectsList › reordering (admins) › does not save when a drag ends where it started',
       ],
-      ['TC-PRO-A138', 'ProjectsList › reordering (admins) › ignores drags outside reorder mode'],
+      ['TC-PRO-A139', 'ProjectsList › reordering (admins) › ignores drags outside reorder mode'],
     ],
   },
   {
@@ -18610,31 +18611,31 @@ export const automatedSuites: AutomatedSuite[] = [
     layer: 'e2e',
     priority: 'baja',
     tests: [
-      ['TC-PRO-A139', 'con un usuario propio › TC-PRO-001 Publicar un proyecto open-source'],
-      ['TC-PRO-A140', 'con un usuario propio › TC-PRO-002 Validaciones del proyecto'],
+      ['TC-PRO-A140', 'con un usuario propio › TC-PRO-001 Publicar un proyecto open-source'],
+      ['TC-PRO-A141', 'con un usuario propio › TC-PRO-002 Validaciones del proyecto'],
       [
-        'TC-PRO-A141',
+        'TC-PRO-A142',
         'con un usuario propio › los campos obligatorios vacíos muestran sus errores',
       ],
-      ['TC-PRO-A142', 'con un usuario propio › TC-PRO-003 Permisos de colaboradores'],
+      ['TC-PRO-A143', 'con un usuario propio › TC-PRO-003 Permisos de colaboradores'],
       [
-        'TC-PRO-A143',
+        'TC-PRO-A144',
         'con un usuario propio › el autor elimina su proyecto confirmando el diálogo',
       ],
-      ['TC-PRO-A144', 'con un usuario propio › el autor cambia el equipo y los roles'],
+      ['TC-PRO-A145', 'con un usuario propio › el autor cambia el equipo y los roles'],
       [
-        'TC-PRO-A145',
+        'TC-PRO-A146',
         'con un usuario propio › una persona ajena no ve las acciones del proyecto de otro',
       ],
-      ['TC-PRO-A146', 'como admin › TC-PRO-004 Reordenar proyectos con el teclado'],
-      ['TC-PRO-A147', 'como admin › un admin puede editar y eliminar el proyecto de otra persona'],
+      ['TC-PRO-A147', 'como admin › TC-PRO-004 Reordenar proyectos con el teclado'],
+      ['TC-PRO-A148', 'como admin › un admin puede editar y eliminar el proyecto de otra persona'],
       [
-        'TC-PRO-A148',
+        'TC-PRO-A149',
         'sin sesión › ve los proyectos sin acciones y publicar lo manda a iniciar sesión',
       ],
-      ['TC-PRO-A149', 'sin sesión › buscar filtra por título, stack o persona'],
-      ['TC-PRO-A150', 'sin sesión › tocar una tecnología de la tarjeta filtra por ese stack'],
-      ['TC-PRO-A151', 'sin sesión › el filtro open-source deja solo los proyectos abiertos'],
+      ['TC-PRO-A150', 'sin sesión › buscar filtra por título, stack o persona'],
+      ['TC-PRO-A151', 'sin sesión › tocar una tecnología de la tarjeta filtra por ese stack'],
+      ['TC-PRO-A152', 'sin sesión › el filtro open-source deja solo los proyectos abiertos'],
     ],
   },
   {
