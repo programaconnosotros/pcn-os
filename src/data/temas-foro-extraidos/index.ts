@@ -33,7 +33,7 @@ export type RawTema = {
   conversation: string;
   category: ForumCategorySlug;
   title: string;
-  /** Markdown. */
+  /** Plain paragraphs. The forum reads it as Markdown: text-rules.ts lets none through. */
   content: string;
 };
 
