@@ -2,12 +2,21 @@
 
 import { cn } from '@/lib/utils';
 import { useEffect, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { X } from 'lucide-react';
+import {
+  DESKTOP_WIDGETS,
+  setWidgetVisible,
+  useHiddenWidgets,
+  type DesktopWidgetId,
+} from './use-desktop-widgets';
 
 /*
  * Decorative "processes" running on the PCN OS wallpaper: htop, a coding agent, an event
  * stream and a network monitor. Everything is generated on the client (no requests), each
  * pane ticks on a slow interval, and all of them stop when nobody can see them: hidden tab,
- * a maximized window covering the desktop, reduced motion, or a few idle minutes.
+ * a maximized window covering the desktop, reduced motion, or a few idle minutes. Each one can
+ * be closed from its title bar (see use-desktop-widgets.ts); a closed one unmounts.
  */
 
 const IDLE_AFTER_MS = 3 * 60 * 1000;
@@ -70,43 +79,110 @@ function useTicker(ms: number, active: boolean, onTick: () => void) {
   }, [ms, active]);
 }
 
+/** Open and close like an old CRT: squashed to a line that fades. Instant with reduced motion. */
+export function useWidgetMotion() {
+  const reducedMotion = useReducedMotion();
+  return {
+    initial: { opacity: 0, scaleY: 0.02 },
+    animate: { opacity: 1, scaleY: 1 },
+    exit: { opacity: 0, scaleY: 0.02 },
+    transition: reducedMotion ? { duration: 0 } : { duration: 0.2, ease: 'easeOut' as const },
+  };
+}
+
+/** The three decorative squares of a widget's title bar. */
+export const WidgetTitleSquares = () => (
+  <span aria-hidden className="flex gap-1">
+    <span className="size-1.5 bg-pcnGreen-300" />
+    <span className="size-1.5 bg-pcnGreen-400" />
+    <span className="size-1.5 bg-pcnGreen" />
+  </span>
+);
+
+/**
+ * Visible `x` at the right end of a widget's title bar: the only part of a widget that takes the
+ * pointer (the rest lets clicks reach the wallpaper). A 20px target that doesn't grow the bar.
+ */
+export const WidgetCloseButton = ({
+  id,
+  className,
+}: {
+  id: DesktopWidgetId;
+  className?: string;
+}) => {
+  const label = DESKTOP_WIDGETS.find((widget) => widget.id === id)!.closeLabel;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      data-widget-close
+      onClick={(event) => {
+        const button = event.currentTarget;
+        if (document.activeElement === button) {
+          // The focused button unmounts: hand focus to the next widget, or to the menu.
+          const next = Array.from(
+            document.querySelectorAll<HTMLElement>('[data-widget-close]'),
+          ).find((other) => other !== button);
+          (next ?? document.querySelector<HTMLElement>('[data-os-menu-trigger]'))?.focus();
+        }
+        setWidgetVisible(id, false);
+      }}
+      className={cn(
+        'pointer-events-auto -my-[3px] -mr-1 grid size-5 shrink-0 cursor-pointer place-items-center text-pcnGreen-500 outline-hidden transition-colors duration-150 hover:bg-red-500/10 hover:text-red-400 focus-visible:bg-red-500/10 focus-visible:text-red-400 focus-visible:ring-1 focus-visible:ring-pcnGreen motion-reduce:transition-none',
+        className,
+      )}
+    >
+      <X aria-hidden className="size-3" />
+    </button>
+  );
+};
+
 const Pane = ({
+  id,
   title,
   status,
   active,
   className,
   children,
 }: {
+  id: DesktopWidgetId;
   title: string;
   status: ReactNode;
   active: boolean;
   className?: string;
   children: ReactNode;
 }) => (
-  <section
+  <motion.section
+    {...useWidgetMotion()}
     className={cn(
       'absolute overflow-hidden border border-pcnGreen-200 bg-black/70 font-mono text-[10px] leading-[1.45] text-pcnGreen-700 shadow-[0_0_40px_-18px_rgba(4,244,190,0.5)] contain-[paint]',
       className,
     )}
   >
     <header className="flex items-center gap-2 border-b border-pcnGreen-200 px-2 py-1 text-pcnGreen-600">
-      <span className="flex gap-1">
-        <span className="size-1.5 bg-pcnGreen-300" />
-        <span className="size-1.5 bg-pcnGreen-400" />
-        <span className="size-1.5 bg-pcnGreen" />
+      <WidgetTitleSquares />
+      {/* Decorative: only the close button is for screen readers. */}
+      <span aria-hidden className="flex-1 truncate">
+        {title}
       </span>
-      <span className="flex-1 truncate">{title}</span>
-      <span className={active ? 'text-pcnGreen' : 'text-pcnGreen-500'}>{status}</span>
+      <span aria-hidden className={active ? 'text-pcnGreen' : 'text-pcnGreen-500'}>
+        {status}
+      </span>
+      <WidgetCloseButton id={id} />
     </header>
-    <div className="relative p-2">{children}</div>
+    <div aria-hidden className="relative p-2">
+      {children}
+    </div>
     {/* Scan line: a transform-only animation, so it never triggers layout. */}
     <div
+      aria-hidden
       className={cn(
         'pointer-events-none absolute inset-x-0 top-0 h-10 os-scan bg-linear-to-b from-transparent via-pcnGreen/[0.07] to-transparent',
         !active && '[animation-play-state:paused]',
       )}
     />
-  </section>
+  </motion.section>
 );
 
 /* ── htop ─────────────────────────────────────────────────────────────── */
@@ -144,6 +220,7 @@ function Htop({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="htop"
       title="htop — pcn-prod-01"
       status={`load ${load}`}
       active={active}
@@ -279,6 +356,7 @@ function Agent({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="agent"
       title="agent@pcn — ~/pcn-os"
       status={done ? '● idle' : `${SPINNER[step % SPINNER.length]} working`}
       active={active}
@@ -343,6 +421,7 @@ function EventStream({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="events"
       title="pcn-events --tail -f"
       status={`${processed.toLocaleString('es-AR')} procesados`}
       active={active}
@@ -388,6 +467,7 @@ function NetMonitor({ active }: { active: boolean }) {
 
   return (
     <Pane
+      id="netmon"
       title="netmon — edge"
       status={`${Math.round(current * 4.2)} req/s`}
       active={active}
@@ -415,16 +495,29 @@ function NetMonitor({ active }: { active: boolean }) {
   );
 }
 
-/** The whole set of background processes. `covered` pauses them behind a maximized window. */
+const PANES: { id: DesktopWidgetId; Component: (_props: { active: boolean }) => ReactNode }[] = [
+  { id: 'htop', Component: Htop },
+  { id: 'agent', Component: Agent },
+  { id: 'events', Component: EventStream },
+  { id: 'netmon', Component: NetMonitor },
+];
+
+/**
+ * The background processes that weren't closed. `covered` pauses them behind a maximized
+ * window. The layer never takes the pointer (clicking the wallpaper minimizes every window);
+ * only the close buttons do.
+ */
 export function OsProcesses({ covered }: { covered: boolean }) {
   const active = useBackgroundActive(covered);
+  const hidden = useHiddenWidgets();
 
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 opacity-80 select-none">
-      <Htop active={active} />
-      <Agent active={active} />
-      <EventStream active={active} />
-      <NetMonitor active={active} />
+    <div inert={covered} className="pointer-events-none absolute inset-0 opacity-80 select-none">
+      <AnimatePresence initial={false}>
+        {PANES.filter(({ id }) => !hidden.includes(id)).map(({ id, Component }) => (
+          <Component key={id} active={active} />
+        ))}
+      </AnimatePresence>
     </div>
   );
 }

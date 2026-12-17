@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { secondaryItems, socialNetworks } from '@/components/ui/app-sidebar';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
@@ -28,6 +29,13 @@ import { OsMusicControl } from './os-music-control';
 import { NotificationCenter } from '@/components/notifications/notification-center';
 import { openShortcutsDialog } from '@/components/shortcuts/shortcuts-dialog';
 import { OS_PROGRAMS, type OsProgram } from './programs';
+import {
+  DESKTOP_WIDGETS,
+  hideAllWidgets,
+  setWidgetVisible,
+  showAllWidgets,
+  useHiddenWidgets,
+} from './use-desktop-widgets';
 
 export interface OsUser {
   id: string;
@@ -101,11 +109,13 @@ export function OsMenuBar({
   const router = useRouter();
   const shortcutLabel = useSearchShortcutLabel();
   const displayMode = useDisplayMode();
+  const hiddenWidgets = useHiddenWidgets();
 
   return (
     <header className="fixed inset-x-0 top-0 z-5000 flex h-7 items-center gap-1 border-b border-pcnGreen-300 bg-black/85 px-2 font-mono text-xs text-pcnGreen-900 backdrop-blur-xl">
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
+          data-os-menu-trigger
           className={cn(menuTriggerClassName, 'flex group items-center gap-1.5')}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -154,6 +164,38 @@ export function OsMenuBar({
               </DropdownMenuRadioGroup>
             </DropdownMenuSubContent>
           </DropdownMenuSub>
+          {/* PCN OS liviano doesn't draw the widgets at all. */}
+          {displayMode === 'full' && (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Widgets del escritorio</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className={menuContentClassName}>
+                {DESKTOP_WIDGETS.map((widget) => (
+                  <DropdownMenuCheckboxItem
+                    key={widget.id}
+                    checked={!hiddenWidgets.includes(widget.id)}
+                    onCheckedChange={(checked) => setWidgetVisible(widget.id, checked)}
+                    // Stay open to toggle several in a row.
+                    onSelect={(event) => event.preventDefault()}
+                  >
+                    {widget.label}
+                  </DropdownMenuCheckboxItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  disabled={hiddenWidgets.length === 0}
+                  onSelect={() => showAllWidgets()}
+                >
+                  Mostrar todos
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  disabled={hiddenWidgets.length === DESKTOP_WIDGETS.length}
+                  onSelect={() => hideAllWidgets()}
+                >
+                  Ocultar todos
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          )}
           <DropdownMenuSeparator />
           <DropdownMenuSub>
             <DropdownMenuSubTrigger>Redes</DropdownMenuSubTrigger>

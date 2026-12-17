@@ -34,6 +34,7 @@ const AREAS = [
   [/^src\/lib\/consejos/, 'consejos'],
   [/^src\/actions\/forum\//, 'foro'],
   [/^src\/lib\/(forum|markdown)/, 'foro'],
+  [/^src\/data\/temas-foro-extraidos\//, 'foro'],
   [/^src\/actions\/testimonials\//, 'testimonios'],
   [/^src\/actions\/projects\//, 'proyectos'],
   [/^src\/actions\/(articles|content-marks)\//, 'lectura'],

@@ -1,5 +1,7 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { MotionGlobalConfig } from 'motion/react';
 import { OsProcesses, useBackgroundActive } from './os-processes';
+import { setWidgetVisible, showAllWidgets, WIDGETS_STORAGE_KEY } from './use-desktop-widgets';
 
 const originalMatchMedia = window.matchMedia;
 
@@ -10,8 +12,12 @@ const setVisibility = (state: 'visible' | 'hidden') => {
   });
 };
 
+// Open and close animations finish at once, so closed widgets leave the DOM right away.
+MotionGlobalConfig.skipAnimations = true;
+
 beforeEach(() => jest.useFakeTimers());
 afterEach(() => {
+  localStorage.clear();
   jest.useRealTimers();
   window.matchMedia = originalMatchMedia;
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
@@ -92,5 +98,99 @@ describe('OsProcesses', () => {
     act(() => jest.advanceTimersByTime(10_000));
     expect(screen.getByText('task 1/3')).toBeInTheDocument();
     expect(screen.getByText(/^1\/12 steps$/)).toBeInTheDocument();
+  });
+});
+
+describe('closing the widgets', () => {
+  it('closes a pane from its title bar, remembers it and brings it back', async () => {
+    render(<OsProcesses covered={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar htop' }));
+    // The exit animation settles on the next microtask.
+    await act(async () => {});
+    expect(screen.queryByText('htop — pcn-prod-01')).not.toBeInTheDocument();
+    expect(screen.getByText('agent@pcn — ~/pcn-os')).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY)!)).toEqual(['htop']);
+
+    act(() => setWidgetVisible('htop', true));
+    expect(screen.getByText('htop — pcn-prod-01')).toBeInTheDocument();
+    expect(localStorage.getItem(WIDGETS_STORAGE_KEY)).toBeNull();
+  });
+
+  it('starts with the panes closed last time and ignores a broken saved value', () => {
+    localStorage.setItem(WIDGETS_STORAGE_KEY, JSON.stringify(['agent', 'netmon', 'nope']));
+    const { unmount } = render(<OsProcesses covered={false} />);
+    expect(screen.queryByText('agent@pcn — ~/pcn-os')).not.toBeInTheDocument();
+    expect(screen.queryByText('netmon — edge')).not.toBeInTheDocument();
+    expect(screen.getByText('htop — pcn-prod-01')).toBeInTheDocument();
+    unmount();
+
+    localStorage.setItem(WIDGETS_STORAGE_KEY, '{not json');
+    render(<OsProcesses covered={false} />);
+    expect(screen.getAllByRole('button', { name: /^Cerrar / })).toHaveLength(4);
+  });
+
+  it('keeps only the close buttons reachable', () => {
+    const { container } = render(<OsProcesses covered={false} />);
+    expect(container.firstChild).toHaveClass('pointer-events-none');
+    expect(screen.getByRole('button', { name: 'Cerrar agente' })).toHaveClass(
+      'pointer-events-auto',
+    );
+    act(() => showAllWidgets());
+  });
+});
+
+describe('widgets without storage', () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+    showAllWidgets();
+  });
+
+  it('still closes and restores widgets when localStorage throws', async () => {
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    render(<OsProcesses covered={false} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar htop' }));
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Cerrar htop' })).toBeNull();
+    act(() => setWidgetVisible('htop', true));
+    expect(screen.getByRole('button', { name: 'Cerrar htop' })).toBeTruthy();
+  });
+});
+
+describe('covered widgets layer', () => {
+  it('is inert while covered and not otherwise', () => {
+    const { container, rerender } = render(<OsProcesses covered />);
+    expect(container.firstElementChild).toHaveAttribute('inert');
+    rerender(<OsProcesses covered={false} />);
+    expect(container.firstElementChild).not.toHaveAttribute('inert');
+  });
+});
+
+describe('focus after closing with the keyboard', () => {
+  it('moves to the next widget close button, then to the menu trigger', async () => {
+    render(
+      <>
+        <button data-os-menu-trigger>PCN_OS</button>
+        <OsProcesses covered={false} />
+      </>,
+    );
+    const closes = () =>
+      screen.getAllByRole('button').filter((b) => b.hasAttribute('data-widget-close'));
+    const total = closes().length;
+    for (let i = 0; i < total; i++) {
+      const first = closes()[0];
+      first.focus();
+      fireEvent.click(first);
+      await act(async () => {});
+      if (i < total - 1) {
+        expect(document.activeElement).toBe(closes()[0]);
+        expect(document.activeElement).not.toBe(first);
+      }
+    }
+    expect(document.activeElement).toBe(screen.getByText('PCN_OS'));
   });
 });

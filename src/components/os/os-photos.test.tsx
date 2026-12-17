@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { MotionGlobalConfig } from 'motion/react';
 import { OsPhotos } from './os-photos';
+import { WIDGETS_STORAGE_KEY } from './use-desktop-widgets';
 
 const photos = [
   { id: 'p1', thumbUrl: 'https://cdn.test/p1.webp' },
@@ -12,11 +14,15 @@ const respond = (body: unknown, ok = true) =>
 
 const fetchMock = jest.fn();
 
+// Open and close animations finish at once, so closed widgets leave the DOM right away.
+MotionGlobalConfig.skipAnimations = true;
+
 beforeEach(() => {
   jest.useFakeTimers();
   global.fetch = fetchMock;
 });
 afterEach(() => {
+  localStorage.clear();
   jest.useRealTimers();
 });
 
@@ -60,7 +66,9 @@ describe('OsPhotos', () => {
     fetchMock.mockReturnValue(respond({ photos }));
     await renderPhotos(true);
     act(() => jest.advanceTimersByTime(6000));
-    expect(screen.getByRole('button')).toHaveTextContent('01/03');
+    expect(screen.getByRole('button', { name: 'Ver foto en la galería' })).toHaveTextContent(
+      '01/03',
+    );
   });
 
   it('renders nothing when the gallery is empty', async () => {
@@ -92,5 +100,38 @@ describe('OsPhotos', () => {
     await act(async () => resolve(await respond({ photos })));
     await act(async () => {});
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('closes from its title bar, stops fetching and stays closed', async () => {
+    fetchMock.mockReturnValue(respond({ photos }));
+    const { onOpen } = await renderPhotos();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar fotos de la galería' }));
+    expect(onOpen).not.toHaveBeenCalled();
+    // The exit animation settles on the next microtask.
+    await act(async () => {});
+    expect(screen.queryByRole('button', { name: 'Ver foto en la galería' })).toBeNull();
+    expect(JSON.parse(localStorage.getItem(WIDGETS_STORAGE_KEY)!)).toEqual(['photos']);
+
+    fetchMock.mockClear();
+    await act(async () => {
+      jest.advanceTimersByTime(30 * 60 * 1000);
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('does not load anything when it was closed before', async () => {
+    localStorage.setItem(WIDGETS_STORAGE_KEY, JSON.stringify(['photos']));
+    fetchMock.mockClear();
+    const { container } = await renderPhotos();
+    expect(container).toBeEmptyDOMElement();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('OsPhotos covered', () => {
+  it('is inert while covered', async () => {
+    fetchMock.mockReturnValue(respond({ photos }));
+    const { container } = await renderPhotos(true);
+    expect(container.firstElementChild).toHaveAttribute('inert');
   });
 });
