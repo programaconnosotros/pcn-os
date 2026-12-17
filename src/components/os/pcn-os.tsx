@@ -19,6 +19,7 @@ import {
   type OsWindowState,
   type Rect,
   type SnapPosition,
+  resizeAxisOfCursor,
 } from './os-window-geometry';
 import { useOsMode } from './use-os-mode';
 import { clampDivider, resolveSnap, snapZoneAt, snappedPair, splitRects } from './os-snap';
@@ -343,6 +344,7 @@ function SplitDivider({
   return (
     <div
       role="separator"
+      data-cursor-resize="ew"
       aria-orientation="vertical"
       aria-label="Dividir el escritorio"
       aria-valuenow={Math.round(((shown - area.x) / area.w) * 100)}
@@ -677,6 +679,7 @@ export function PcnOs({ user, isAdmin }: PcnOsProps) {
         {interactionCursor && (
           <div
             aria-hidden
+            data-cursor-resize={resizeAxisOfCursor(interactionCursor)}
             className="absolute inset-0 z-2147483647"
             style={{ cursor: interactionCursor }}
           />

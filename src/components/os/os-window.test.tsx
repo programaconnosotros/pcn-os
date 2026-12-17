@@ -297,6 +297,20 @@ describe('OsWindow', () => {
     expect(dialog()).toHaveStyle({ width: `${expected.w}px` });
   });
 
+  it('marks each resize handle with its axis for the hacker cursor', () => {
+    setup();
+    expect(handles().map((handle) => handle.getAttribute('data-cursor-resize'))).toEqual([
+      'ns', // n
+      'ew', // e
+      'ew', // w
+      'ns', // s
+      'nwse', // nw
+      'nesw', // ne
+      'nwse', // se
+      'nesw', // sw
+    ]);
+  });
+
   it('ignores a resize with a secondary button', () => {
     const { props } = setup();
     fireEvent.pointerDown(handles()[0], { button: 2 });

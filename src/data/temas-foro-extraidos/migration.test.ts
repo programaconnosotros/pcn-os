@@ -6,6 +6,8 @@ import {
   migratedIds,
   migrationName,
   migrationSql,
+  migrationsProblem,
+  outdatedIds,
   pendingTemas,
   sqlString,
 } from './migration-sql';
@@ -52,6 +54,10 @@ describe('migrationSql', () => {
 
   it('refuses a text PostgreSQL cannot store', () => {
     expect(() => sqlString('a\0b')).toThrow(/nulo/);
+  });
+
+  it('names the thread whose text it refuses', () => {
+    expect(() => migrationSql([tema({ content: 'a\0b' })])).toThrow(/^auto-0000001: .*nulo/);
   });
 
   it('dates the thread at noon UTC of the conversation and resolves the author in SQL', () => {
@@ -108,6 +114,91 @@ describe('pendingTemas', () => {
   it('reads the ids from the header, not from a text that looks like one', () => {
     const sql = migrationSql([tema({ content: "-- Threads (1): auto-0000009\n('auto-0000008'," })]);
     expect(migratedIds(sql)).toEqual(['auto-0000001']);
+  });
+});
+
+describe('outdatedIds', () => {
+  const first = tema();
+  const second = tema({ id: 'auto-0000002', member: undefined });
+  const sql = migrationSql([first, second]);
+
+  it('finds nothing while the threads are the ones the migration was generated from', () => {
+    expect(outdatedIds([first, second, tema({ id: 'auto-0000003' })], sql)).toEqual([]);
+  });
+
+  it('finds a thread that changed after the migration was generated', () => {
+    for (const change of [
+      { title: 'Otro título' },
+      { content: 'Otro texto.' },
+      { category: 'ayuda' as const },
+      { member: undefined },
+    ]) {
+      expect(outdatedIds([{ ...first, ...change }, second], sql)).toEqual([first.id]);
+    }
+  });
+
+  it('finds a thread that is gone', () => {
+    expect(outdatedIds([first], sql)).toEqual([second.id]);
+  });
+
+  it('takes a thread whose text no migration can hold as changed, without throwing', () => {
+    expect(outdatedIds([{ ...first, content: 'Un texto\0 roto.' }, second], sql)).toEqual([
+      first.id,
+    ]);
+  });
+});
+
+describe('migrationsProblem', () => {
+  const first = tema();
+  const second = tema({ id: 'auto-0000002' });
+  const generated = { name: '20261215120000_forum_extracted_posts', sql: migrationSql([first]) };
+  const committed = new Set([generated.name]);
+  const none = new Set<string>();
+
+  it('finds no problem with new threads after a committed migration, an up-to-date one of this run, or none yet', () => {
+    expect(migrationsProblem([first, second], [generated], committed)).toBeUndefined();
+    expect(migrationsProblem([first], [generated], none)).toBeUndefined();
+    expect(migrationsProblem([first], [], none)).toBeUndefined();
+  });
+
+  it('stops at a migration of this run that lacks a thread added after it', () => {
+    expect(migrationsProblem([first, second], [generated], none)).toEqual({
+      name: generated.name,
+      reason:
+        'no tiene los temas nuevos (auto-0000002): borrá esa carpeta y corré el comando de nuevo',
+    });
+  });
+
+  it('stops at a migration of this run whose thread changed or is gone', () => {
+    expect(migrationsProblem([{ ...first, title: 'Otro' }], [generated], none)?.reason).toMatch(
+      /^no dice lo mismo que temas\.json \(auto-0000001\)/,
+    );
+    expect(migrationsProblem([], [generated], none)?.reason).toMatch(/^no dice lo mismo/);
+  });
+
+  it('leaves a committed migration as it is, whatever temas.json says now', () => {
+    expect(
+      migrationsProblem([{ ...first, title: 'Otro' }], [generated], committed),
+    ).toBeUndefined();
+  });
+
+  it('asks to restore a committed migration whose folder is gone', () => {
+    expect(migrationsProblem([first, second], [], committed)).toEqual({
+      name: generated.name,
+      reason: 'no está, y está commiteada: restaurala con git checkout -- <esa carpeta>',
+    });
+    const other = new Set(['20261021160000_forum']);
+    expect(migrationsProblem([first], [], other)).toBeUndefined();
+  });
+
+  it('asks to delete a folder of this run with no file, and to restore a committed one', () => {
+    const empty = { name: generated.name };
+    expect(migrationsProblem([first], [empty], none)?.reason).toBe(
+      'no tiene migration.sql: borrá esa carpeta y corré el comando de nuevo',
+    );
+    expect(migrationsProblem([first], [empty], committed)?.reason).toBe(
+      'no tiene migration.sql: restaurala con git checkout -- <esa carpeta>',
+    );
   });
 });
 

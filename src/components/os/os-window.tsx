@@ -10,6 +10,7 @@ import {
   type ClampMode,
   type OsWindowState,
   type Rect,
+  resizeAxisOfCursor,
 } from './os-window-geometry';
 import type { OsProgram } from './programs';
 import type { SnapZone } from './os-snap';
@@ -515,6 +516,7 @@ export function OsWindow({
           <div
             key={direction}
             aria-hidden
+            data-cursor-resize={resizeAxisOfCursor(resizeCursors[direction])}
             onPointerDown={(e) => startResize(e, direction)}
             className={cn('absolute z-10 touch-none', className)}
           />

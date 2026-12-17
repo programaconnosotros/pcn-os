@@ -106,11 +106,71 @@ describe('ProjectForm', () => {
     expect(toast.success).toHaveBeenCalledWith('Proyecto publicado');
   });
 
+  it('splits a pasted list into one tech tag per item', async () => {
+    const user = userEvent.setup();
+    render(<ProjectForm currentUser={me} />);
+
+    const tech = screen.getByPlaceholderText('Ej: Next.js, PostgreSQL...');
+    await user.click(tech);
+    await user.paste('Next, React, Vite');
+
+    expect(screen.getAllByText(/^(Next|React|Vite)$/)).toHaveLength(3);
+    expect(tech).toHaveValue('');
+  });
+
+  it('keeps the pending text when a list is pasted', async () => {
+    const user = userEvent.setup();
+    render(<ProjectForm currentUser={me} />);
+
+    const tech = screen.getByPlaceholderText('Ej: Next.js, PostgreSQL...');
+    await user.type(tech, 'Go');
+    await user.paste('React, Vite');
+
+    expect(screen.getAllByText(/^(React|Vite)$/)).toHaveLength(2);
+    expect(tech).toHaveValue('Go');
+
+    await user.type(tech, '{Enter}');
+    expect(screen.getAllByText(/^(Go|React|Vite)$/)).toHaveLength(3);
+    expect(tech).toHaveValue('');
+  });
+
+  it('splits a typed list on Enter', async () => {
+    const user = userEvent.setup();
+    render(<ProjectForm currentUser={me} />);
+
+    const tech = screen.getByPlaceholderText('Ej: Next.js, PostgreSQL...');
+    await user.type(tech, 'A, B{Enter}');
+
+    expect(screen.getAllByText(/^(A|B)$/)).toHaveLength(2);
+    expect(tech).toHaveValue('');
+  });
+
+  it('splits typed text on spaces when it has no separator', async () => {
+    const user = userEvent.setup();
+    render(<ProjectForm currentUser={me} />);
+
+    const tech = screen.getByPlaceholderText('Ej: Next.js, PostgreSQL...');
+    await user.type(tech, 'React Vite{Enter}');
+
+    expect(screen.getAllByText(/^(React|Vite)$/)).toHaveLength(2);
+    expect(tech).toHaveValue('');
+  });
+
   it('removes a tech tag', async () => {
     const user = userEvent.setup();
     render(<ProjectForm currentUser={me} project={buildProject({ techStack: ['Go', 'Rust'] })} />);
 
-    await user.click(screen.getByText('Go').querySelector('button')!);
+    await user.click(screen.getByRole('button', { name: 'Quitar Go' }));
+
+    expect(screen.queryByText('Go')).not.toBeInTheDocument();
+    expect(screen.getByText('Rust')).toBeInTheDocument();
+  });
+
+  it('removes a tech tag when clicking its text', async () => {
+    const user = userEvent.setup();
+    render(<ProjectForm currentUser={me} project={buildProject({ techStack: ['Go', 'Rust'] })} />);
+
+    await user.click(screen.getByText('Go'));
 
     expect(screen.queryByText('Go')).not.toBeInTheDocument();
     expect(screen.getByText('Rust')).toBeInTheDocument();
