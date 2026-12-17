@@ -139,6 +139,191 @@ describe('HackerCursor', () => {
     expect(ring.dataset.hover).toBe('false');
   });
 
+  it.each([
+    ['ns', 90],
+    ['ew', 0],
+    ['nwse', 45],
+    ['nesw', -45],
+  ])('turns the brackets into a %s resize arrow over a resize handle', (axis) => {
+    const { container } = render(
+      <div>
+        <HackerCursor />
+        <div data-cursor-resize={axis}>
+          <span>handle</span>
+        </div>
+        <button type="button">acción</button>
+      </div>,
+    );
+    const { ring, label } = parts(container);
+    const handle = container.querySelector('span:not([class])')!;
+
+    pointer('pointermove', { x: 1, y: 1 }, handle);
+    expect(ring.dataset.resize).toBe(axis);
+    expect(ring.dataset.hover).toBe('true');
+    expect(label.textContent).toBe('resize');
+    expect(root).not.toHaveClass('pcn-cursor-hidden');
+    flushFrames();
+    expect(ring.style.width).toBe('32px');
+
+    // Anywhere else it goes back to the brackets.
+    pointer('pointermove', { x: 1, y: 1 }, container.querySelector('button')!);
+    expect(ring.dataset.resize).toBeUndefined();
+    expect(label.textContent).toBe('exec');
+    pointer('pointermove', { x: 1, y: 1 });
+    expect(ring.dataset.resize).toBeUndefined();
+    expect(label.textContent).toBe('');
+    flushFrames();
+    expect(ring.style.width).toBe('26px');
+  });
+
+  it('ignores a made-up resize axis', () => {
+    const { container } = render(
+      <div>
+        <HackerCursor />
+        <div data-cursor-resize="diagonal">
+          <span>handle</span>
+        </div>
+      </div>,
+    );
+    pointer('pointermove', { x: 1, y: 1 }, container.querySelector('span:not([class])')!);
+    expect(parts(container).ring.dataset.resize).toBeUndefined();
+  });
+
+  it('keeps the resize arrow while a handle is held, even if a window reports the pointer', () => {
+    const { container } = render(
+      <div>
+        <HackerCursor />
+        <div data-cursor-resize="ew">
+          <span>handle</span>
+        </div>
+      </div>,
+    );
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    iframe.getBoundingClientRect = () => ({ left: 100, top: 40 }) as DOMRect;
+    const { ring, label } = parts(container);
+    const send = (phase: string) =>
+      act(() => {
+        window.dispatchEvent(
+          new MessageEvent('message', {
+            data: {
+              source: 'pcn-os',
+              type: 'cursor',
+              phase,
+              x: 1,
+              y: 1,
+              label: 'cd',
+              inText: false,
+            },
+            origin: window.location.origin,
+            source: iframe.contentWindow,
+          }),
+        );
+      });
+    const handle = container.querySelector('span:not([class])')!;
+
+    pointer('pointerdown', { x: 5, y: 5 }, handle);
+    pointer('pointermove', { x: 5, y: 5 }, handle);
+    send('move');
+    expect(ring.dataset.resize).toBe('ew');
+    expect(label.textContent).toBe('resize');
+
+    // Released: the window's reports drive the cursor again.
+    pointer('pointerup', { x: 5, y: 5 });
+    send('move');
+    expect(ring.dataset.resize).toBeUndefined();
+    expect(label.textContent).toBe('cd');
+    iframe.remove();
+  });
+
+  it('sees a resize press even when the handle stops its propagation', () => {
+    const { container } = render(
+      <div>
+        <HackerCursor />
+        <div data-cursor-resize="ew" onPointerDown={(event) => event.stopPropagation()}>
+          <span>handle</span>
+        </div>
+      </div>,
+    );
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    iframe.getBoundingClientRect = () => ({ left: 100, top: 40 }) as DOMRect;
+    const { ring } = parts(container);
+    const handle = container.querySelector('span:not([class])')!;
+    // React stops the event at its root, below window: only a capturing listener still sees it.
+    container.addEventListener('pointerdown', (event) => event.stopPropagation());
+
+    pointer('pointerdown', { x: 5, y: 5 }, handle);
+    pointer('pointermove', { x: 5, y: 5 }, handle);
+    act(() => {
+      window.dispatchEvent(
+        new MessageEvent('message', {
+          data: {
+            source: 'pcn-os',
+            type: 'cursor',
+            phase: 'move',
+            x: 1,
+            y: 1,
+            label: null,
+            inText: false,
+          },
+          origin: window.location.origin,
+          source: iframe.contentWindow,
+        }),
+      );
+    });
+    expect(ring.dataset.resize).toBe('ew');
+    iframe.remove();
+  });
+
+  it('clears the resize arrow when the display mode changes and the cursor restarts', () => {
+    const { container } = render(
+      <div>
+        <HackerCursor />
+        <div data-cursor-resize="ns">
+          <span>handle</span>
+        </div>
+      </div>,
+    );
+    const { ring } = parts(container);
+    const handle = container.querySelector('span:not([class])')!;
+    pointer('pointermove', { x: 5, y: 5 }, handle);
+    expect(ring.dataset.resize).toBe('ns');
+
+    const setMode = (mode: 'lite' | null) => {
+      if (mode) root.setAttribute('data-os-mode', mode);
+      else root.removeAttribute('data-os-mode');
+      act(() => {
+        window.dispatchEvent(new Event('pcn-os-mode-change'));
+      });
+    };
+    setMode('lite');
+    setMode(null);
+    expect(ring.dataset.resize).toBeUndefined();
+
+    // Over plain content again, no stale arrow is left behind.
+    pointer('pointermove', { x: 9, y: 9 });
+    expect(ring.dataset.resize).toBeUndefined();
+  });
+
+  it('does not report resize handles from inside a PCN OS window', () => {
+    root.setAttribute('data-embedded', '');
+    const postMessage = jest.spyOn(window.parent, 'postMessage').mockImplementation(() => {});
+    const { container } = render(
+      <>
+        <div data-cursor-resize="ns">
+          <span>handle</span>
+        </div>
+        <HackerCursor />
+      </>,
+    );
+    pointer('pointermove', { x: 1, y: 1 }, container.querySelector('span')!);
+    expect(postMessage).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ resize: expect.anything() }),
+      window.location.origin,
+    );
+  });
+
   it('hides for touch pointers and when the mouse leaves the window', () => {
     render(<HackerCursor />);
     pointer('pointermove', { x: 5, y: 5 });

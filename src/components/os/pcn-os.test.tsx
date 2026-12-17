@@ -248,6 +248,9 @@ describe('PcnOs', () => {
 
     const handle = win.querySelectorAll(':scope > div[aria-hidden]')[6]; // se
     fireEvent.pointerDown(handle, { button: 0, clientX: 600, clientY: 600 });
+    // The shield keeps the resize arrow of the hacker cursor going over the iframes.
+    expect(shield()).toHaveStyle({ cursor: 'nwse-resize' });
+    expect(shield()).toHaveAttribute('data-cursor-resize', 'nwse');
     act(() => {
       window.dispatchEvent(new MouseEvent('pointermove', { clientX: 9000, clientY: 9000 }));
       window.dispatchEvent(new MouseEvent('pointerup'));
