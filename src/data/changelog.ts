@@ -23,6 +23,15 @@ export const changelog: ChangelogEntry[] = [
   {
     date: '2026-12-16',
     area: 'os',
+    title: 'Las ventanas de PCN OS se prenden y se apagan como un monitor viejo',
+    description:
+      'Al abrir un programa, la ventana se enciende como una pantalla CRT: una línea brillante que se abre hacia arriba y abajo y un barrido de luz, igual que el panel de notificaciones. Al cerrarla se apaga como un televisor viejo, hasta quedar en un punto. Además, el logo del escritorio flota y brilla despacio. En el modo liviano y si pediste menos movimiento, no hay animaciones.',
+    authors: ['NicLen17'],
+    href: '/',
+  },
+  {
+    date: '2026-12-16',
+    area: 'os',
     title: 'Ventanas de PCN OS en las esquinas',
     description:
       'Arrastrá una ventana a una esquina de la pantalla y ocupa ese cuarto; contra un costado, esa mitad; contra la barra de arriba, toda la pantalla. Mientras arrastrás, un recuadro verde muestra dónde va a quedar.',

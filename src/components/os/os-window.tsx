@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion, type TargetAndTransition } from 'motion/react';
 import { Copy, ExternalLink, Minus, RotateCw, Square, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -177,6 +177,46 @@ const resizeHandles: { direction: ResizeDirection; className: string }[] = [
   { direction: 'sw', className: 'bottom-0 left-0 size-3 cursor-nesw-resize' },
 ];
 
+// Windows switch on and off like the notifications dialog (`dialog-boot` / `dialog-off` in
+// globals.css), so the whole shell reads as one CRT: a bright line that snaps open vertically,
+// and an old TV switching off (squashed to a line, then to a dot) on close. Only the container
+// scales. The switch-on's brightness flash is a CSS animation (`crt-boot-flash`), not motion: it
+// ends at no filter on its own, so a minimize or a switch to liviano mid-boot can't leave a
+// `brightness()` behind that blurs the page inside the iframe.
+const CRT_LINE = 0.006;
+// Module-level so a re-render (e.g. the iframe's `loaded` flag) doesn't hand motion a new keyframe
+// object and restart the switch-on.
+const crtBootTarget: TargetAndTransition = {
+  opacity: [0, 1, 1, 1],
+  scaleX: [0.15, 1, 1, 1],
+  scaleY: [CRT_LINE, CRT_LINE, 1.015, 1],
+  scale: 1,
+  y: 0,
+  transition: { duration: 0.45, times: [0, 0.35, 0.7, 1], ease: [0.2, 0.9, 0.2, 1] },
+};
+// Liviano and reduced motion: minimize and restore are instant. Every transform and the filter are
+// stated, so switching to liviano mid-boot or while minimized doesn't freeze them half-way.
+const instantFull = { scale: 1, scaleX: 1, scaleY: 1, y: 0, filter: 'none' };
+const instantMinimized: TargetAndTransition = {
+  ...instantFull,
+  opacity: 0,
+  transition: { duration: 0 },
+  transitionEnd: { visibility: 'hidden' },
+};
+const instantVisible: TargetAndTransition = {
+  ...instantFull,
+  opacity: 1,
+  visibility: 'visible',
+  transition: { duration: 0 },
+};
+const crtOff: TargetAndTransition = {
+  opacity: [1, 1, 0],
+  scaleX: [1, 1, 0],
+  scaleY: [1, CRT_LINE, CRT_LINE],
+  filter: ['brightness(1)', 'brightness(3)', 'brightness(3)'],
+  transition: { duration: 0.28, times: [0, 0.55, 1], ease: 'easeIn' },
+};
+
 export function OsWindow({
   win,
   program,
@@ -198,6 +238,13 @@ export function OsWindow({
   lite = false,
   suspended = false,
 }: OsWindowProps) {
+  // The CRT switch-on/off is off in liviano and under reduced motion: the window just appears.
+  const reduceMotion = useReducedMotion();
+  const crt = !lite && !reduceMotion;
+  // `booting` until the switch-on finishes, so a later restore from the dock doesn't replay it;
+  // `beaming` while the scan beam sweeps down once over the freshly lit window.
+  const [booting, setBooting] = useState(crt);
+  const [beaming, setBeaming] = useState(crt);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [loaded, setLoaded] = useState(false);
   // Where the page loads from. A suspended window resumes at the page it was on, not the one it
@@ -385,35 +432,43 @@ export function OsWindow({
       role="dialog"
       aria-label={program.name}
       data-focused={focused}
-      initial={lite ? false : { opacity: 0, scale: 0.94, y: 16 }}
+      initial={crt ? { opacity: 0, scaleX: 0.15, scaleY: CRT_LINE } : false}
       // Once minimized, `visibility: hidden` stops the browser painting the window and its page
       // (opacity 0 alone keeps compositing it). Restoring shows it before fading back in.
       animate={
-        lite
+        lite || reduceMotion
           ? win.minimized
-            ? { opacity: 0, transition: { duration: 0 }, transitionEnd: { visibility: 'hidden' } }
-            : { opacity: 1, visibility: 'visible', transition: { duration: 0 } }
+            ? instantMinimized
+            : instantVisible
           : win.minimized
             ? {
                 opacity: 0,
                 scale: 0.4,
+                // Stated explicitly: a value missing from `animate` reverts to its `initial` one
+                // (the CRT line), which would collapse the window.
+                scaleX: 1,
+                scaleY: 1,
                 y: 480,
                 transition: { duration: 0.25, ease: 'easeIn' },
                 transitionEnd: { visibility: 'hidden' },
               }
-            : {
-                opacity: 1,
-                scale: 1,
-                y: 0,
-                visibility: 'visible',
-                transition: { duration: 0.22, ease: 'easeOut' },
-              }
+            : booting
+              ? crtBootTarget
+              : {
+                  opacity: 1,
+                  scale: 1,
+                  scaleX: 1,
+                  scaleY: 1,
+                  filter: 'none',
+                  y: 0,
+                  visibility: 'visible',
+                  transition: { duration: 0.22, ease: 'easeOut' },
+                }
       }
-      exit={
-        lite
-          ? { opacity: 0, transition: { duration: 0 } }
-          : { opacity: 0, scale: 0.92, transition: { duration: 0.15 } }
-      }
+      onAnimationComplete={() => {
+        if (booting) setBooting(false);
+      }}
+      exit={crt ? crtOff : { opacity: 0, transition: { duration: 0 } }}
       onPointerDownCapture={onFocus}
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h, zIndex }}
       className={cn(
@@ -424,8 +479,16 @@ export function OsWindow({
         win.maximized && 'rounded-none border-x-0',
         win.minimized && 'pointer-events-none',
         lite && 'shadow-none',
+        crt && booting && 'crt-boot-flash',
       )}
     >
+      {crt && beaming && (
+        <div
+          data-testid="os-window-beam"
+          className="crt-beam"
+          onAnimationEnd={() => setBeaming(false)}
+        />
+      )}
       <header
         onPointerDown={startDrag}
         onMouseDown={maximizeOnDoubleClick}

@@ -1170,6 +1170,54 @@
   }
 }
 
+@utility crt-beam {
+  /* PCN OS windows: the same single scan beam the dialogs sweep down once they switch on. */
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  opacity: 0;
+  background: linear-gradient(
+      to bottom,
+      transparent 44%,
+      rgba(4, 244, 190, 0.08) 49%,
+      rgba(4, 244, 190, 0.5) 50%,
+      transparent 50.5%
+    )
+    0 0 / 100% 300% no-repeat;
+  animation: dialog-beam 0.9s ease-in-out 0.3s both;
+  html[data-os-mode='lite'] & {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+}
+
+@utility crt-boot-flash {
+  /* PCN OS windows: the switch-on's brightness flash, beside motion's scale. No fill mode, so it
+     ends at no filter whatever interrupts the switch-on (a minimize, liviano). */
+  animation: crt-boot-flash 0.45s cubic-bezier(0.2, 0.9, 0.2, 1);
+  html[data-os-mode='lite'] & {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility os-logo-idle {
+  /* The desktop logo floats a few px and its glow breathes. Only translate and filter on one
+     small image, so it stays cheap next to the wallpaper's blur. */
+  animation: os-logo-idle 5s ease-in-out infinite;
+  html[data-os-mode='lite'] & {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
 @utility photo-glitch-in {
   /* The gallery viewer's photo resolves with a short RGB-split glitch once it has loaded. */
   animation: photo-glitch-in 0.45s ease-out both;
@@ -1953,6 +2001,18 @@
       background-position: 0 0;
     }
   }
+  @keyframes crt-boot-flash {
+    0%,
+    35% {
+      filter: brightness(3);
+    }
+    70% {
+      filter: brightness(1.4);
+    }
+    100% {
+      filter: brightness(1);
+    }
+  }
   @keyframes dialog-off {
     0% {
       scale: 1 1;
@@ -1966,6 +2026,17 @@
       opacity: 0;
       scale: 0 0.006;
       filter: brightness(3);
+    }
+  }
+  @keyframes os-logo-idle {
+    0%,
+    100% {
+      translate: 0 0;
+      filter: drop-shadow(0 0 24px #04f4be);
+    }
+    50% {
+      translate: 0 -5px;
+      filter: drop-shadow(0 0 34px #04f4becc);
     }
   }
   @keyframes photo-glitch-in {
