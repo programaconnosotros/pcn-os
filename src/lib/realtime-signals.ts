@@ -70,10 +70,15 @@ const announce: Partial<Record<ModelName, (_row: Row) => Announcement | null>> =
     row?.userId && isFresh(row.awardedAt)
       ? { kind: 'insignia', title: 'Nueva insignia en la comunidad', href: `/perfil/${row.userId}` }
       : null,
+  // A community blog post is news when published (approved or created directly by an admin).
+  BlogPost: (row) =>
+    row?.status === 'APPROVED' && typeof row.slug === 'string' && isFresh(row.publishedAt)
+      ? { kind: 'blog', title: clip(text(row.title)), href: `/blog/${row.slug}` }
+      : null,
 };
 
-/** Models whose rows become news on an update too: a recommendation, when it's approved. */
-const NEWS_ON_UPDATE = new Set<ModelName>(['Recommendation']);
+/** Models whose rows become news on an update too: a recommendation or blog post, when approved. */
+const NEWS_ON_UPDATE = new Set<ModelName>(['Recommendation', 'BlogPost']);
 
 /** Tables the feed reads; a write to any of them changes what an open feed shows. */
 const FEED = new Set<ModelName>(FEED_MODELS);

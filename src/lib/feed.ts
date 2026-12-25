@@ -37,6 +37,7 @@ export type FeedKind =
   | 'consejo'
   | 'anuncio'
   | 'noticia'
+  | 'blog'
   | 'testimonio'
   | 'lugar'
   | 'empleo'
@@ -784,6 +785,36 @@ const badgeItems = async (): Promise<FeedItem[]> => {
   }));
 };
 
+const blogItems = async (): Promise<FeedItem[]> => {
+  const posts = await prisma.blogPost.findMany({
+    where: { status: 'APPROVED' },
+    orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
+    take: PER_SOURCE,
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      summary: true,
+      publishedAt: true,
+      createdAt: true,
+      author: { select: { name: true } },
+    },
+  });
+  return posts.map((post) => {
+    const published = post.publishedAt ?? post.createdAt;
+    return {
+      id: `blog-${post.id}`,
+      kind: 'blog',
+      day: toFeedDay(published),
+      sortKey: published.toISOString(),
+      title: post.title,
+      description: excerpt(post.summary, 180),
+      meta: `por ${post.author.name}`,
+      href: `/blog/${post.slug}`,
+    };
+  });
+};
+
 const buildFeed = cached(
   'feed',
   async (): Promise<FeedItem[]> => {
@@ -810,6 +841,7 @@ const buildFeed = cached(
       opinionItems(),
       extractedTestimonialItems(),
       badgeItems(),
+      blogItems(),
     ]);
     const hidden = new Set(
       (await prisma.hiddenFeedItem.findMany({ select: { itemId: true } })).map(

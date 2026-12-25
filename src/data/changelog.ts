@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    date: '2026-12-24',
+    area: 'blog',
+    title: 'Blog comunitario con aprobación de admins',
+    description:
+      'Estrenamos /blog para que cualquier miembro pueda escribir y compartir artículos en markdown con vista previa, etiquetas y portada opcional. Antes de publicarse, cada artículo pasa por revisión de un admin en /admin/blog (con comentarios opcionales si hace falta ajustar algo). Una vez publicado, incluye metadatos para compartirlo y los admins pueden crear desde ahí un borrador en /admin/redes para difundirlo.',
+    authors: ['shadownrx'],
+    href: '/blog',
+  },
+  {
     date: '2026-12-16',
     area: 'os',
     title: 'Las ventanas de PCN OS se prenden y se apagan como un monitor viejo',

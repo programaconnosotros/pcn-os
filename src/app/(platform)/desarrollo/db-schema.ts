@@ -39,7 +39,7 @@ export type DbDomain =
   | 'auth'
   | 'sistema';
 
-export const DB_SCHEMA_UPDATED_AT = '2026-12-15';
+export const DB_SCHEMA_UPDATED_AT = '2026-12-25';
 
 export const dbEnums: { name: string; values: string[] }[] = [
   {
@@ -77,6 +77,10 @@ export const dbEnums: { name: string; values: string[] }[] = [
   {
     name: 'SocialPostStatus',
     values: ['DRAFT', 'APPROVED', 'SCHEDULED', 'PUBLISHED'],
+  },
+  {
+    name: 'BlogPostStatus',
+    values: ['PENDING', 'APPROVED', 'REJECTED'],
   },
 ];
 
@@ -3199,6 +3203,87 @@ export const dbModels: DbModel[] = [
     ],
     uniques: [],
   },
+  {
+    name: 'BlogPost',
+    domain: 'comunidad',
+    fields: [
+      {
+        name: 'id',
+        type: 'String',
+        pk: true,
+      },
+      {
+        name: 'slug',
+        type: 'String',
+        unique: true,
+      },
+      {
+        name: 'title',
+        type: 'String',
+      },
+      {
+        name: 'summary',
+        type: 'String',
+      },
+      {
+        name: 'content',
+        type: 'String',
+      },
+      {
+        name: 'tags',
+        type: 'String',
+        list: true,
+      },
+      {
+        name: 'coverImageUrl',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'status',
+        type: 'BlogPostStatus',
+      },
+      {
+        name: 'reviewNote',
+        type: 'String',
+        optional: true,
+      },
+      {
+        name: 'readingMinutes',
+        type: 'Int',
+      },
+      {
+        name: 'authorId',
+        type: 'String',
+        fk: true,
+      },
+      {
+        name: 'reviewedById',
+        type: 'String',
+        fk: true,
+        optional: true,
+      },
+      {
+        name: 'reviewedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'publishedAt',
+        type: 'DateTime',
+        optional: true,
+      },
+      {
+        name: 'createdAt',
+        type: 'DateTime',
+      },
+      {
+        name: 'updatedAt',
+        type: 'DateTime',
+      },
+    ],
+    uniques: [],
+  },
 ];
 
 export const dbRelations: DbRelation[] = [
@@ -3918,6 +4003,22 @@ export const dbRelations: DbRelation[] = [
     from: 'SocialPost',
     to: 'User',
     label: 'approvedBy',
+    optional: true,
+    many: true,
+    onDelete: 'SetNull',
+  },
+  {
+    from: 'BlogPost',
+    to: 'User',
+    label: 'author',
+    optional: false,
+    many: true,
+    onDelete: 'Cascade',
+  },
+  {
+    from: 'BlogPost',
+    to: 'User',
+    label: 'reviewedBy',
     optional: true,
     many: true,
     onDelete: 'SetNull',

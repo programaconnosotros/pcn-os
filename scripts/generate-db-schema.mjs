@@ -22,6 +22,7 @@ const DOMAINS = {
     'WorkPlace',
     'SetupLike',
     'Recommendation',
+    'BlogPost',
   ],
   consejos: ['Advice', 'Comment', 'Like', 'CommentLike', 'HiddenConsejo'],
   foro: ['ForumCategory', 'ForumPost', 'ForumComment', 'ForumPostLike', 'ForumCommentLike'],

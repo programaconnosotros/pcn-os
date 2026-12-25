@@ -19,6 +19,7 @@ export const FEED_MODELS = [
   'Advice',
   'Announcement',
   'News',
+  'BlogPost',
   'Testimonial',
   'WorkPlace',
   'JobOffers',

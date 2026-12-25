@@ -68,6 +68,7 @@ const emptySources = () => {
   prismaMock.user.findMany.mockResolvedValue([]);
   prismaMock.recommendation.findMany.mockResolvedValue([]);
   prismaMock.userBadge.findMany.mockResolvedValue([]);
+  prismaMock.blogPost.findMany.mockResolvedValue([]);
   prismaMock.hiddenFeedItem.findMany.mockResolvedValue([]);
 };
 
