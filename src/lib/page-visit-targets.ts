@@ -20,6 +20,9 @@ export const PARAM_TARGETS: Record<string, (_value: string) => Promise<boolean>>
       select: { id: true },
     }),
   ),
+  '/blog/[slug]': byId((slug) =>
+    prisma.blogPost.findUnique({ where: { slug }, select: { id: true } }),
+  ),
   '/consejos/[id]': byId(async (id) =>
     findExtractedConsejo(id)
       ? true

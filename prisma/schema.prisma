@@ -107,6 +107,8 @@ model User {
   setupLikes           SetupLike[]
   recommendations      Recommendation[]      @relation("RecommendationSubmitter")
   reviewedRecs         Recommendation[]      @relation("RecommendationReviewer")
+  blogPosts            BlogPost[]            @relation("BlogPostAuthor")
+  reviewedBlogPosts    BlogPost[]            @relation("BlogPostReviewer")
 
   createdAt              DateTime                 @default(now())
   updatedAt              DateTime                 @updatedAt
@@ -1515,4 +1517,44 @@ model SocialPost {
   @@index([eventId])
   @@index([createdById])
   @@index([approvedById])
+}
+
+// ─── Blog comunitario ─────────────────────────────────────────────────────────
+// Artículos escritos por miembros de la comunidad en /blog. Todo lo que envía un miembro espera
+// aprobación de un admin en /admin/blog antes de publicarse (los admins publican directo). Al
+// aprobarse, el equipo puede generar desde ahí un borrador en /admin/redes para difundirlo.
+
+enum BlogPostStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model BlogPost {
+  id             String         @id @default(cuid())
+  slug           String         @unique
+  title          String
+  summary        String
+  /// Markdown renderizado de forma segura con src/lib/markdown.tsx.
+  content        String
+  tags           String[]       @default([])
+  coverImageUrl  String?
+  status         BlogPostStatus @default(PENDING)
+  /// Comentario de revisión que deja un admin (por ejemplo, al rechazar un artículo).
+  reviewNote     String?
+  readingMinutes Int            @default(1)
+
+  authorId     String
+  author       User      @relation("BlogPostAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  reviewedById String?
+  reviewedBy   User?     @relation("BlogPostReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt   DateTime?
+  publishedAt  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([authorId, createdAt])
+  @@index([status, createdAt])
 }

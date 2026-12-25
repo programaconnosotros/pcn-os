@@ -30,6 +30,8 @@ export const RATE_LIMITS = {
   galleryUpload: { limit: 40, windowSeconds: 60 * 60 },
   // Articles, books, courses and videos a member recommends, waiting for an admin to review them.
   recommendation: { limit: 10, windowSeconds: 60 * 60 },
+  // Community blog articles submitted by non-admins, waiting for admin approval.
+  blogPost: { limit: 5, windowSeconds: 60 * 60 },
   // Each run of an AI agent (talk from its photo, event from its flyers) is a paid model call.
   aiAgent: { limit: 30, windowSeconds: 60 * 60 },
   // Clicks on a sponsor's logo, counted for the admins (src/actions/sponsors).

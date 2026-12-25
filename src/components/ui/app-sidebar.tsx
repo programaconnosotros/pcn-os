@@ -30,6 +30,7 @@ import {
   MessageSquare,
   MessageSquareHeart,
   MicVocal,
+  PenLine,
   Podcast,
   Rewind,
   Rocket,
@@ -99,6 +100,7 @@ const actividadesItems: NavItem[] = [
 const recursosItems: NavItem[] = [
   { title: 'Cursos', url: '/cursos', icon: GraduationCap },
   { title: 'Lectura', url: '/lectura', icon: BookOpen },
+  { title: 'Blog', url: '/blog', icon: PenLine },
   { title: 'Videos', url: '/videos', icon: Youtube },
   { title: 'Especialidades', url: '/especialidades', icon: Layers },
   { title: 'Herramientas', url: '/herramientas', icon: Wrench },

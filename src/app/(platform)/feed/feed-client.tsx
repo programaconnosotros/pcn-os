@@ -64,6 +64,7 @@ const KINDS: Record<FeedKind, { label: string; tag: string; className: string; p
       className: 'border-orange-400/50 text-orange-300',
     },
     noticia: { label: 'noticias', tag: 'noticia', className: 'border-red-300/50 text-red-200' },
+    blog: { label: 'blog', tag: 'blog', className: 'border-pcnGreen-600 text-pcnGreen' },
     testimonio: {
       label: 'testimonios',
       tag: 'testimonio',

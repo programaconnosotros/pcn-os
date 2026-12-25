@@ -25,6 +25,7 @@ const STATIC_ROUTES = [
   '/desarrollo/diseno',
   '/cursos',
   '/lectura',
+  '/blog',
   '/videos',
   '/especialidades',
   '/herramientas',
@@ -61,7 +62,7 @@ const STATIC_ROUTES = [
 const listSitemapRecords = cached(
   'sitemap-records',
   async () => {
-    const [events, advice, testimonials, setups, projects, photos, threads, categories] =
+    const [events, advice, testimonials, setups, projects, photos, threads, categories, blogPosts] =
       await Promise.all([
         prisma.event.findMany({
           where: PUBLISHED_EVENT,
@@ -78,8 +79,22 @@ const listSitemapRecords = cached(
         }),
         prisma.forumPost.findMany({ select: { id: true, activeAt: true } }),
         prisma.forumCategory.findMany({ select: { slug: true } }),
+        prisma.blogPost.findMany({
+          where: { status: 'APPROVED' },
+          select: { slug: true, updatedAt: true },
+        }),
       ]);
-    return { events, advice, testimonials, setups, projects, photos, threads, categories };
+    return {
+      events,
+      advice,
+      testimonials,
+      setups,
+      projects,
+      photos,
+      threads,
+      categories,
+      blogPosts,
+    };
   },
   {
     models: [
@@ -91,14 +106,24 @@ const listSitemapRecords = cached(
       'GalleryItem',
       'ForumPost',
       'ForumCategory',
+      'BlogPost',
     ],
   },
 );
 
 async function dynamicRoutes(): Promise<MetadataRoute.Sitemap> {
   try {
-    const { events, advice, testimonials, setups, projects, photos, threads, categories } =
-      await listSitemapRecords();
+    const {
+      events,
+      advice,
+      testimonials,
+      setups,
+      projects,
+      photos,
+      threads,
+      categories,
+      blogPosts,
+    } = await listSitemapRecords();
 
     return [
       ...events.map((e) => ({ url: `${SITE_URL}/eventos/${e.id}`, lastModified: e.updatedAt })),
@@ -116,6 +141,7 @@ async function dynamicRoutes(): Promise<MetadataRoute.Sitemap> {
       ...photos.map((g) => ({ url: `${SITE_URL}/galeria/${g.id}`, lastModified: g.updatedAt })),
       ...threads.map((t) => ({ url: `${SITE_URL}/foro/tema/${t.id}`, lastModified: t.activeAt })),
       ...categories.map((c) => ({ url: `${SITE_URL}/foro/categoria/${c.slug}` })),
+      ...blogPosts.map((b) => ({ url: `${SITE_URL}/blog/${b.slug}`, lastModified: b.updatedAt })),
     ];
   } catch (error) {
     // A database outage should still serve the static part of the sitemap.
