@@ -133,7 +133,7 @@ python3 -c "import sys; from PIL import Image; p=[Image.open(f).convert('RGB') f
   - **LinkedIn:** el link va en el texto del post.
 - **Pregunta frecuente.** Arriba un comentario `// pregunta 01 de 05` en mono secundario; abajo la pregunta en mono 600 con `¿` y `?` en verde, una barra verde de 5 px a la izquierda y el cursor de bloque al final.
 - **Respuesta como salida de terminal.** Panel con padding de 60: barra con `RESPUESTA.TXT` (mono 24, espaciado) a la izquierda y `exit 0` en verde a la derecha, línea divisoria, la respuesta corta en mono 600 verde resaltada como texto seleccionado (fondo `#063a2f`) y el detalle en Geist Sans 400 color principal.
-- **Deslizá como función.** El aviso para pasar de slide es `deslizá();` en mono: `deslizá` en verde y `();` en secundario. En la portada va arriba a la derecha, junto al número de página; en el resto, abajo a la derecha del pie. No va en la última slide.
+- **Deslizar como función.** El aviso para pasar de slide es `deslizar();` en mono: `deslizar` en verde y `();` en secundario. En la portada va arriba a la derecha, junto al número de página; en el resto, abajo a la derecha del pie. No va en la última slide.
 - **Cierre artístico.** La última slide de un carrusel puede romper el patrón: sin paneles ni esquinas, el `<>` dibujado con caracteres de código (`<>{}+=;`) en verde, con halo, y abajo `$ whoami`, `programaConNosotros` con cursor y `comunidad de apasionados por el software`. Lleva firma y sponsor. Los datos y la inscripción van en la slide anterior.
 - **Borde punteado.** Significa vacío o "acá va algo": se usa para el hueco del sticker en stories.
 - **Fondo.** Grilla fina de 56 px al 6% que se desvanece hacia los bordes, más scanlines horizontales al 2.5% cada 3 px.
@@ -141,7 +141,7 @@ python3 -c "import sys; from PIL import Image; p=[Image.open(f).convert('RGB') f
 ## 7. Logo y firma
 
 - **Sin logo arriba.** En el feed, el avatar y el nombre del perfil ya aparecen arriba a la izquierda. La pieza arranca directo con el label de categoría y la ventana.
-- **Firma abajo.** La pieza igual tiene que decir de quién es, porque circula fuera del perfil (Explorar, reposts, stories de otros, capturas por WhatsApp). La firma es `programaconnosotros.com` en Geist Mono 400, 22 px, color secundario, abajo y alineada al margen: a la izquierda cuando a la derecha va el sponsor o `deslizá();` (portadas, cierres y flyers con sponsor), y a la derecha en el resto.
+- **Firma abajo.** La pieza igual tiene que decir de quién es, porque circula fuera del perfil (Explorar, reposts, stories de otros, capturas por WhatsApp). La firma es `programaconnosotros.com` en Geist Mono 400, 22 px, color secundario, abajo y alineada al margen: a la izquierda cuando a la derecha va el sponsor o `deslizar();` (portadas, cierres y flyers con sponsor), y a la derecha en el resto.
 - **Si el CTA ya muestra la URL completa** (`> Inscribite en programaconnosotros.com/showcase`), esa URL hace de firma y no se repite abajo.
 - **Carruseles:** firma solo en la portada y en el cierre, no en cada slide. La portada puede llevar la marca sola (el `<>` de `public/logo.webp`, sin el nombre) a 96 px si el carrusel se va a compartir mucho.
 - **Marca:** el `<>` verde de `public/logo.webp` (fondo transparente), siempre sobre fondo oscuro. No recolorear, no poner sobre placa clara, no estirar, no agregar sombras.
@@ -229,7 +229,7 @@ Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y el
 | Logo artístico junto al título | `Slide.logo_junto_al_titulo` | Portada de carrusel y flyer |
 | Pregunta | `Slide.pregunta` | Preguntas frecuentes, encuestas, "¿sabías que…?" |
 | Respuesta como salida de terminal | `Slide.respuesta` | La respuesta de cada pregunta |
-| `deslizá();` | `Slide.deslizar`, `Slide.fila_superior`, `Slide.pie` | Todas las slides menos la última |
+| `deslizar();` | `Slide.deslizar`, `Slide.fila_superior`, `Slide.pie` | Todas las slides menos la última |
 | Pie limpio | `Slide.pie` | Toda slide y todo flyer |
 | Cierre `$ whoami` | `Slide.cierre_whoami` | Última slide de un carrusel |
 | Sponsor discreto | `Slide.sponsor` | Eventos con sponsor: portada, cierre y flyer |
@@ -281,13 +281,13 @@ Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y el
 - El **detalle** abajo, en Geist Sans 38 color principal, interlineado 1.42. Máximo tres líneas.
 - Cada respuesta se escribe en dos partes: respuesta corta + detalle. Si no se puede partir así, la pregunta está mal planteada.
 
-### `deslizá();` y pie limpio
+### `deslizar();` y pie limpio
 
-![deslizá(); arriba en la portada](docs/redes/toolbox/portada-deslizar.png)
+![deslizar(); arriba en la portada](docs/redes/toolbox/portada-deslizar.png)
 
-![Pie de una slide con deslizá();](docs/redes/toolbox/pie-deslizar.png)
+![Pie de una slide con deslizar();](docs/redes/toolbox/pie-deslizar.png)
 
-- `deslizá` en verde y `();` en secundario, como una llamada a función. En la portada va arriba, al lado del número de página; en el resto, abajo a la derecha del pie. La última slide no lo lleva.
+- `deslizar` en verde y `();` en secundario, como una llamada a función. En la portada va arriba, al lado del número de página; en el resto, abajo a la derecha del pie. La última slide no lo lleva.
 - El pie es una hairline a 130 px del borde inferior y una sola línea de texto cuyo borde inferior (con descendentes) termina en el margen de 72 (`PROJECTS SHOWCASE · 18/12 · 18:00` a la izquierda). Sin sombras ni placas detrás.
 - El arte de fondo (logos grandes) se apaga de a poco entre 270 y 140 px antes del borde inferior, para que el pie quede sobre fondo limpio.
 
@@ -327,4 +327,4 @@ Para una pieza nueva: copiá `ejemplo-toolbox.py`, cambiá textos y slides, y el
 - [ ] Se lee a tamaño de celular (texto de 20 px o más).
 - [ ] Espacios verticales dentro de la escala: 64 entre bloques de texto y 80 entre texto y panel, medidos de borde visible a borde visible.
 - [ ] Si es carrusel: todo el tema en una sola publicación; en LinkedIn, subido como PDF.
-- [ ] Armada con el toolbox (sección 13): logos grandes sin solapes, pie limpio, `deslizá();` en todas menos la última.
+- [ ] Armada con el toolbox (sección 13): logos grandes sin solapes, pie limpio, `deslizar();` en todas menos la última.
