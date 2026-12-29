@@ -315,7 +315,7 @@ class Slide:
     # ---------- cabecera y pie ----------
     def fila_superior(self, categoria=None, deslizar=False):
         """Arriba: label de categoría a la izquierda, número de página a la derecha.
-        En la portada, `deslizá();` va al lado del número. Nunca logo arriba a la izquierda."""
+        En la portada, `deslizar();` va al lado del número. Nunca logo arriba a la izquierda."""
         y = M
         if categoria:
             self.label((M, y), categoria, fill=g(0.85))
@@ -328,10 +328,10 @@ class Slide:
                 self.deslizar(xe, y + 1, size=22)
 
     def deslizar(self, x_end, y, size=24):
-        """`deslizá();` como función: deslizá en verde, (); en secundario. No va en la última slide."""
+        """`deslizar();` como función: deslizar en verde, (); en secundario. No va en la última slide."""
         f = self.tb.mono(size, 'Medium')
-        x = x_end - self.d.textlength('deslizá();', font=f)
-        x = self.text((x, y), 'deslizá', f, GREEN)
+        x = x_end - self.d.textlength('deslizar();', font=f)
+        x = self.text((x, y), 'deslizar', f, GREEN)
         self.text((x, y), '();', f, MUTED)
 
     def pie(self, izquierda=None, firma=False, sponsor=None, deslizar=True):
@@ -342,7 +342,7 @@ class Slide:
         # el borde inferior de la tinta (con descendentes) termina justo en el margen
         y = self.h - M - self.tb.mono(24).getbbox('gjpqy();')[3]
         if firma:
-            # firma a la derecha salvo que el sponsor o deslizá(); ocupen ese lado (DESIGN.md, sección 7)
+            # firma a la derecha salvo que el sponsor o deslizar(); ocupen ese lado (DESIGN.md, sección 7)
             ff = self.tb.mono(24)
             fx = M if (sponsor or deslizar) else self.w - M - self.d.textlength('programaconnosotros.com', font=ff)
             self.text((fx, y), 'programaconnosotros.com', ff, MUTED)
